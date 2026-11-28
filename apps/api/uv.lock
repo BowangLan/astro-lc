@@ -235,6 +235,7 @@ dependencies = [
     { name = "numpy" },
     { name = "pandas" },
     { name = "pydantic" },
+    { name = "requests" },
     { name = "scalar-fastapi" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -248,6 +249,7 @@ requires-dist = [
     { name = "numpy" },
     { name = "pandas" },
     { name = "pydantic", specifier = ">=2" },
+    { name = "requests" },
     { name = "scalar-fastapi" },
     { name = "uvicorn", extras = ["standard"] },
 ]

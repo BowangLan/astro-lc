@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { Download } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -11,7 +13,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { archiveSearchOptions } from "./api";
-import type { SearchMethod, SearchProduct, SearchRequests } from "./api";
+import type { SearchMethod, SearchProduct, SearchRequests, TargetSearch } from "./api";
+import { DownloadDialog } from "./download-dialog";
 
 const numberFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 4 });
 
@@ -82,12 +85,26 @@ export function SearchResults<M extends SearchMethod>({
           {results.length} {results.length === 1 ? "product" : "products"}
         </p>
       </div>
-      <ProductTable products={results} />
+      <ProductTable products={results} method={method} request={request} />
     </section>
   );
 }
 
-function ProductTable({ products }: { products: SearchProduct[] }) {
+function ProductTable({
+  products,
+  method,
+  request,
+}: {
+  products: SearchProduct[];
+  method: SearchMethod;
+  request: TargetSearch;
+}) {
+  const [selection, setSelection] = useState<{
+    product: SearchProduct;
+    downloadId: string;
+    trigger: HTMLButtonElement;
+  } | null>(null);
+
   return (
     <div className="overflow-hidden rounded-lg border">
       <Table aria-label="Matching products">
@@ -111,6 +128,7 @@ function ProductTable({ products }: { products: SearchProduct[] }) {
         </TableHeader>
         <TableBody>
           {products.map((product) => {
+            const downloadId = product.download_id;
             const filename =
               product.product_filename === "TESScut"
                 ? (product.description ?? product.product_filename)
@@ -118,20 +136,39 @@ function ProductTable({ products }: { products: SearchProduct[] }) {
             return (
               <TableRow key={product.row_index}>
                 <TableCell className="pl-3">
-                  <span
-                    className="block max-w-48 truncate font-medium"
-                    title={product.target_name ?? undefined}
-                  >
-                    {product.target_name ?? "—"}
-                  </span>
-                  {filename ? (
-                    <span
-                      className="block max-w-48 truncate text-xs text-muted-foreground"
-                      title={filename}
-                    >
-                      {filename}
-                    </span>
-                  ) : null}
+                  <div className="flex items-center gap-2">
+                    {downloadId ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-haspopup="dialog"
+                        aria-label={`Download ${filename ?? product.target_name ?? "FITS file"}`}
+                        title="Download FITS file"
+                        onClick={(event) => {
+                          setSelection({ product, downloadId, trigger: event.currentTarget });
+                        }}
+                      >
+                        <Download aria-hidden="true" />
+                      </Button>
+                    ) : null}
+                    <div>
+                      <span
+                        className="block max-w-48 truncate font-medium"
+                        title={product.target_name ?? undefined}
+                      >
+                        {product.target_name ?? "—"}
+                      </span>
+                      {filename ? (
+                        <span
+                          className="block max-w-48 truncate text-xs text-muted-foreground"
+                          title={filename}
+                        >
+                          {filename}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
                 </TableCell>
                 <TableCell>{product.mission ?? "—"}</TableCell>
                 <TableCell>{product.author ?? "—"}</TableCell>
@@ -147,6 +184,14 @@ function ProductTable({ products }: { products: SearchProduct[] }) {
           })}
         </TableBody>
       </Table>
+      {selection ? (
+        <DownloadDialog
+          {...selection}
+          method={method}
+          request={request}
+          onClose={() => setSelection(null)}
+        />
+      ) : null}
     </div>
   );
 }

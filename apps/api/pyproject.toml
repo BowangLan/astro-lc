@@ -10,6 +10,7 @@ dependencies = [
   "numpy",
   "pandas",
   "pydantic>=2",
+  "requests",
   "scalar-fastapi",
   "uvicorn[standard]",
 ]

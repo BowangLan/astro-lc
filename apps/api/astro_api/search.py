@@ -1,3 +1,5 @@
+import hashlib
+import json
 import logging
 import math
 from collections.abc import Callable
@@ -7,10 +9,12 @@ import lightkurve
 import numpy as np
 from astropy import units as u
 from astropy.coordinates import SkyCoord
+from astropy.table import Row
 from astroquery.exceptions import InvalidQueryError, RemoteServiceError, TableParseError
 from astroquery.exceptions import TimeoutError as ArchiveTimeout
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StringConstraints, field_validator
+from requests.exceptions import Timeout
 
 router = APIRouter(prefix="/api/search", tags=["Search"])
 logger = logging.getLogger(__name__)
@@ -98,6 +102,7 @@ class SearchProduct(BaseModel):
     model_config = ConfigDict(coerce_numbers_to_str=True)
 
     row_index: int = Field(description="Zero-based position in this result set.")
+    download_id: str | None = Field(None, description="Identifier for downloading this product.")
     target_name: str | None = None
     mission: str | None = None
     author: str | None = None
@@ -142,9 +147,27 @@ def json_scalar(value):
     return value
 
 
-def run_search(
+def download_id_for(row: Row) -> str | None:
+    filename = json_scalar(row["productFilename"]) if "productFilename" in row.colnames else None
+    if filename == "TESScut":
+        if "target_name" not in row.colnames or "sequence_number" not in row.colnames:
+            return None
+        target = json_scalar(row["target_name"])
+        sector = json_scalar(row["sequence_number"])
+        if not isinstance(target, str) or not isinstance(sector, int):
+            return None
+        identity = ("tesscut", target, sector)
+    else:
+        uri = json_scalar(row["dataURI"]) if "dataURI" in row.colnames else None
+        if not isinstance(uri, str) or not uri:
+            return None
+        identity = ("mast", uri)
+    return hashlib.sha256(json.dumps(identity).encode()).hexdigest()
+
+
+def query_archive(
     method: Callable[..., lightkurve.SearchResult], request: TargetSearch
-) -> SearchResponse:
+) -> lightkurve.SearchResult:
     params = request.model_dump(exclude_none=True)
     if isinstance(request.target, Coordinates):
         params["target"] = request.target.to_sky_coord()
@@ -152,8 +175,8 @@ def run_search(
         params["radius"] = request.radius.to_quantity()
 
     try:
-        result = method(**params)
-    except (ArchiveTimeout, TimeoutError) as exc:
+        return method(**params)
+    except (ArchiveTimeout, Timeout, TimeoutError) as exc:
         logger.warning("MAST search timed out", exc_info=True)
         raise HTTPException(status_code=504, detail="The MAST archive timed out. Try again.") from exc
     except (OSError, RemoteServiceError, InvalidQueryError, TableParseError) as exc:
@@ -162,6 +185,11 @@ def run_search(
             status_code=502, detail="The MAST archive could not complete the search. Try again."
         ) from exc
 
+
+def run_search(
+    method: Callable[..., lightkurve.SearchResult], request: TargetSearch
+) -> SearchResponse:
+    result = query_archive(method, request)
     columns = {
         field: column for field, column in PRODUCT_COLUMNS.items() if column in result.table.colnames
     }
@@ -169,6 +197,7 @@ def run_search(
         results=[
             SearchProduct(
                 row_index=index,
+                download_id=download_id_for(row),
                 **{field: json_scalar(row[column]) for field, column in columns.items()},
             )
             for index, row in enumerate(result.table)

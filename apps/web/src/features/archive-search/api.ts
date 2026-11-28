@@ -47,6 +47,7 @@ export type SearchMethod = keyof SearchRequests;
  */
 export interface SearchProduct {
   row_index: number;
+  download_id: string | null;
   target_name: string | null;
   mission: string | null;
   author: string | null;
@@ -66,6 +67,64 @@ export interface SearchProduct {
  */
 interface SearchResponse {
   results: SearchProduct[];
+}
+
+/**
+ * Selects a result for Lightkurve to download. TESSCut tuples are [height, width] in pixels.
+ * @see {@link https://lightkurve.github.io/lightkurve/reference/api/lightkurve.SearchResult.download.html | lightkurve.SearchResult.download}
+ */
+export type DownloadRequest =
+  | { method: "lightcurve" | "target-pixel-file"; search: ProductSearch; download_id: string }
+  | {
+      method: "tesscut";
+      search: TargetSearch;
+      download_id: string;
+      cutout_size?: number | [height: number, width: number];
+    };
+
+async function archiveError(response: Response, fallback: string) {
+  const body: { detail?: unknown } | null = await response.json().catch(() => null);
+  if (response.status === 422 && Array.isArray(body?.detail)) {
+    const issue = body.detail[0];
+    if (typeof issue?.msg === "string" && Array.isArray(issue.loc)) {
+      const field = issue.loc.slice(1).join(".");
+      return new Error(field ? `Check ${field}. ${issue.msg}` : issue.msg);
+    }
+  }
+  return new Error(typeof body?.detail === "string" ? body.detail : fallback);
+}
+
+export async function downloadArchiveProduct(request: DownloadRequest, signal: AbortSignal) {
+  const response = await fetch("/api/search/download", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+    signal,
+  });
+  if (!response.ok) {
+    throw await archiveError(response, "Download failed. Try again.");
+  }
+
+  const contentType = response.headers.get("Content-Type");
+  if (contentType !== "application/fits" && contentType !== "application/gzip") {
+    throw new Error("The search service did not return a FITS file.");
+  }
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const encoded = /filename\*=utf-8''([^;]+)/i.exec(disposition)?.[1];
+  const filename = encoded
+    ? decodeURIComponent(encoded)
+    : (/filename="([^"]+)"/i.exec(disposition)?.[1] ?? "product.fits");
+  const blob = await response.blob();
+  signal.throwIfAborted();
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 export function archiveSearchOptions<M extends SearchMethod>(
@@ -90,18 +149,7 @@ export function archiveSearchOptions<M extends SearchMethod>(
       }
 
       if (!response.ok) {
-        const body: { detail?: unknown } | null = await response.json().catch(() => null);
-        const message = typeof body?.detail === "string" ? body.detail : undefined;
-
-        if (response.status === 422 && Array.isArray(body?.detail)) {
-          const issue = body.detail[0];
-          if (typeof issue?.msg === "string" && Array.isArray(issue.loc)) {
-            const field = issue.loc.slice(1).join(".");
-            throw new Error(field ? `Check ${field}. ${issue.msg}` : issue.msg);
-          }
-        }
-
-        throw new Error(message ?? "Search failed. Try again.");
+        throw await archiveError(response, "Search failed. Try again.");
       }
 
       const data: SearchResponse | null = await response.json().catch(() => null);

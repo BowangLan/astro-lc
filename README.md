@@ -39,6 +39,10 @@ The JSON request field `target` accepts a name, numeric catalog ID, coordinate s
 
 Frontend features can reuse `archiveSearchOptions(method, request)` from `apps/web/src/features/archive-search/api.ts` with TanStack Query.
 
+Use the download button on a search result to save its FITS file. Light curves and target pixel files retain their archive format, including gzip compression where applicable. TESSCut generates a FITS pixel file for the chosen sector and dimensions, defaulting to 5 × 5 pixels.
+
+`POST /api/search/download` accepts the result's `results[].download_id` as `download_id`, the original search parameters as `search`, and the search `method`. TESSCut alone accepts `cutout_size` as a square side or `[height, width]` in pixels. The API calls Lightkurve's `SearchResult.download()` and sends the resulting file as an attachment.
+
 ## Commands
 
 | Command                            | Purpose                                      |
