@@ -28,6 +28,10 @@ interface Timeline {
 type Domain = [min: number, max: number];
 type Point = { x: number; y: number };
 type Frame = Point & { width: number; height: number };
+type PlotDrag = { pointerId: number } & (
+  | { kind: "scrub"; touchStart: Point | null }
+  | { kind: "range"; startX: number }
+);
 
 const initialDimension = { width: 820, height: 330 };
 const plotConfig = {
@@ -82,10 +86,11 @@ export function LightCurveChart({
 
   const timeAt = (x: number) => plot.x[0] + ((x - frame.x) / frame.width) * (plot.x[1] - plot.x[0]);
   const controls = timelineControls(timeline, plot.x, xLabel);
-  const { hover, clearHover, pointerHandlers } = usePlotScrub(
+  const { hover, clearHover, rangePreview, pointerHandlers } = usePlotGestures(
     size,
     frame,
     times.length ? (x) => controls.selectTime(timeAt(x)) : undefined,
+    zoomToRange,
   );
   const readoutIndex = hover === null ? timeline.index : controls.nearestIndex(timeAt(hover));
   const readoutPoints =
@@ -101,8 +106,8 @@ export function LightCurveChart({
     setZoom(null);
   }
 
-  function zoomIn() {
-    const range: Domain = [timeAt(frame.x + frame.width / 4), timeAt(frame.x + frame.width * 0.75)];
+  function zoomToRange(startX: number, endX: number) {
+    const range: Domain = [timeAt(Math.min(startX, endX)), timeAt(Math.max(startX, endX))];
     if (range[0] < range[1] && times[searchTime(times, range[0])] <= range[1]) {
       setZoom(range);
       clearHover();
@@ -136,7 +141,7 @@ export function LightCurveChart({
         ) : times.length ? (
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <MoveHorizontal aria-hidden="true" className="size-3.5" />
-            Drag to scrub time
+            Drag to scrub · ⌘-drag to zoom
           </span>
         ) : null}
         <div className="ml-auto flex items-center gap-1.5">
@@ -145,7 +150,7 @@ export function LightCurveChart({
             variant="outline"
             size="xs"
             disabled={!plot.hasTimeRange}
-            onClick={zoomIn}
+            onClick={() => zoomToRange(frame.x + frame.width / 4, frame.x + frame.width * 0.75)}
           >
             <ZoomIn aria-hidden="true" /> Zoom in
           </Button>
@@ -173,7 +178,9 @@ export function LightCurveChart({
           height={size.height}
           className="block touch-pan-y cursor-crosshair select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           {...pointerHandlers}
-          onDoubleClick={resetZoom}
+          onDoubleClick={(event) => {
+            if (!event.metaKey) resetZoom();
+          }}
         >
           <PlotLayers plot={plot} frame={frame} xLabel={xLabel} yLabel={yLabel} />
           <rect
@@ -182,6 +189,17 @@ export function LightCurveChart({
             width={frame.width}
             height={frame.height}
             fill="transparent"
+          />
+          <rect
+            ref={rangePreview}
+            y={frame.y}
+            width={0}
+            height={frame.height}
+            fill="var(--color-selection)"
+            fillOpacity={0.16}
+            stroke="var(--color-selection)"
+            visibility="hidden"
+            pointerEvents="none"
           />
           {selectedX !== null ? (
             <g pointerEvents="none" stroke="var(--color-selection)">
@@ -222,13 +240,15 @@ export function LightCurveChart({
   );
 }
 
-function usePlotScrub(
+function usePlotGestures(
   size: { width: number; height: number },
   frame: Frame,
-  onScrub?: (x: number) => void,
+  onScrub: ((x: number) => void) | undefined,
+  onRange: (startX: number, endX: number) => void,
 ) {
   const [hover, setHover] = useState<number | null>(null);
-  const drag = useRef<{ pointerId: number; touchStart: Point | null } | null>(null);
+  const drag = useRef<PlotDrag | null>(null);
+  const rangePreview = useRef<SVGRectElement>(null);
 
   function pointerPosition(event: PointerEvent<SVGSVGElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -238,8 +258,8 @@ function usePlotScrub(
     };
   }
 
-  function scrubTo(x: number) {
-    onScrub?.(Math.max(frame.x, Math.min(frame.x + frame.width, x)));
+  function clampX(x: number) {
+    return Math.max(frame.x, Math.min(frame.x + frame.width, x));
   }
 
   function isInPlot({ x, y }: Point) {
@@ -253,21 +273,27 @@ function usePlotScrub(
   }
 
   function clearDrag(event: PointerEvent<SVGSVGElement>) {
-    if (drag.current?.pointerId === event.pointerId) drag.current = null;
+    if (drag.current?.pointerId !== event.pointerId) return;
+    drag.current = null;
+    rangePreview.current?.setAttribute("visibility", "hidden");
   }
 
-  function beginScrub(event: PointerEvent<SVGSVGElement>) {
+  function beginDrag(event: PointerEvent<SVGSVGElement>) {
     if (!onScrub || event.button !== 0 || !event.isPrimary) return;
     const position = pointerPosition(event);
     if (!isInPlot(position)) return;
-    const touchStart = event.pointerType === "touch" ? position : null;
-    drag.current = { pointerId: event.pointerId, touchStart };
     event.currentTarget.setPointerCapture(event.pointerId);
     clearHover();
-    if (!touchStart) scrubTo(position.x);
+    if (event.metaKey) {
+      drag.current = { kind: "range", pointerId: event.pointerId, startX: position.x };
+      return;
+    }
+    const touchStart = event.pointerType === "touch" ? position : null;
+    drag.current = { kind: "scrub", pointerId: event.pointerId, touchStart };
+    if (!touchStart) onScrub(position.x);
   }
 
-  function moveScrub(event: PointerEvent<SVGSVGElement>) {
+  function moveDrag(event: PointerEvent<SVGSVGElement>) {
     const position = pointerPosition(event);
     const active = drag.current;
     if (!active) {
@@ -275,31 +301,45 @@ function usePlotScrub(
       return;
     }
     if (active.pointerId !== event.pointerId) return;
+    const x = clampX(position.x);
+    if (active.kind === "range") {
+      const preview = rangePreview.current;
+      preview?.setAttribute("x", String(Math.min(active.startX, x)));
+      preview?.setAttribute("width", String(Math.abs(active.startX - x)));
+      preview?.setAttribute("visibility", "visible");
+      return;
+    }
     if (active.touchStart) {
       const horizontal = Math.abs(position.x - active.touchStart.x);
       const vertical = Math.abs(position.y - active.touchStart.y);
       if (horizontal < 5 || horizontal < vertical) return;
       active.touchStart = null;
     }
-    scrubTo(position.x);
+    onScrub?.(x);
   }
 
-  function finishScrub(event: PointerEvent<SVGSVGElement>) {
+  function finishDrag(event: PointerEvent<SVGSVGElement>) {
     const active = drag.current;
     if (active?.pointerId !== event.pointerId) return;
     clearDrag(event);
     const position = pointerPosition(event);
+    const x = clampX(position.x);
+    if (active.kind === "range") {
+      if (Math.abs(x - active.startX) >= 5) onRange(active.startX, x);
+      return;
+    }
     if (active.touchStart && Math.abs(position.y - active.touchStart.y) > 5) return;
-    scrubTo(position.x);
+    onScrub?.(x);
   }
 
   return {
     hover,
     clearHover,
+    rangePreview,
     pointerHandlers: {
-      onPointerDown: beginScrub,
-      onPointerMove: moveScrub,
-      onPointerUp: finishScrub,
+      onPointerDown: beginDrag,
+      onPointerMove: moveDrag,
+      onPointerUp: finishDrag,
       onPointerCancel: clearDrag,
       onLostPointerCapture: clearDrag,
       onPointerLeave: clearHover,
