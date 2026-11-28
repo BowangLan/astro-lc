@@ -1,0 +1,9 @@
+{
+  "ignorePatterns": [
+    "**/routeTree.gen.ts",
+    "**/bun.lock",
+    "**/uv.lock",
+    "**/.venv/**",
+    "**/dist/**"
+  ]
+}
