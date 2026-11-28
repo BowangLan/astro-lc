@@ -87,8 +87,9 @@ export function LightCurveChart({
     frame,
     times.length ? (x) => controls.selectTime(timeAt(x)) : undefined,
   );
-  const readoutTime = hover === null ? controls.visibleTime : controls.timeNear(timeAt(hover));
-  const readoutPoints = readoutTime === undefined ? [] : pointsAtTime(plot.visible, readoutTime);
+  const readoutIndex = hover === null ? timeline.index : controls.nearestIndex(timeAt(hover));
+  const readoutPoints =
+    readoutIndex === null ? [] : pointsAtTime(plot.visible, times[readoutIndex]);
   const hasPoints = plot.visible.some((item) => item.points.length > 0);
   const selectedX =
     controls.visibleTime !== undefined
@@ -111,10 +112,10 @@ export function LightCurveChart({
   return (
     <figure className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        {readoutTime !== undefined ? (
+        {readoutIndex !== null ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs tabular-nums">
             <span className="rounded-full border bg-muted px-2 py-0.5 text-muted-foreground">
-              x = {readoutTime}
+              t = {times[readoutIndex]} · index {readoutIndex}
             </span>
             {readoutPoints.map(({ id, color, point }) => (
               <span
@@ -415,7 +416,7 @@ function timelineControls(
   const selectedTime = index === null ? undefined : times[index];
 
   function nearestIndex(time: number) {
-    if (first > last) return -1;
+    if (first > last) return null;
     const right = clamp(searchTime(times, time));
     const left = Math.max(first, right - 1);
     return time - times[left] <= times[right] - time ? left : right;
@@ -450,13 +451,10 @@ function timelineControls(
   }
 
   return {
+    nearestIndex,
     selectTime(time: number) {
       const next = nearestIndex(time);
-      if (next >= 0) onSelect(next);
-    },
-    timeNear(time: number) {
-      const next = nearestIndex(time);
-      return next >= 0 ? times[next] : undefined;
+      if (next !== null) onSelect(next);
     },
     visibleTime:
       selectedTime !== undefined && selectedTime >= min && selectedTime <= max
@@ -468,7 +466,8 @@ function timelineControls(
       "aria-valuemin": 0,
       "aria-valuemax": times.length,
       "aria-valuenow": (index ?? -1) + 1,
-      "aria-valuetext": selectedTime === undefined ? idleLabel : `${label}, ${selectedTime}`,
+      "aria-valuetext":
+        selectedTime === undefined ? idleLabel : `${label}, ${selectedTime}, index ${index}`,
       tabIndex: 0,
       onKeyDown,
     },
