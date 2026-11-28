@@ -18,7 +18,7 @@ function RootLayout() {
 function NotFound() {
   return (
     <div className="space-y-4">
-      <h1 className="font-serif text-4xl font-medium">Page not found</h1>
+      <h1 className="font-heading text-4xl font-medium">Page not found</h1>
       <Button asChild variant="outline">
         <Link to="/">Back to overview</Link>
       </Button>
