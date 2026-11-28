@@ -7,6 +7,18 @@ export interface FluxSeries {
   flux: Float64Array;
 }
 
+export interface FitsPixelFrames {
+  width: number;
+  height: number;
+  unit: string | null;
+  // FITS table row order, with the first spatial axis varying fastest.
+  values: Float32Array | Float64Array;
+  cadenceRows: Uint32Array;
+  median: Float64Array;
+  min: number;
+  max: number;
+}
+
 export interface FitsObservation {
   target: string | null;
   time: Float64Array;
@@ -14,12 +26,16 @@ export interface FitsObservation {
   series: FluxSeries[];
   quality: { name: string; flags: Float64Array } | null;
   aperture: { kind: "pipeline" | "full stamp"; pixelCount: number } | null;
+  pixelFrames: FitsPixelFrames | null;
 }
 
-function pipelinePixels(view: DataView, hdus: FitsHdu[], pixelCount: number) {
-  const aperture = hdus.find(
+function apertureImage(hdus: FitsHdu[]) {
+  return hdus.find(
     ({ kind, header }) => kind === "image" && header.get("EXTNAME")?.toUpperCase() === "APERTURE",
   );
+}
+
+function pipelinePixels(view: DataView, aperture: FitsHdu | undefined, pixelCount: number) {
   if (
     !aperture ||
     aperture.axes.length !== 2 ||
@@ -34,6 +50,59 @@ function pipelinePixels(view: DataView, hdus: FitsHdu[], pixelCount: number) {
     if (Number(readImageValue(view, aperture, pixel).raw) & 2) pixels.push(pixel);
   }
   return pixels;
+}
+
+type PixelColumn = NonNullable<ReturnType<typeof readNumericColumn>>;
+
+function pixelShape(column: PixelColumn, aperture: FitsHdu | undefined) {
+  const match = /^\(\s*(\d+)\s*,\s*(\d+)\s*\)$/.exec(column.dimensions ?? "");
+  const axes = match ? [Number(match[1]), Number(match[2])] : aperture?.axes;
+  if (axes?.length === 2 && axes[0] > 0 && axes[1] > 0 && axes[0] * axes[1] === column.repeat) {
+    return { width: axes[0], height: axes[1] };
+  }
+  if (column.repeat === 1) return { width: 1, height: 1 };
+  return null;
+}
+
+function readPixelFrames(
+  column: PixelColumn,
+  header: FitsHeader,
+  rowCount: number,
+  cadenceRows: Uint32Array,
+  { width, height }: { width: number; height: number },
+): FitsPixelFrames {
+  const pixelCount = width * height;
+  const storage =
+    column.type === "E" &&
+    keyword(header, `TSCAL${column.index}`, 1) === 1 &&
+    keyword(header, `TZERO${column.index}`, 0) === 0
+      ? Float32Array
+      : Float64Array;
+  const values = new storage(rowCount * pixelCount);
+  const median = new Float64Array(pixelCount);
+  const samples = new Float64Array(rowCount);
+  let min = Infinity;
+  let max = -Infinity;
+  for (let row = 0; row < rowCount; row++) {
+    for (let pixel = 0; pixel < pixelCount; pixel++) {
+      const value = column.value(row, pixel);
+      values[row * pixelCount + pixel] = value;
+      if (!Number.isFinite(value)) continue;
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+    }
+  }
+  for (let pixel = 0; pixel < pixelCount; pixel++) {
+    let count = 0;
+    for (let row = 0; row < rowCount; row++) {
+      const value = values[row * pixelCount + pixel];
+      if (Number.isFinite(value)) samples[count++] = value;
+    }
+    const sorted = samples.subarray(0, count).sort();
+    const middle = Math.floor(count / 2);
+    median[pixel] = count % 2 ? sorted[middle] : sorted[middle - 1] / 2 + sorted[middle] / 2;
+  }
+  return { width, height, unit: column.unit, values, cadenceRows, median, min, max };
 }
 
 const timeColumns = ["TIME", "TMID_BJD", "BJD", "BTJD", "BKJD", "MJD", "T"];
@@ -109,8 +178,11 @@ export function extractObservation({ view, hdus }: FitsFile): FitsObservation | 
       .sort((a, b) => fluxRank(a.name) - fluxRank(b.name));
     const pixelFlux = columns.get("FLUX");
     if (!timeColumn || (!fluxColumns.length && !pixelFlux)) continue;
+    const extension = header.get("EXTNAME")?.toUpperCase();
     const isPixelFile =
-      pixelFlux !== undefined && (pixelFlux.repeat > 1 || header.get("EXTNAME") === "TARGETTABLES");
+      pixelFlux !== undefined &&
+      hdu.kind === "binary-table" &&
+      (pixelFlux.repeat > 1 || extension === "TARGETTABLES" || extension === "PIXELS");
     const qualityColumn = ["QUALITY", "SAP_QUALITY", "DQUALITY", "TESS_FLAGS"]
       .map((name) => columns.get(name))
       .find((col) => col?.repeat === 1);
@@ -123,16 +195,26 @@ export function extractObservation({ view, hdus }: FitsFile): FitsObservation | 
     rows.sort((a, b) => a.time - b.time);
 
     let aperture: FitsObservation["aperture"] = null;
+    let pixelFrames: FitsPixelFrames | null = null;
     let series: FluxSeries[];
     if (isPixelFile) {
-      const mask = pipelinePixels(view, hdus, pixelFlux.repeat);
+      const image = apertureImage(hdus);
+      const shape = pixelShape(pixelFlux, image);
+      if (shape) {
+        const cadenceRows = Uint32Array.from(rows, ({ index }) => index);
+        pixelFrames = readPixelFrames(pixelFlux, header, table.rowCount, cadenceRows, shape);
+      }
+      const values = pixelFrames?.values;
+      const mask = pipelinePixels(view, image, pixelFlux.repeat);
       const pixels = mask.length ? mask : Array.from({ length: pixelFlux.repeat }, (_, i) => i);
       aperture = { kind: mask.length ? "pipeline" : "full stamp", pixelCount: pixels.length };
       const flux = Float64Array.from(rows, (row) => {
         let sum = 0;
         let finite = false;
         for (const pixel of pixels) {
-          const value = pixelFlux.value(row.index, pixel);
+          const value = values
+            ? values[row.index * pixelFlux.repeat + pixel]
+            : pixelFlux.value(row.index, pixel);
           if (!Number.isFinite(value)) continue;
           sum += value;
           finite = true;
@@ -148,7 +230,7 @@ export function extractObservation({ view, hdus }: FitsFile): FitsObservation | 
       }));
     }
 
-    series = series.filter(({ flux }) => flux.some(Number.isFinite));
+    if (!pixelFrames) series = series.filter(({ flux }) => flux.some(Number.isFinite));
     if (!series.length) continue;
     return {
       target: primary.get("OBJECT") || header.get("OBJECT") || null,
@@ -162,6 +244,7 @@ export function extractObservation({ view, hdus }: FitsFile): FitsObservation | 
           }
         : null,
       aperture,
+      pixelFrames,
     };
   }
   return null;

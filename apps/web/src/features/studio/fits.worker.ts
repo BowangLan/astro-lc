@@ -14,6 +14,10 @@ self.onmessage = async ({ data }: MessageEvent<Blob>) => {
       ...observation.series.map(({ flux }) => flux.buffer),
     ];
     if (observation.quality) transfers.push(observation.quality.flags.buffer);
+    if (observation.pixelFrames) {
+      const { values, cadenceRows, median } = observation.pixelFrames;
+      transfers.push(values.buffer, cadenceRows.buffer, median.buffer);
+    }
     self.postMessage({ observation }, { transfer: transfers });
   } catch (error) {
     self.postMessage({

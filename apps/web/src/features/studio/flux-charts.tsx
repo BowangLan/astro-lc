@@ -44,9 +44,17 @@ function readCadences(time: Float64Array, flux: Float64Array, quality?: Float64A
   return points;
 }
 
-export function FluxCharts({ observation }: { observation: FitsObservation }) {
+export function FluxCharts({
+  observation,
+  cadenceIndex,
+  onSelectCadence,
+}: {
+  observation: FitsObservation;
+  cadenceIndex: number | null;
+  onSelectCadence: (index: number | null) => void;
+}) {
   const [unflaggedOnly, setUnflaggedOnly] = useState(false);
-  const { aperture, quality, series } = observation;
+  const { quality, series } = observation;
   const comparison = series.filter(({ name }) => isComparisonFlux(name));
   const [enabled, setEnabled] = useState(
     () =>
@@ -65,31 +73,42 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
   }
 
   return (
-    <Tabs defaultValue="light-curve" activationMode="manual" className="min-h-0 flex-1 gap-0">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 border-b px-3">
+    <Tabs
+      defaultValue="light-curve"
+      activationMode="manual"
+      className="@container min-h-0 flex-1 gap-0"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-2 border-b px-3 @lg:gap-x-4">
         <TabsList
           variant="line"
           aria-label="Chart view"
-          className="gap-3 group-data-horizontal/tabs:h-9"
+          className="gap-1 group-data-horizontal/tabs:h-9 @lg:gap-3"
         >
-          <TabsTrigger value="light-curve">Light curve</TabsTrigger>
-          <TabsTrigger value="distribution">Flux distribution</TabsTrigger>
+          <TabsTrigger value="light-curve" className="text-xs @lg:text-sm">
+            Light curve
+          </TabsTrigger>
+          <TabsTrigger value="distribution" className="text-xs @lg:text-sm">
+            Flux distribution
+          </TabsTrigger>
         </TabsList>
         {quality ? (
-          <Label className="flex items-center gap-2 py-2">
+          <Label className="gap-1.5 py-1.5 text-xs @lg:gap-2 @lg:py-2 @lg:text-sm">
             <input
               type="checkbox"
+              aria-label="Hide flagged cadences"
               checked={unflaggedOnly}
               onChange={(event) => setUnflaggedOnly(event.target.checked)}
-              className="size-4 accent-primary"
+              className="size-3.5 accent-primary @lg:size-4"
             />
-            Hide flagged cadences
+            <span>
+              Hide flagged<span className="hidden @lg:inline"> cadences</span>
+            </span>
           </Label>
         ) : null}
       </div>
       <TabsContent
         value="light-curve"
-        className="flex min-h-0 flex-col p-3 data-[state=inactive]:hidden"
+        className="flex min-h-0 flex-col p-2 @lg:p-3 data-[state=inactive]:hidden"
       >
         <LightCurvePanel
           observation={observation}
@@ -98,11 +117,13 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
           normalize={normalize}
           onToggleSeries={toggleSeries}
           onNormalize={setNormalize}
+          cadenceIndex={cadenceIndex}
+          onSelectCadence={onSelectCadence}
         />
       </TabsContent>
       <TabsContent
         value="distribution"
-        className="flex min-h-0 flex-col p-3 data-[state=inactive]:hidden"
+        className="flex min-h-0 flex-col p-2 @lg:p-3 data-[state=inactive]:hidden"
       >
         <DistributionPanel
           observation={observation}
@@ -111,17 +132,6 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
           onSelect={setSeriesIndex}
         />
       </TabsContent>
-      {aperture || (unflaggedOnly && quality) ? (
-        <div className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 border-t px-3 py-2 text-xs text-muted-foreground">
-          {aperture ? (
-            <span>
-              {aperture.kind === "pipeline" ? "Pipeline aperture" : "Full pixel stamp"} ·{" "}
-              {aperture.pixelCount} pixels
-            </span>
-          ) : null}
-          {unflaggedOnly && quality ? <span>{quality.name} = 0</span> : null}
-        </div>
-      ) : null}
     </Tabs>
   );
 }
@@ -133,6 +143,8 @@ function LightCurvePanel({
   normalize,
   onToggleSeries,
   onNormalize,
+  cadenceIndex,
+  onSelectCadence,
 }: {
   observation: FitsObservation;
   qualityFilter?: Float64Array;
@@ -140,6 +152,8 @@ function LightCurvePanel({
   normalize: boolean;
   onToggleSeries: (name: string) => void;
   onNormalize: (normalize: boolean) => void;
+  cadenceIndex: number | null;
+  onSelectCadence: (index: number | null) => void;
 }) {
   const { series, time, timeLabel } = observation;
 
@@ -210,12 +224,12 @@ function LightCurvePanel({
             </Button>
           ))}
         </div>
-        <Label className="flex items-center gap-2">
+        <Label className="gap-1.5 text-xs @lg:gap-2 @lg:text-sm">
           <input
             type="checkbox"
             checked={normalize}
             onChange={(event) => onNormalize(event.target.checked)}
-            className="size-4 accent-primary"
+            className="size-3.5 accent-primary @lg:size-4"
           />
           Normalize flux
         </Label>
@@ -225,10 +239,21 @@ function LightCurvePanel({
           {omitted.join(", ")} requires a positive median for normalization.
         </p>
       ) : null}
-      <LightCurveChart series={curves} xLabel={timeLabel} yLabel={yLabel} />
-      <p className="text-xs text-muted-foreground">
-        {countFormat.format(cadenceCount)} usable cadences
-      </p>
+      <LightCurveChart
+        series={curves}
+        xLabel={timeLabel}
+        yLabel={yLabel}
+        timeline={
+          observation.pixelFrames && time.length
+            ? { times: time, index: cadenceIndex, onSelect: onSelectCadence }
+            : undefined
+        }
+      />
+      <CadenceSummary
+        observation={observation}
+        count={cadenceCount}
+        filtered={Boolean(qualityFilter)}
+      />
     </div>
   );
 }
@@ -342,7 +367,30 @@ function DistributionPanel({
           No finite flux values match the quality filter.
         </p>
       )}
-      <p className="text-xs text-muted-foreground">{countFormat.format(count)} usable cadences</p>
+      <CadenceSummary observation={observation} count={count} filtered={Boolean(qualityFilter)} />
+    </div>
+  );
+}
+
+function CadenceSummary({
+  observation: { aperture, quality },
+  count,
+  filtered,
+}: {
+  observation: FitsObservation;
+  count: number;
+  filtered: boolean;
+}) {
+  return (
+    <div className="flex shrink-0 flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <span>{countFormat.format(count)} usable cadences</span>
+      {aperture ? (
+        <span>
+          {aperture.kind === "pipeline" ? "Pipeline aperture" : "Full pixel stamp"} ·{" "}
+          {aperture.pixelCount} pixels
+        </span>
+      ) : null}
+      {filtered && quality ? <span>{quality.name} = 0</span> : null}
     </div>
   );
 }

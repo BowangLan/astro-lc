@@ -10,6 +10,7 @@ import { DownloadHistory } from "@/features/archive-search/download-history";
 import type { FitsObservation } from "./fits";
 import { FitsInspector } from "./fits-inspector";
 import { loadFits } from "./load-fits";
+import { PixelWindow } from "./pixel-window";
 import { StudioWindow } from "./studio-window";
 
 const FluxCharts = lazy(() =>
@@ -39,17 +40,24 @@ interface Dataset {
   historyId?: string;
 }
 
+interface Workspace {
+  datasets: Dataset[];
+  activeId: number | null;
+  cadenceIndex: number | null;
+}
+
 export function StudioPage() {
-  const [workspace, setWorkspace] = useState<{ datasets: Dataset[]; activeId: number | null }>({
+  const [workspace, setWorkspace] = useState<Workspace>({
     datasets: [],
     activeId: null,
+    cadenceIndex: null,
   });
   const [localImport, setLocalImport] = useState<{ pending: boolean; error?: string }>({
     pending: false,
   });
   const importController = useRef<AbortController | null>(null);
   const nextId = useRef(0);
-  const { datasets, activeId } = workspace;
+  const { datasets, activeId, cadenceIndex } = workspace;
   const dataset = datasets.find(({ id }) => id === activeId);
   const wide = useSyncExternalStore(subscribeToWorkspaceWidth, isWideWorkspace);
 
@@ -67,10 +75,11 @@ export function StudioPage() {
     setWorkspace((previous) => {
       const existing = historyId && previous.datasets.find((item) => item.historyId === historyId);
       return existing
-        ? { ...previous, activeId: existing.id }
+        ? activateDataset(previous, existing.id)
         : {
             datasets: [...previous.datasets, { id, file, product, observation, historyId }],
             activeId: id,
+            cadenceIndex: null,
           };
     });
   }
@@ -95,10 +104,9 @@ export function StudioPage() {
   function removeDataset(id: number) {
     setWorkspace((previous) => {
       const remaining = previous.datasets.filter((item) => item.id !== id);
-      return {
-        datasets: remaining,
-        activeId: previous.activeId === id ? (remaining.at(-1)?.id ?? null) : previous.activeId,
-      };
+      const remainingActiveId =
+        previous.activeId === id ? (remaining.at(-1)?.id ?? null) : previous.activeId;
+      return { ...activateDataset(previous, remainingActiveId), datasets: remaining };
     });
   }
 
@@ -120,11 +128,70 @@ export function StudioPage() {
         <ResizablePanelGroup orientation={wide ? "horizontal" : "vertical"}>
           <ResizablePanel
             id="studio-chart"
-            minSize={wide ? "24rem" : "16rem"}
+            minSize={wide ? "24rem" : "27rem"}
             className={panelClass}
             style={panelStyle}
           >
-            <MainContent dataset={dataset} />
+            <ResizablePanelGroup orientation="vertical">
+              <ResizablePanel
+                id="light-curve"
+                minSize={wide ? "14rem" : "16rem"}
+                className={panelClass}
+                style={panelStyle}
+              >
+                <MainContent
+                  dataset={dataset}
+                  cadenceIndex={cadenceIndex}
+                  onSelectCadence={(index) =>
+                    setWorkspace((previous) => ({ ...previous, cadenceIndex: index }))
+                  }
+                />
+              </ResizablePanel>
+              <ResizableHandle
+                withHandle
+                aria-label="Resize light curve and pixel workspace"
+                className={handleClass}
+              />
+              <ResizablePanel
+                id="pixel-workspace"
+                defaultSize={wide ? "40vh" : "12.25rem"}
+                minSize="10rem"
+                className={panelClass}
+                style={panelStyle}
+              >
+                <ResizablePanelGroup orientation="horizontal">
+                  <ResizablePanel
+                    id="pixels"
+                    defaultSize={wide ? "36vh" : "11rem"}
+                    minSize="7rem"
+                    className={panelClass}
+                    style={panelStyle}
+                  >
+                    <PixelWindow
+                      observation={dataset?.observation}
+                      cadenceIndex={cadenceIndex}
+                      hasDataset={Boolean(dataset)}
+                      onShowMedian={() =>
+                        setWorkspace((previous) => ({ ...previous, cadenceIndex: null }))
+                      }
+                    />
+                  </ResizablePanel>
+                  <ResizableHandle
+                    withHandle
+                    aria-label="Resize pixels and operations"
+                    className={handleClass}
+                  />
+                  <ResizablePanel
+                    id="operations"
+                    minSize="6rem"
+                    className={panelClass}
+                    style={panelStyle}
+                  >
+                    <StudioWindow label="Operations" />
+                  </ResizablePanel>
+                </ResizablePanelGroup>
+              </ResizablePanel>
+            </ResizablePanelGroup>
           </ResizablePanel>
           <ResizableHandle
             withHandle
@@ -133,7 +200,7 @@ export function StudioPage() {
           />
           <ResizablePanel
             id="studio-sidebar"
-            defaultSize={wide ? "24%" : "40%"}
+            defaultSize={wide ? "24%" : "31%"}
             minSize={wide ? "14rem" : "15rem"}
             maxSize={wide ? "50%" : undefined}
             className={panelClass}
@@ -165,7 +232,7 @@ export function StudioPage() {
                   <DatasetWindow
                     datasets={datasets}
                     activeId={activeId}
-                    onSelect={(id) => setWorkspace((previous) => ({ ...previous, activeId: id }))}
+                    onSelect={(id) => setWorkspace((previous) => activateDataset(previous, id))}
                     onRemove={removeDataset}
                   />
                 </ResizablePanel>
@@ -190,6 +257,10 @@ export function StudioPage() {
       </div>
     </main>
   );
+}
+
+function activateDataset(workspace: Workspace, id: number | null): Workspace {
+  return id === workspace.activeId ? workspace : { ...workspace, activeId: id, cadenceIndex: null };
 }
 
 function StudioToolbar({
@@ -265,7 +336,15 @@ function StudioToolbar({
   );
 }
 
-function MainContent({ dataset }: { dataset?: Dataset }) {
+function MainContent({
+  dataset,
+  cadenceIndex,
+  onSelectCadence,
+}: {
+  dataset?: Dataset;
+  cadenceIndex: number | null;
+  onSelectCadence: (index: number | null) => void;
+}) {
   return (
     <section
       aria-label={dataset ? `Chart for ${datasetTitle(dataset)}` : "Chart"}
@@ -283,7 +362,12 @@ function MainContent({ dataset }: { dataset?: Dataset }) {
             </p>
           }
         >
-          <FluxCharts key={dataset.id} observation={dataset.observation} />
+          <FluxCharts
+            key={dataset.id}
+            observation={dataset.observation}
+            cadenceIndex={cadenceIndex}
+            onSelectCadence={onSelectCadence}
+          />
         </Suspense>
       ) : (
         <p className="grid flex-1 place-items-center px-3 text-center text-xs text-muted-foreground">

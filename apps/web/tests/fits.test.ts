@@ -219,6 +219,67 @@ test("reads ASCII columns at TBCOL positions and extracts scaled photometry", as
   expect(Array.from(observation?.time ?? [])).toEqual([1, 2]);
   expect(observation?.series[0].name).toBe("SAP_FLUX");
   expect(Array.from(observation?.series[0].flux ?? [])).toEqual([6, 8]);
+  expect(observation?.pixelFrames).toBeNull();
+});
+
+test("keeps full rectangular pixel frames aligned to sorted times and computes a per-pixel median", async () => {
+  const rows = [
+    [30, 3, 16, NaN, 8, 4, NaN],
+    [10, 1, 4, 20, NaN, 12, NaN],
+    [NaN, 100, 24, 10, 4, 12, NaN],
+    [20, 2, 8, 30, 16, 8, NaN],
+  ];
+  const data = new ArrayBuffer(rows.length * 32);
+  const bytes = new DataView(data);
+  rows.forEach(([time, ...pixels], row) => {
+    bytes.setFloat64(row * 32, time);
+    pixels.forEach((flux, pixel) => bytes.setFloat32(row * 32 + 8 + pixel * 4, flux));
+  });
+  const file = await openFits(
+    new Blob([
+      hdu(emptyPrimary),
+      hdu(
+        [
+          ...tablePrefix,
+          "EXTNAME = 'PIXELS'",
+          "NAXIS1  = 32",
+          "NAXIS2  = 4",
+          "PCOUNT  = 0",
+          "TFIELDS = 2",
+          "TTYPE1  = 'TIME'",
+          "TFORM1  = 'D'",
+          "TTYPE2  = 'FLUX'",
+          "TFORM2  = '6E'",
+          "TDIM2   = '(2, 3)'",
+          "TUNIT2  = 'e-/s'",
+          "TSCAL2  = 2",
+          "TZERO2  = 1",
+        ],
+        data,
+      ),
+      hdu(
+        [
+          "XTENSION= 'IMAGE'",
+          "EXTNAME = 'APERTURE'",
+          "BITPIX  = 8",
+          "NAXIS   = 2",
+          "NAXIS1  = 2",
+          "NAXIS2  = 3",
+          "GCOUNT  = 1",
+          "PCOUNT  = 0",
+        ],
+        Uint8Array.of(2, 0, 2, 0, 0, 0).buffer,
+      ),
+    ]),
+  );
+  const observation = extractObservation(file);
+  expect(Array.from(observation?.time ?? [])).toEqual([10, 20, 30]);
+  expect(Array.from(observation?.series[0].flux ?? [])).toEqual([44, 66, 7]);
+  const frames = observation?.pixelFrames;
+  expect(frames).toMatchObject({ width: 2, height: 3, unit: "e-/s", min: 3, max: 201 });
+  expect(Array.from(frames?.cadenceRows ?? [])).toEqual([1, 3, 0]);
+  expect(Array.from(frames?.median ?? [])).toEqual([6, 25, 41, 17, 21, NaN]);
+  expect(Array.from(frames?.values.subarray(6, 12) ?? [])).toEqual([3, 9, 41, NaN, 25, NaN]);
 });
 
 test("indexes unknown extensions and supports exact bytes without interpreting their data", async () => {

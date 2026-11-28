@@ -1,6 +1,6 @@
 import { Focus, ZoomIn } from "lucide-react";
 import { memo, useId, useMemo, useRef, useState } from "react";
-import type { PointerEvent } from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ChartContainer } from "@/components/ui/chart";
 import type { ChartConfig } from "@/components/ui/chart";
@@ -18,6 +18,12 @@ interface PlotSeries {
   line: boolean;
 }
 
+interface Timeline {
+  times: Float64Array;
+  index: number | null;
+  onSelect: (index: number | null) => void;
+}
+
 type Domain = [min: number, max: number];
 type Frame = { x: number; y: number; width: number; height: number };
 
@@ -32,29 +38,33 @@ export function LightCurveChart({
   series,
   xLabel,
   yLabel,
+  timeline,
 }: {
   series: PlotSeries[];
   xLabel: string;
   yLabel: string;
+  timeline?: Timeline;
 }) {
   const [size, setSize] = useState(initialDimension);
   const [zoom, setZoom] = useState<Domain | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const selection = useRef<SVGRectElement>(null);
-  const drag = useRef<{ pointerId: number; x: number } | null>(null);
+  const drag = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const times = timeline?.times;
   const frame = useMemo(() => {
-    const x = size.width < 420 ? 58 : 72;
+    const x = 72;
+    const y = size.height < 180 ? 10 : 18;
     return {
       x,
-      y: 18,
+      y,
       width: Math.max(1, size.width - x - 20),
-      height: Math.max(1, size.height - 62),
+      height: Math.max(1, size.height - y - 44),
     };
   }, [size]);
 
   const plot = useMemo(() => {
-    let minTime = Infinity;
-    let maxTime = -Infinity;
+    let minTime = times?.[0] ?? Infinity;
+    let maxTime = times?.at(-1) ?? -Infinity;
     let minFlux = Infinity;
     let maxFlux = -Infinity;
     const visible: PlotSeries[] = [];
@@ -73,22 +83,18 @@ export function LightCurveChart({
     const x: Domain = zoom ?? paddedDomain(minTime, maxTime, 0);
     const y = paddedDomain(minFlux, maxFlux, 0.09);
     return { visible, x, y, hasTimeRange: maxTime > minTime };
-  }, [series, zoom]);
+  }, [series, times, zoom]);
 
   const timeAt = (x: number) => plot.x[0] + ((x - frame.x) / frame.width) * (plot.x[1] - plot.x[0]);
-  const nearest =
-    hover === null
-      ? []
-      : plot.visible.flatMap(({ id, color, points }) => {
-          if (!points.length) return [];
-          const time = timeAt(hover);
-          const right = Math.min(searchTime(points, time), points.length - 1);
-          const left = Math.max(0, right - 1);
-          const point =
-            time - points[left].time <= points[right].time - time ? points[left] : points[right];
-          return [{ id, color, point }];
-        });
+  const controls = timeline && timelineControls(timeline, plot.x, xLabel);
+  const readout =
+    hover === null ? null : hoverReadout(plot.visible, timeAt(hover), controls?.timeNear);
   const hasPoints = plot.visible.some((item) => item.points.length > 0);
+  const canInteract = hasPoints || Boolean(timeline);
+  const selectedX =
+    controls?.visibleTime !== undefined
+      ? frame.x + ((controls.visibleTime - plot.x[0]) / (plot.x[1] - plot.x[0])) * frame.width
+      : null;
 
   function pointerPosition(event: PointerEvent<SVGSVGElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -120,13 +126,13 @@ export function LightCurveChart({
 
   function zoomTo(start: number, end: number) {
     const range: Domain = [timeAt(Math.min(start, end)), timeAt(Math.max(start, end))];
-    if (
-      range[0] < range[1] &&
-      series.some(({ points }) => {
-        const first = points[searchTime(points, range[0])];
-        return first && first.time <= range[1];
-      })
-    ) {
+    const hasData = times
+      ? times[searchTime(times, range[0])] <= range[1]
+      : series.some(({ points }) => {
+          const first = points[searchTime(points, range[0])];
+          return first && first.time <= range[1];
+        });
+    if (range[0] < range[1] && hasData) {
       setZoom(range);
       setHover(null);
     }
@@ -146,12 +152,12 @@ export function LightCurveChart({
   return (
     <figure className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        {nearest.length ? (
+        {readout ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs tabular-nums">
             <span className="rounded-full border bg-muted px-2 py-0.5 text-muted-foreground">
-              x = {formatPlotNumber(nearest[0].point.time)}
+              x = {readout.label}
             </span>
-            {nearest.map(({ id, color, point }) => (
+            {readout.points.map(({ id, color, point }) => (
               <span
                 key={id}
                 className="inline-flex items-center gap-1.5"
@@ -170,7 +176,9 @@ export function LightCurveChart({
         ) : (
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <ZoomIn aria-hidden="true" className="size-3.5" />
-            Drag across plot to zoom · double-click to reset
+            {timeline
+              ? "Click to select a frame · drag to zoom"
+              : "Drag across plot to zoom · double-click to reset"}
           </span>
         )}
         <div className="ml-auto flex items-center gap-1.5">
@@ -178,7 +186,7 @@ export function LightCurveChart({
             type="button"
             variant="outline"
             size="xs"
-            disabled={!hasPoints || !plot.hasTimeRange}
+            disabled={!canInteract || !plot.hasTimeRange}
             onClick={() => zoomTo(frame.x + frame.width / 4, frame.x + frame.width * 0.75)}
           >
             <ZoomIn aria-hidden="true" /> Zoom in
@@ -199,26 +207,32 @@ export function LightCurveChart({
         className="min-h-0 aspect-auto w-full min-w-0 flex-1 overflow-hidden"
       >
         <svg
-          role="img"
-          aria-label={`Light curve, ${yLabel} over ${xLabel}`}
+          {...(controls?.attributes ?? {
+            role: "img",
+            "aria-label": `Light curve, ${yLabel} over ${xLabel}`,
+          })}
           viewBox={`0 0 ${size.width} ${size.height}`}
           width={size.width}
           height={size.height}
-          className="block touch-pan-y cursor-crosshair select-none"
+          className="block touch-pan-y cursor-crosshair select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           onPointerDown={(event) => {
             const position = pointerPosition(event);
-            if (event.button !== 0 || !event.isPrimary || !isInPlot(position) || !hasPoints) return;
-            drag.current = { pointerId: event.pointerId, x: position.x };
+            if (event.button !== 0 || !event.isPrimary || !isInPlot(position) || !canInteract)
+              return;
+            drag.current = { pointerId: event.pointerId, ...position };
             event.currentTarget.setPointerCapture(event.pointerId);
             setHover(null);
           }}
           onPointerMove={handlePointerMove}
           onPointerUp={(event) => {
             if (drag.current?.pointerId !== event.pointerId) return;
-            const start = drag.current.x;
-            const end = plotX(pointerPosition(event).x);
+            const start = drag.current;
+            const position = pointerPosition(event);
+            const end = plotX(position.x);
             clearDrag();
-            if (Math.abs(start - end) >= 12) zoomTo(start, end);
+            if (Math.abs(start.x - end) >= 12) zoomTo(start.x, end);
+            else if (Math.abs(start.y - position.y) < 12 && isInPlot(position))
+              controls?.selectTime(timeAt(end));
           }}
           onPointerCancel={clearDrag}
           onLostPointerCapture={clearDrag}
@@ -243,7 +257,19 @@ export function LightCurveChart({
             stroke="var(--color-selection)"
             pointerEvents="none"
           />
-          {hover !== null && hasPoints ? (
+          {selectedX !== null ? (
+            <g pointerEvents="none" stroke="var(--color-selection)">
+              <line
+                x1={selectedX}
+                x2={selectedX}
+                y1={frame.y}
+                y2={frame.y + frame.height}
+                strokeWidth={2}
+              />
+              <circle cx={selectedX} cy={frame.y} r={3} fill="var(--color-selection)" />
+            </g>
+          ) : null}
+          {hover !== null && canInteract ? (
             <line
               x1={hover}
               x2={hover}
@@ -283,9 +309,10 @@ const PlotLayers = memo(function PlotLayers({
 }) {
   const clipId = useId();
   const xStep = (plot.x[1] - plot.x[0]) / (frame.width < 440 ? 3 : 5);
-  const yStep = (plot.y[1] - plot.y[0]) / 4;
+  const yTickCount = frame.height < 110 ? 3 : 5;
+  const yStep = (plot.y[1] - plot.y[0]) / (yTickCount - 1);
   const xTicks = ticks(plot.x, frame.width < 440 ? 4 : 6);
-  const yTicks = ticks(plot.y, 5);
+  const yTicks = ticks(plot.y, yTickCount);
   const toX = (value: number) =>
     frame.x + ((value - plot.x[0]) / (plot.x[1] - plot.x[0])) * frame.width;
   const toY = (value: number) =>
@@ -360,6 +387,93 @@ const PlotLayers = memo(function PlotLayers({
   );
 });
 
+function hoverReadout(
+  series: PlotSeries[],
+  time: number,
+  nearestFrame?: (time: number) => number | undefined,
+) {
+  const frameTime = nearestFrame?.(time);
+  const target = frameTime ?? time;
+  const points = series.flatMap(({ id, color, points }) => {
+    if (!points.length) return [];
+    const right = Math.min(searchTime(points, target), points.length - 1);
+    const left = Math.max(0, right - 1);
+    const point =
+      target - points[left].time <= points[right].time - target ? points[left] : points[right];
+    if (frameTime !== undefined && point.time !== frameTime) return [];
+    return [{ id, color, point }];
+  });
+  if (frameTime !== undefined) return { label: String(frameTime), points };
+  return points.length ? { label: formatPlotNumber(points[0].point.time), points } : null;
+}
+
+function timelineControls({ times, index, onSelect }: Timeline, [min, max]: Domain, label: string) {
+  const first = searchTime(times, min);
+  const last = searchTime(times, max, true) - 1;
+  const clamp = (position: number) => Math.max(first, Math.min(last, position));
+  const selectedTime = index === null ? undefined : times[index];
+
+  function nearestIndex(time: number) {
+    if (first > last) return -1;
+    const right = clamp(searchTime(times, time));
+    const left = Math.max(first, right - 1);
+    return time - times[left] <= times[right] - time ? left : right;
+  }
+
+  function onKeyDown(event: KeyboardEvent<SVGSVGElement>) {
+    if (first > last) return;
+    let next: number | null;
+    switch (event.key) {
+      case "Home":
+        next = first;
+        break;
+      case "End":
+        next = last;
+        break;
+      case "ArrowLeft":
+      case "ArrowDown":
+        next = clamp((index ?? first) - 1);
+        break;
+      case "ArrowRight":
+      case "ArrowUp":
+        next = clamp((index ?? first - 1) + 1);
+        break;
+      case "Escape":
+        next = null;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    onSelect(next);
+  }
+
+  return {
+    selectTime(time: number) {
+      const next = nearestIndex(time);
+      if (next >= 0) onSelect(next);
+    },
+    timeNear(time: number) {
+      const next = nearestIndex(time);
+      return next >= 0 ? times[next] : undefined;
+    },
+    visibleTime:
+      selectedTime !== undefined && selectedTime >= min && selectedTime <= max
+        ? selectedTime
+        : undefined,
+    attributes: {
+      role: "slider",
+      "aria-label": `Cadence timeline, ${label}`,
+      "aria-valuemin": 0,
+      "aria-valuemax": times.length,
+      "aria-valuenow": (index ?? -1) + 1,
+      "aria-valuetext": selectedTime === undefined ? "Median frame" : `${label}, ${selectedTime}`,
+      tabIndex: 0,
+      onKeyDown,
+    },
+  };
+}
+
 function paddedDomain(min: number, max: number, padding: number): Domain {
   if (!Number.isFinite(min) || !Number.isFinite(max)) return [0, 1];
   const margin = max === min ? Math.max(Math.abs(min) * 0.005, 0.001) : (max - min) * padding;
@@ -370,12 +484,14 @@ function ticks([min, max]: Domain, count: number) {
   return Array.from({ length: count }, (_, index) => min + ((max - min) * index) / (count - 1));
 }
 
-function searchTime(points: Cadence[], value: number, after = false) {
+function searchTime(points: Cadence[] | Float64Array, value: number, after = false) {
   let start = 0;
   let end = points.length;
   while (start < end) {
     const middle = Math.floor((start + end) / 2);
-    if (points[middle].time < value || (after && points[middle].time === value)) start = middle + 1;
+    const point = points[middle];
+    const time = typeof point === "number" ? point : point.time;
+    if (time < value || (after && time === value)) start = middle + 1;
     else end = middle;
   }
   return start;
