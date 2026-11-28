@@ -2,7 +2,8 @@ import hashlib
 import json
 import logging
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from typing import Annotated, Literal
 
 import lightkurve
@@ -15,6 +16,8 @@ from astroquery.exceptions import TimeoutError as ArchiveTimeout
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StringConstraints, field_validator
 from requests.exceptions import Timeout
+
+from .tesscut import TesscutLookup, lookup_tesscut
 
 router = APIRouter(prefix="/api/search", tags=["Search"])
 logger = logging.getLogger(__name__)
@@ -33,7 +36,7 @@ class SearchInput(BaseModel):
 
 
 class Coordinates(SearchInput):
-    """JSON representation of a Lightkurve `target` passed as an Astropy `SkyCoord`."""
+    """JSON representation of an Astropy `SkyCoord` target."""
 
     ra: FiniteFloat = Field(strict=True, description="ICRS right ascension in degrees.")
     dec: FiniteFloat = Field(strict=True, ge=-90, le=90, description="ICRS declination in degrees.")
@@ -92,11 +95,10 @@ class ProductSearch(TargetSearch):
 
 
 class SearchProduct(BaseModel):
-    """Metadata selected from one row of
-    [`lightkurve.SearchResult.table`](https://lightkurve.github.io/lightkurve/reference/api/lightkurve.SearchResult.table.html).
+    """Metadata for one archived product or generated cutout.
 
-    The API derives `row_index` from row order. For TESSCut, `data_uri` and `obs_id`
-    are null because the source table omits the `dataURI` and `obs_id` columns.
+    The API derives `row_index` from row order. Generated TESSCut results have
+    null `data_uri` and `obs_id`.
     """
 
     model_config = ConfigDict(coerce_numbers_to_str=True)
@@ -117,7 +119,7 @@ class SearchProduct(BaseModel):
 
 
 class SearchResponse(BaseModel):
-    """JSON projection of [`lightkurve.SearchResult`](https://lightkurve.github.io/lightkurve/reference/api/lightkurve.SearchResult.html)."""
+    """Search results in archive product order."""
 
     results: list[SearchProduct]
 
@@ -147,35 +149,23 @@ def json_scalar(value):
     return value
 
 
-def download_id_for(row: Row) -> str | None:
-    filename = json_scalar(row["productFilename"]) if "productFilename" in row.colnames else None
-    if filename == "TESScut":
-        if "target_name" not in row.colnames or "sequence_number" not in row.colnames:
-            return None
-        target = json_scalar(row["target_name"])
-        sector = json_scalar(row["sequence_number"])
-        if not isinstance(target, str) or not isinstance(sector, int):
-            return None
-        identity = ("tesscut", target, sector)
-    else:
-        uri = json_scalar(row["dataURI"]) if "dataURI" in row.colnames else None
-        if not isinstance(uri, str) or not uri:
-            return None
-        identity = ("mast", uri)
+def _hash_download_identity(identity: tuple) -> str:
     return hashlib.sha256(json.dumps(identity).encode()).hexdigest()
 
 
-def query_archive(
-    method: Callable[..., lightkurve.SearchResult], request: TargetSearch
-) -> lightkurve.SearchResult:
-    params = request.model_dump(exclude_none=True)
-    if isinstance(request.target, Coordinates):
-        params["target"] = request.target.to_sky_coord()
-    if isinstance(request, ProductSearch) and isinstance(request.radius, AngularRadius):
-        params["radius"] = request.radius.to_quantity()
+def download_id_for(row: Row) -> str | None:
+    uri = json_scalar(row["dataURI"]) if "dataURI" in row.colnames else None
+    return _hash_download_identity(("mast", uri)) if isinstance(uri, str) and uri else None
 
+
+def tesscut_download_id(target_name: str, sector: int) -> str:
+    return _hash_download_identity(("tesscut", target_name, sector))
+
+
+@contextmanager
+def _mast_search_errors() -> Iterator[None]:
     try:
-        return method(**params)
+        yield
     except (ArchiveTimeout, Timeout, TimeoutError) as exc:
         logger.warning("MAST search timed out", exc_info=True)
         raise HTTPException(status_code=504, detail="The MAST archive timed out. Try again.") from exc
@@ -186,8 +176,20 @@ def query_archive(
         ) from exc
 
 
+def query_archive(
+    method: Callable[..., lightkurve.SearchResult], request: ProductSearch
+) -> lightkurve.SearchResult:
+    params = request.model_dump(exclude_none=True)
+    if isinstance(request.target, Coordinates):
+        params["target"] = request.target.to_sky_coord()
+    if isinstance(request.radius, AngularRadius):
+        params["radius"] = request.radius.to_quantity()
+    with _mast_search_errors():
+        return method(**params)
+
+
 def run_search(
-    method: Callable[..., lightkurve.SearchResult], request: TargetSearch
+    method: Callable[..., lightkurve.SearchResult], request: ProductSearch
 ) -> SearchResponse:
     result = query_archive(method, request)
     columns = {
@@ -205,6 +207,14 @@ def run_search(
     )
 
 
+def query_tesscut(request: TargetSearch) -> TesscutLookup | None:
+    target = request.target
+    if isinstance(target, Coordinates):
+        target = target.to_sky_coord()
+    with _mast_search_errors():
+        return lookup_tesscut(target, request.sector)
+
+
 @router.post("/lightcurve", summary="Search for light curves")
 def search_lightcurves(request: ProductSearch) -> SearchResponse:
     return run_search(lightkurve.search_lightcurve, request)
@@ -217,4 +227,24 @@ def search_target_pixel_files(request: ProductSearch) -> SearchResponse:
 
 @router.post("/tesscut", summary="Search for TESS full-frame image cutouts")
 def search_tesscut(request: TargetSearch) -> SearchResponse:
-    return run_search(lightkurve.search_tesscut, request)
+    lookup = query_tesscut(request)
+    if lookup is None:
+        return SearchResponse(results=[])
+    return SearchResponse(
+        results=[
+            SearchProduct(
+                row_index=index,
+                download_id=tesscut_download_id(lookup.target_name, observation.sequence_number),
+                target_name=lookup.target_name,
+                mission=observation.mission,
+                author="TESScut",
+                year=observation.year,
+                exptime_seconds=observation.exptime_seconds,
+                distance_arcseconds=0.0,
+                product_filename="TESScut",
+                description=f"TESS FFI Cutout (sector {observation.sequence_number})",
+                sequence_number=observation.sequence_number,
+            )
+            for index, observation in enumerate(lookup.observations)
+        ]
+    )

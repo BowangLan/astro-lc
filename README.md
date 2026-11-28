@@ -29,11 +29,11 @@ Vite proxies `/api/search/*`, `/hello`, `/docs`, and `/openapi.json` to FastAPI 
 
 The home page searches MAST for light curves, target pixel files, and TESS full-frame image cutouts. Open **Filters** to narrow the search.
 
-| Endpoint                             | Lightkurve function      |
-| ------------------------------------ | ------------------------ |
-| `POST /api/search/lightcurve`        | `search_lightcurve`      |
-| `POST /api/search/target-pixel-file` | `search_targetpixelfile` |
-| `POST /api/search/tesscut`           | `search_tesscut`         |
+| Endpoint                             | Search implementation               |
+| ------------------------------------ | ----------------------------------- |
+| `POST /api/search/lightcurve`        | Lightkurve `search_lightcurve`      |
+| `POST /api/search/target-pixel-file` | Lightkurve `search_targetpixelfile` |
+| `POST /api/search/tesscut`           | Direct MAST CAOM positional search  |
 
 The JSON request field `target` accepts a name, numeric catalog ID, coordinate string, or an object with `target.ra` and `target.dec` in ICRS degrees. Product searches also accept `radius` in arcseconds or as `{ "value": 1, "unit": "arcmin" }`. Scalar documents every filter and the result fields. Search responses return metadata in `results`. Each `results[].row_index` is its zero-based position in that response.
 
@@ -41,7 +41,7 @@ Frontend features can reuse `archiveSearchOptions(method, request)` from `apps/w
 
 Choose **Load into studio** on a search result or **Open FITS** to load a local file. **Save FITS** saves the original bytes. TESSCut generates a FITS pixel file for the chosen sector and dimensions, defaulting to 5 × 5 pixels. Loaded charts are kept for the current page session. **Download history** stores archive FITS files in IndexedDB for this browser. It survives a page reload and can reopen or save files without a MAST request. Clearing this site's browser data also clears its download history.
 
-`POST /api/search/download` accepts the result's `results[].download_id` as `download_id`, the original search parameters as `search`, and the search `method`. TESSCut alone accepts `cutout_size` as a square side or `[height, width]` in pixels. The API matches the selected Lightkurve search row and streams the FITS file directly from MAST's download result.
+`POST /api/search/download` accepts the result's `results[].download_id` as `download_id`, the original search parameters as `search`, and the search `method`. TESSCut alone accepts `cutout_size` as a square side or `[height, width]` in pixels. The API matches the selected search result and serves the FITS file from MAST.
 
 The browser worker decodes FITS and gzip files. It reads observation times from FITS columns such as `TIME` into `observation.time`. The charts use the selected `observation.series[].flux`, which is decoded from a FITS column such as `PDCSAP_FLUX` or `SAP_FLUX`. For pixel files, the worker derives that series by summing finite values from the FITS `FLUX` array for each cadence. It uses pixels marked with bit value 2 in the FITS `APERTURE` extension when available, and the full stamp otherwise. **Hide flagged cadences** shows rows with `observation.quality.flags[i] === 0`, decoded from the FITS quality column named in `observation.quality.name`.
 

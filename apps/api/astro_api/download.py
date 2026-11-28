@@ -1,12 +1,16 @@
 import logging
+from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Annotated, Literal
 
 import lightkurve
+from astropy.coordinates import SkyCoord
+from astropy.table import Row
 from astroquery.exceptions import InvalidQueryError, ResolverError, RemoteServiceError
 from astroquery.exceptions import TimeoutError as ArchiveTimeout
-from astroquery.mast import MastClass, ObservationsClass, TesscutClass
+from astroquery.mast import ObservationsClass, TesscutClass
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import Field, field_validator
@@ -14,12 +18,13 @@ from requests.exceptions import HTTPError, Timeout
 from starlette.background import BackgroundTask
 
 from .search import (
-    Coordinates,
     ProductSearch,
     SearchInput,
     TargetSearch,
     download_id_for,
     query_archive,
+    query_tesscut,
+    tesscut_download_id,
 )
 
 router = APIRouter(prefix="/api/search", tags=["Search"])
@@ -37,7 +42,7 @@ class ProductDownload(SearchInput):
 
 
 class TesscutDownload(SearchInput):
-    """Generate a TESS FFI cutout for a Lightkurve search result."""
+    """Generate a TESS FFI cutout for a TESSCut search result."""
 
     method: Literal["tesscut"]
     search: TargetSearch
@@ -76,50 +81,61 @@ DownloadRequest = Annotated[ProductDownload | TesscutDownload, Field(discriminat
     },
 )
 def download_product(request: DownloadRequest) -> FileResponse:
-    methods = {
-        "lightcurve": lightkurve.search_lightcurve,
-        "target-pixel-file": lightkurve.search_targetpixelfile,
-        "tesscut": lightkurve.search_tesscut,
-    }
-    result = query_archive(methods[request.method], request.search)
-    row = next((row for row in result.table if download_id_for(row) == request.download_id), None)
-    if row is None:
-        raise HTTPException(
-            status_code=404, detail="This product is no longer in the results. Run the search again."
-        )
+    if isinstance(request, TesscutDownload):
+        lookup = query_tesscut(request.search)
+        if lookup is not None:
+            for observation in lookup.observations:
+                sector = observation.sequence_number
+                if tesscut_download_id(lookup.target_name, sector) == request.download_id:
+                    return _serve_fits(
+                        partial(_fetch_cutout, lookup.coordinates, sector, request.cutout_size)
+                    )
+    else:
+        methods = {
+            "lightcurve": lightkurve.search_lightcurve,
+            "target-pixel-file": lightkurve.search_targetpixelfile,
+        }
+        archive_result = query_archive(methods[request.method], request.search)
+        for row in archive_result.table:
+            if download_id_for(row) == request.download_id:
+                return _serve_fits(partial(_fetch_archived_product, row))
+    raise HTTPException(
+        status_code=404, detail="This product is no longer in the results. Run the search again."
+    )
 
+
+def _fetch_cutout(
+    coordinates: SkyCoord, sector: int, size: int | tuple[int, int], directory: Path
+) -> Path:
+    manifest = TesscutClass().download_cutouts(
+        coordinates=coordinates,
+        size=size,
+        sector=sector,
+        path=str(directory),
+    )
+    if len(manifest) == 0:
+        raise OSError("MAST did not return a cutout.")
+    return Path(manifest[0]["Local Path"]).resolve()
+
+
+def _fetch_archived_product(row: Row, directory: Path) -> Path:
+    path = directory / Path(str(row["productFilename"])).name
+    status, message, _ = ObservationsClass().download_file(
+        str(row["dataURI"]), local_path=path, verbose=False
+    )
+    if status != "COMPLETE":
+        if message and "504" in message:
+            raise TimeoutError(message)
+        raise OSError(message or "MAST did not download the product.")
+    return path
+
+
+def _serve_fits(fetch: Callable[[Path], Path]) -> FileResponse:
     temp = TemporaryDirectory(prefix="astro-lc-")
-    directory = Path(temp.name).resolve()
     response = None
     try:
-        # Download directly from MAST so the original FITS bytes reach the browser
-        # without Lightkurve opening the product or applying a quality mask.
-        if isinstance(request, TesscutDownload):
-            target = request.search.target
-            coordinates = (
-                target.to_sky_coord()
-                if isinstance(target, Coordinates)
-                else MastClass().resolve_object(str(row["target_name"]))
-            )
-            manifest = TesscutClass().download_cutouts(
-                coordinates=coordinates,
-                size=request.cutout_size,
-                sector=int(row["sequence_number"]),
-                path=str(directory),
-            )
-            if len(manifest) == 0:
-                raise OSError("MAST did not return a cutout.")
-            path = Path(manifest[0]["Local Path"]).resolve()
-        else:
-            path = directory / Path(str(row["productFilename"])).name
-            status, message, _ = ObservationsClass().download_file(
-                str(row["dataURI"]), local_path=path, verbose=False
-            )
-            if status != "COMPLETE":
-                if message and "504" in message:
-                    raise TimeoutError(message)
-                raise OSError(message or "MAST did not download the product.")
-
+        directory = Path(temp.name).resolve()
+        path = fetch(directory)
         if (
             not path.is_relative_to(directory)
             or not path.is_file()

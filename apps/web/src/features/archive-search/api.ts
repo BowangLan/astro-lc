@@ -1,17 +1,17 @@
 import { queryOptions } from "@tanstack/react-query";
 
-/** The coordinate object in `target` represents a Lightkurve target passed as an Astropy `SkyCoord`. */
+/** The coordinate object in `target` represents an Astropy `SkyCoord`. */
 export type SearchTarget = string | number | { ra: number; dec: number };
 type Exposure = "long" | "short" | "fast" | "ffi" | number;
 type ObservationNumbers = number | number[];
 
 /**
- * Target and sector parameters from Lightkurve.
+ * Target and sector parameters compatible with Lightkurve.
  * @see {@link https://lightkurve.github.io/lightkurve/reference/api/lightkurve.search_tesscut.html | lightkurve.search_tesscut}
  */
 export interface TargetSearch {
   target: SearchTarget;
-  sector?: ObservationNumbers;
+  sector?: ObservationNumbers | null;
 }
 
 /**
@@ -41,7 +41,7 @@ export interface SearchRequests {
 export type SearchMethod = keyof SearchRequests;
 
 /**
- * API metadata selected from a Lightkurve table row. The API derives `row_index`
+ * API metadata for an archived product or generated cutout. The API derives `row_index`
  * from row order and uses null for missing metadata.
  * @see {@link https://lightkurve.github.io/lightkurve/reference/api/lightkurve.SearchResult.table.html | lightkurve.SearchResult.table}
  */
@@ -68,10 +68,7 @@ export type LoadArchiveProduct = (
   historyId: string,
 ) => Promise<void>;
 
-/**
- * JSON projection of the Lightkurve result.
- * @see {@link https://lightkurve.github.io/lightkurve/reference/api/lightkurve.SearchResult.html | lightkurve.SearchResult}
- */
+/** Search results in archive product order. */
 interface SearchResponse {
   results: SearchProduct[];
 }
