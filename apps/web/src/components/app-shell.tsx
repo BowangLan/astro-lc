@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, BookOpen, LayoutDashboard, Orbit } from "lucide-react";
+import { ArrowUpRight, BookOpen, Orbit, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   Sidebar,
@@ -26,7 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <TooltipProvider delayDuration={200}>
       <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
         <AppSidebar />
-        <SidebarInset className="md:border">
+        <SidebarInset className="min-w-0 md:border">
           <header className="flex h-16 shrink-0 items-center px-4">
             <SidebarTrigger className="-ml-1" />
           </header>
@@ -70,12 +70,12 @@ function AppSidebar() {
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     asChild
-                    tooltip="Overview"
+                    tooltip="Search"
                     className="aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground"
                   >
                     <Link to="/" activeOptions={{ exact: true }} onClick={closeMobileSidebar}>
-                      <LayoutDashboard aria-hidden="true" />
-                      <span>Overview</span>
+                      <Search aria-hidden="true" />
+                      <span>Search</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

@@ -8,6 +8,7 @@ export default defineConfig(({ mode }) => {
   const { API_PROXY_TARGET = "http://127.0.0.1:8000" } = loadEnv(mode, ".", "API_PROXY_TARGET");
 
   const proxy = {
+    "/api/search/": API_PROXY_TARGET,
     "^/(hello|docs|openapi\\.json)(?:\\?|$)": API_PROXY_TARGET,
   };
 

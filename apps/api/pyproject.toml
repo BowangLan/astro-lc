@@ -3,6 +3,8 @@ name = "astro-lc-api"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+  "astropy",
+  "astroquery",
   "fastapi",
   "lightkurve>=2.5",
   "numpy",

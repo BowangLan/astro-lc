@@ -4,7 +4,7 @@ A Bun and Turborepo workspace for an astronomical light-curve app.
 
 | Workspace  | Stack                                                                          |
 | ---------- | ------------------------------------------------------------------------------ |
-| `apps/web` | Vite, React, TanStack Router, Tailwind CSS v4, shadcn/ui, Zustand              |
+| `apps/web` | Vite, React, TanStack Router and Query, Tailwind CSS v4, shadcn/ui, Zustand    |
 | `apps/api` | Python 3.12, uv, FastAPI, Uvicorn, Pydantic, Scalar, Lightkurve, NumPy, pandas |
 
 ## Run locally
@@ -18,12 +18,26 @@ bun run dev
 ```
 
 - Web app at `http://localhost:5180`.
-- API at `http://127.0.0.1:8000/hello`. The JSON response field `message` contains the greeting displayed on the overview.
-- Scalar reference at `http://127.0.0.1:8000/docs`. It reads the generated OpenAPI schema from `/openapi.json`, where `paths["/hello"].get` describes the only application operation.
+- API at `http://127.0.0.1:8000`.
+- Scalar reference at `http://127.0.0.1:8000/docs`. It reads the generated OpenAPI schema from `/openapi.json`.
 
 The shadcn sidebar saves its desktop open state in Zustand. The persisted value is `state.sidebarOpen` in the `astro-lc-shell` local storage entry.
 
-Vite proxies `/hello`, `/docs`, and `/openapi.json` to FastAPI in dev and preview. Set `API_PROXY_TARGET` when running Vite to use a different backend address. If you serve the built frontend yourself, forward those same paths to FastAPI on the frontend's origin.
+Vite proxies `/api/search/*`, `/hello`, `/docs`, and `/openapi.json` to FastAPI in dev and preview. Set `API_PROXY_TARGET` when running Vite to use a different backend address. If you serve the built frontend yourself, forward those same paths to FastAPI on the frontend's origin.
+
+## Archive search
+
+The home page searches MAST for light curves, target pixel files, and TESS full-frame image cutouts. Open **Filters** to narrow the search.
+
+| Endpoint                             | Lightkurve function      |
+| ------------------------------------ | ------------------------ |
+| `POST /api/search/lightcurve`        | `search_lightcurve`      |
+| `POST /api/search/target-pixel-file` | `search_targetpixelfile` |
+| `POST /api/search/tesscut`           | `search_tesscut`         |
+
+The JSON request field `target` accepts a name, numeric catalog ID, coordinate string, or an object with `target.ra` and `target.dec` in ICRS degrees. Product searches also accept `radius` in arcseconds or as `{ "value": 1, "unit": "arcmin" }`. Scalar documents every filter and the result fields. Search responses return metadata in `results`. Each `results[].row_index` is its zero-based position in that response.
+
+Frontend features can reuse `archiveSearchOptions(method, request)` from `apps/web/src/features/archive-search/api.ts` with TanStack Query.
 
 ## Commands
 

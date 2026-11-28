@@ -228,6 +228,8 @@ name = "astro-lc-api"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "astropy" },
+    { name = "astroquery" },
     { name = "fastapi" },
     { name = "lightkurve" },
     { name = "numpy" },
@@ -239,6 +241,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "astropy" },
+    { name = "astroquery" },
     { name = "fastapi" },
     { name = "lightkurve", specifier = ">=2.5" },
     { name = "numpy" },
