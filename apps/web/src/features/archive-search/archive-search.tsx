@@ -1,11 +1,11 @@
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown, Search, Telescope } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { SearchMethod, SearchRequests } from "./api";
+import type { LoadArchiveProduct, SearchMethod, SearchRequests } from "./api";
 import { productFields, readProductSearch, readTargetSearch, tesscutFields } from "./filters";
 import type { FilterField } from "./filters";
 import { SearchResults } from "./search-results";
@@ -14,36 +14,39 @@ const methods = [
   { method: "lightcurve", label: "Light curves", fields: productFields, read: readProductSearch },
   {
     method: "target-pixel-file",
-    label: "Target pixel files",
+    label: "Pixel files",
     fields: productFields,
     read: readProductSearch,
   },
   { method: "tesscut", label: "TESS cutouts", fields: tesscutFields, read: readTargetSearch },
 ] as const;
 
-export function SearchPage() {
+export function ArchiveSearch({ onLoad }: { onLoad: LoadArchiveProduct }) {
   return (
-    <div className="space-y-7">
-      <header className="space-y-2">
-        <h1 className="font-heading text-3xl font-medium tracking-tight sm:text-4xl">
-          Search observations
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Find products from Kepler, K2, and TESS in the MAST archive.
-        </p>
+    <section aria-labelledby="archive-heading" className="min-w-0 rounded-xl border bg-card">
+      <header className="flex items-center gap-3 px-4 pt-4 pb-3">
+        <span className="grid size-8 shrink-0 place-items-center rounded-md bg-sidebar-accent text-primary">
+          <Telescope aria-hidden="true" className="size-4" />
+        </span>
+        <div>
+          <h2 id="archive-heading" className="text-sm leading-tight font-semibold">
+            MAST archive
+          </h2>
+          <p className="mt-1 text-xs text-muted-foreground">Kepler, K2, and TESS</p>
+        </div>
       </header>
-      <Tabs defaultValue="lightcurve" activationMode="manual" className="gap-5">
+      <Tabs defaultValue="lightcurve" activationMode="manual" className="gap-3 px-4 pb-4">
         <div className="border-b">
           <TabsList
             aria-label="Product type"
             variant="line"
-            className="grid w-full grid-cols-3 group-data-horizontal/tabs:h-10 sm:inline-flex sm:w-fit sm:justify-start"
+            className="grid w-full grid-cols-3 group-data-horizontal/tabs:h-9"
           >
             {methods.map(({ method, label }) => (
               <TabsTrigger
                 key={method}
                 value={method}
-                className="min-w-0 px-1.5 text-xs leading-tight whitespace-normal sm:px-3 sm:text-sm sm:whitespace-nowrap"
+                className="min-w-0 px-1 text-xs leading-tight whitespace-normal"
               >
                 {label}
               </TabsTrigger>
@@ -57,11 +60,11 @@ export function SearchPage() {
             forceMount
             className="data-[state=inactive]:hidden"
           >
-            <SearchPanel method={method} fields={fields} read={read} />
+            <SearchPanel method={method} fields={fields} read={read} onLoad={onLoad} />
           </TabsContent>
         ))}
       </Tabs>
-    </div>
+    </section>
   );
 }
 
@@ -69,10 +72,12 @@ function SearchPanel<M extends SearchMethod>({
   method,
   fields,
   read,
+  onLoad,
 }: {
   method: M;
   fields: readonly FilterField[];
   read: (form: FormData) => SearchRequests[M];
+  onLoad: LoadArchiveProduct;
 }) {
   const [request, setRequest] = useState<SearchRequests[M] | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -90,7 +95,7 @@ function SearchPanel<M extends SearchMethod>({
 
   return (
     <>
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} className="space-y-3">
         <Field className="gap-2">
           <FieldLabel htmlFor={`${method}-target`}>Target</FieldLabel>
           <div className="flex gap-2">
@@ -108,8 +113,8 @@ function SearchPanel<M extends SearchMethod>({
               Search
             </Button>
           </div>
-          <FieldDescription id={`${method}-target-help`}>
-            Enter an object name, catalog ID, or sky coordinates.
+          <FieldDescription id={`${method}-target-help`} className="text-xs">
+            Object name, catalog ID, or coordinates.
           </FieldDescription>
         </Field>
         <details className="group rounded-lg border bg-card">
@@ -144,7 +149,12 @@ function SearchPanel<M extends SearchMethod>({
         {formError ? <FieldError>{formError}</FieldError> : null}
       </form>
       {request ? (
-        <SearchResults key={JSON.stringify(request)} method={method} request={request} />
+        <SearchResults
+          key={JSON.stringify(request)}
+          method={method}
+          request={request}
+          onLoad={onLoad}
+        />
       ) : null}
     </>
   );

@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -14,8 +14,20 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { downloadArchiveProduct } from "./api";
-import type { DownloadRequest, SearchMethod, SearchProduct, TargetSearch } from "./api";
+import { downloadArchiveProduct, saveFitsFile } from "./api";
+import type {
+  DownloadRequest,
+  LoadArchiveProduct,
+  SearchMethod,
+  SearchProduct,
+  TargetSearch,
+} from "./api";
+import {
+  downloadHistoryId,
+  downloadHistoryOptions,
+  getSavedDownload,
+  rememberDownload,
+} from "./history";
 
 export function DownloadDialog({
   method,
@@ -23,6 +35,7 @@ export function DownloadDialog({
   product,
   downloadId,
   trigger,
+  onLoad,
   onClose,
 }: {
   method: SearchMethod;
@@ -30,14 +43,51 @@ export function DownloadDialog({
   product: SearchProduct;
   downloadId: string;
   trigger: HTMLButtonElement;
+  onLoad: LoadArchiveProduct;
   onClose: () => void;
 }) {
   const fieldId = useId();
   const controller = useRef<AbortController | null>(null);
+  const downloaded = useRef<{ id: string; file: File } | null>(null);
   const [sizeError, setSizeError] = useState(false);
+  const [historyError, setHistoryError] = useState(false);
+  const queryClient = useQueryClient();
   const download = useMutation({
-    mutationFn: ({ body, signal }: { body: DownloadRequest; signal: AbortSignal }) =>
-      downloadArchiveProduct(body, signal),
+    networkMode: "always",
+    mutationFn: async ({
+      body,
+      signal,
+      save,
+    }: {
+      body: DownloadRequest;
+      signal: AbortSignal;
+      save: boolean;
+    }) => {
+      const id = downloadHistoryId(body);
+      const saved = await getSavedDownload(id).catch(() => undefined);
+      signal.throwIfAborted();
+
+      const file =
+        saved ??
+        (downloaded.current?.id === id
+          ? downloaded.current.file
+          : await downloadArchiveProduct(body, signal));
+      downloaded.current = { id, file };
+      let recorded = true;
+      if (!saved) {
+        recorded = await rememberDownload(body, product, file).then(
+          () => true,
+          () => false,
+        );
+        if (recorded)
+          void queryClient.invalidateQueries({ queryKey: downloadHistoryOptions.queryKey });
+      }
+      signal.throwIfAborted();
+      setHistoryError(!recorded);
+      if (save) saveFitsFile(file);
+      else await onLoad(file, product, signal, id);
+      return recorded;
+    },
   });
 
   useEffect(() => () => controller.current?.abort(), []);
@@ -62,8 +112,17 @@ export function DownloadDialog({
       body = { ...selection, method };
     }
 
+    const save = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "save";
+    setHistoryError(false);
     controller.current = new AbortController();
-    download.mutate({ body, signal: controller.current.signal }, { onSuccess: onClose });
+    download.mutate(
+      { body, signal: controller.current.signal, save },
+      {
+        onSuccess: (recorded) => {
+          if (recorded) onClose();
+        },
+      },
+    );
   }
 
   const isCutout = method === "tesscut";
@@ -129,6 +188,12 @@ export function DownloadDialog({
               ) : null}
             </div>
           ) : null}
+          {historyError ? (
+            <FieldError>
+              Browser storage could not save this file to download history. You can still use the
+              file in this session.
+            </FieldError>
+          ) : null}
           {download.isError ? <FieldError>{download.error.message}</FieldError> : null}
           {download.isPending ? (
             <p role="status" className="sr-only">
@@ -136,17 +201,23 @@ export function DownloadDialog({
             </p>
           ) : null}
           <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="outline">
-                Cancel
-              </Button>
-            </DialogClose>
-            <Button type="submit" disabled={download.isPending}>
+            <Button type="submit" disabled={download.isPending} className="sm:order-last">
               {download.isPending ? (
                 <Spinner aria-hidden="true" className="motion-reduce:animate-none" />
               ) : null}
-              {download.isPending ? "Preparing file…" : "Download"}
+              {download.isPending ? "Preparing file…" : "Load into studio"}
             </Button>
+            {download.isPending ? (
+              <DialogClose asChild>
+                <Button type="button" variant="outline">
+                  Cancel
+                </Button>
+              </DialogClose>
+            ) : (
+              <Button type="submit" value="save" variant="outline">
+                Save FITS
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

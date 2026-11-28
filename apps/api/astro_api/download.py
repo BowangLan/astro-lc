@@ -1,35 +1,35 @@
 import logging
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Lock
 from typing import Annotated, Literal
 
 import lightkurve
-from astroquery.exceptions import RemoteServiceError
+from astroquery.exceptions import InvalidQueryError, ResolverError, RemoteServiceError
 from astroquery.exceptions import TimeoutError as ArchiveTimeout
+from astroquery.mast import MastClass, ObservationsClass, TesscutClass
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
-from lightkurve.search import SearchError
-from lightkurve.targetpixelfile import TargetPixelFile
-from lightkurve.utils import LightkurveError
 from pydantic import Field, field_validator
 from requests.exceptions import HTTPError, Timeout
 from starlette.background import BackgroundTask
 
-from .search import ProductSearch, SearchInput, TargetSearch, download_id_for, query_archive
+from .search import (
+    Coordinates,
+    ProductSearch,
+    SearchInput,
+    TargetSearch,
+    download_id_for,
+    query_archive,
+)
 
 router = APIRouter(prefix="/api/search", tags=["Search"])
 logger = logging.getLogger(__name__)
-# Lightkurve's download decorator redirects process-wide stdout.
-download_lock = Lock()
 
 CutoutSide = Annotated[int, Field(strict=True, ge=1, le=10_000)]
 
 
 class ProductDownload(SearchInput):
-    """Select an archived FITS product for
-    [Lightkurve's download method](https://lightkurve.github.io/lightkurve/reference/api/lightkurve.SearchResult.download.html).
-    """
+    """Select an archived FITS product from a Lightkurve search result."""
 
     method: Literal["lightcurve", "target-pixel-file"]
     search: ProductSearch
@@ -37,9 +37,7 @@ class ProductDownload(SearchInput):
 
 
 class TesscutDownload(SearchInput):
-    """Generate a TESS FFI cutout using
-    [Lightkurve's download method](https://lightkurve.github.io/lightkurve/reference/api/lightkurve.SearchResult.download.html).
-    """
+    """Generate a TESS FFI cutout for a Lightkurve search result."""
 
     method: Literal["tesscut"]
     search: TargetSearch
@@ -84,11 +82,8 @@ def download_product(request: DownloadRequest) -> FileResponse:
         "tesscut": lightkurve.search_tesscut,
     }
     result = query_archive(methods[request.method], request.search)
-    index = next(
-        (i for i, row in enumerate(result.table) if download_id_for(row) == request.download_id),
-        None,
-    )
-    if index is None:
+    row = next((row for row in result.table if download_id_for(row) == request.download_id), None)
+    if row is None:
         raise HTTPException(
             status_code=404, detail="This product is no longer in the results. Run the search again."
         )
@@ -97,10 +92,40 @@ def download_product(request: DownloadRequest) -> FileResponse:
     directory = Path(temp.name).resolve()
     response = None
     try:
-        cutout_size = request.cutout_size if isinstance(request, TesscutDownload) else None
-        with download_lock:
-            product = result[index].download(download_dir=str(directory), cutout_size=cutout_size)
-        path = downloaded_fits(directory, product)
+        # Download directly from MAST so the original FITS bytes reach the browser
+        # without Lightkurve opening the product or applying a quality mask.
+        if isinstance(request, TesscutDownload):
+            target = request.search.target
+            coordinates = (
+                target.to_sky_coord()
+                if isinstance(target, Coordinates)
+                else MastClass().resolve_object(str(row["target_name"]))
+            )
+            manifest = TesscutClass().download_cutouts(
+                coordinates=coordinates,
+                size=request.cutout_size,
+                sector=int(row["sequence_number"]),
+                path=str(directory),
+            )
+            if len(manifest) == 0:
+                raise OSError("MAST did not return a cutout.")
+            path = Path(manifest[0]["Local Path"]).resolve()
+        else:
+            path = directory / Path(str(row["productFilename"])).name
+            status, message, _ = ObservationsClass().download_file(
+                str(row["dataURI"]), local_path=path, verbose=False
+            )
+            if status != "COMPLETE":
+                if message and "504" in message:
+                    raise TimeoutError(message)
+                raise OSError(message or "MAST did not download the product.")
+
+        if (
+            not path.is_relative_to(directory)
+            or not path.is_file()
+            or not path.name.lower().endswith((".fits", ".fits.gz"))
+        ):
+            raise FileNotFoundError("MAST did not return a FITS file.")
         response = FileResponse(
             path,
             filename=path.name,
@@ -112,41 +137,19 @@ def download_product(request: DownloadRequest) -> FileResponse:
     except (ArchiveTimeout, Timeout, TimeoutError) as exc:
         raise HTTPException(status_code=504, detail="MAST timed out preparing the FITS file.") from exc
     except HTTPError as exc:
-        # Lightkurve translates TESSCut's timeout into an HTTPError without a response.
-        timed_out = (
-            exc.response.status_code == 504
-            if exc.response is not None
-            else isinstance(request, TesscutDownload)
-        )
+        timed_out = exc.response is not None and exc.response.status_code == 504
         logger.warning("MAST download failed", exc_info=True)
         raise HTTPException(
             status_code=504 if timed_out else 502,
-            detail="MAST timed out preparing the FITS file." if timed_out else "MAST could not download this product.",
+            detail=(
+                "MAST timed out preparing the FITS file."
+                if timed_out
+                else "MAST could not download this product."
+            ),
         ) from exc
-    except (OSError, ValueError, SearchError, LightkurveError, RemoteServiceError) as exc:
+    except (OSError, ValueError, InvalidQueryError, ResolverError, RemoteServiceError) as exc:
         logger.warning("MAST download failed", exc_info=True)
         raise HTTPException(status_code=502, detail="MAST could not download this product.") from exc
     finally:
         if response is None:
             temp.cleanup()
-
-
-def downloaded_fits(directory: Path, product: object) -> Path:
-    # The pixel-file HDU points to the file Lightkurve selected, including for TESSCut.
-    if isinstance(product, TargetPixelFile):
-        try:
-            filename = product.hdu.filename()
-        finally:
-            product.hdu.close()
-        candidates = [Path(filename)] if filename else []
-    else:
-        candidates = list(directory.rglob("*")) if product is not None else []
-
-    paths = [
-        path.resolve()
-        for path in candidates
-        if path.name.lower().endswith((".fits", ".fits.gz")) and path.is_file()
-    ]
-    if len(paths) != 1 or not paths[0].is_relative_to(directory):
-        raise FileNotFoundError("Lightkurve did not produce one FITS file in the download directory.")
-    return paths[0]

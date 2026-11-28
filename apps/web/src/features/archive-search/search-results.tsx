@@ -4,16 +4,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { archiveSearchOptions } from "./api";
-import type { SearchMethod, SearchProduct, SearchRequests, TargetSearch } from "./api";
+import type {
+  LoadArchiveProduct,
+  SearchMethod,
+  SearchProduct,
+  SearchRequests,
+  TargetSearch,
+} from "./api";
 import { DownloadDialog } from "./download-dialog";
 
 const numberFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 4 });
@@ -21,9 +19,11 @@ const numberFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 4 });
 export function SearchResults<M extends SearchMethod>({
   method,
   request,
+  onLoad,
 }: {
   method: M;
   request: SearchRequests[M];
+  onLoad: LoadArchiveProduct;
 }) {
   const search = useQuery(archiveSearchOptions(method, request));
   const { target } = request;
@@ -31,32 +31,27 @@ export function SearchResults<M extends SearchMethod>({
 
   if (search.isPaused) {
     return (
-      <p role="status" className="mt-6 text-muted-foreground">
+      <p role="status" className="mt-4 text-sm text-muted-foreground">
         Waiting for a connection to search MAST…
       </p>
     );
   }
 
-  if (search.isPending || search.isFetching) {
+  if (search.isPending) {
     return (
-      <div className="mt-6 space-y-3">
-        <p role="status" className="flex items-center gap-2 text-muted-foreground">
+      <div className="mt-4 space-y-2">
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
           <Spinner aria-hidden="true" className="motion-reduce:animate-none" />
           Searching MAST…
         </p>
-        <div aria-hidden="true" className="space-y-3 rounded-lg border p-4">
-          <Skeleton className="h-4 w-2/5" />
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-8 w-full" />
-        </div>
+        <Skeleton aria-hidden="true" className="h-12 w-full" />
       </div>
     );
   }
 
   if (search.isError) {
     return (
-      <div className="mt-6 space-y-3 rounded-lg border bg-card p-4">
+      <div className="mt-4 space-y-2 rounded-md border p-3 text-sm">
         <p role="alert">{search.error.message}</p>
         <Button variant="outline" onClick={() => void search.refetch()}>
           Retry search
@@ -69,35 +64,37 @@ export function SearchResults<M extends SearchMethod>({
 
   if (results.length === 0) {
     return (
-      <p role="status" className="mt-6 rounded-lg border bg-card p-4 wrap-anywhere">
+      <p role="status" className="mt-4 rounded-md border p-3 text-sm wrap-anywhere">
         No products found for <strong>{label}</strong>. Check the target or try fewer filters.
       </p>
     );
   }
 
   return (
-    <section aria-labelledby={`${method}-results`} className="mt-6 space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id={`${method}-results`} className="font-heading text-base font-medium wrap-anywhere">
+    <section aria-labelledby={`${method}-results`} className="mt-4 space-y-2 border-t pt-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 id={`${method}-results`} className="text-xs font-semibold wrap-anywhere">
           Results for {label}
-        </h2>
-        <p role="status" className="text-xs text-muted-foreground">
+        </h3>
+        <p role="status" className="shrink-0 text-xs text-muted-foreground">
           {results.length} {results.length === 1 ? "product" : "products"}
         </p>
       </div>
-      <ProductTable products={results} method={method} request={request} />
+      <ProductList products={results} method={method} request={request} onLoad={onLoad} />
     </section>
   );
 }
 
-function ProductTable({
+function ProductList({
   products,
   method,
   request,
+  onLoad,
 }: {
   products: SearchProduct[];
   method: SearchMethod;
   request: TargetSearch;
+  onLoad: LoadArchiveProduct;
 }) {
   const [selection, setSelection] = useState<{
     product: SearchProduct;
@@ -106,96 +103,76 @@ function ProductTable({
   } | null>(null);
 
   return (
-    <div className="overflow-hidden rounded-lg border">
-      <Table aria-label="Matching products">
-        <TableHeader className="bg-card">
-          <TableRow>
-            <TableHead scope="col" className="pl-3">
-              Target / product
-            </TableHead>
-            <TableHead scope="col">Mission</TableHead>
-            <TableHead scope="col">Author</TableHead>
-            <TableHead scope="col" className="text-right">
-              Year
-            </TableHead>
-            <TableHead scope="col" className="text-right">
-              Exposure (s)
-            </TableHead>
-            <TableHead scope="col" className="pr-3 text-right">
-              Distance (arcsec)
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {products.map((product) => {
-            const downloadId = product.download_id;
-            const filename =
-              product.product_filename === "TESScut"
-                ? (product.description ?? product.product_filename)
-                : (product.product_filename ?? product.description);
-            return (
-              <TableRow key={product.row_index}>
-                <TableCell className="pl-3">
-                  <div className="flex items-center gap-2">
-                    {downloadId ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-haspopup="dialog"
-                        aria-label={`Download ${filename ?? product.target_name ?? "FITS file"}`}
-                        title="Download FITS file"
-                        onClick={(event) => {
-                          setSelection({ product, downloadId, trigger: event.currentTarget });
-                        }}
-                      >
-                        <Download aria-hidden="true" />
-                      </Button>
-                    ) : null}
-                    <div>
-                      <span
-                        className="block max-w-48 truncate font-medium"
-                        title={product.target_name ?? undefined}
-                      >
-                        {product.target_name ?? "—"}
-                      </span>
-                      {filename ? (
-                        <span
-                          className="block max-w-48 truncate text-xs text-muted-foreground"
-                          title={filename}
-                        >
-                          {filename}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell>{product.mission ?? "—"}</TableCell>
-                <TableCell>{product.author ?? "—"}</TableCell>
-                <TableCell className="text-right tabular-nums">{product.year ?? "—"}</TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {formatNumber(product.exptime_seconds)}
-                </TableCell>
-                <TableCell className="pr-3 text-right tabular-nums">
-                  {formatNumber(product.distance_arcseconds)}
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+    <>
+      <ul
+        aria-label="Matching products"
+        className="max-h-80 divide-y overflow-y-auto rounded-md border"
+      >
+        {products.map((product) => {
+          const downloadId = product.download_id;
+          const filename =
+            product.product_filename === "TESScut"
+              ? product.description
+              : (product.product_filename ?? product.description);
+          const details = [
+            product.mission && String(request.target) !== product.target_name
+              ? product.target_name
+              : null,
+            product.author,
+            product.year,
+            product.exptime_seconds === null
+              ? null
+              : `${numberFormat.format(product.exptime_seconds)} s`,
+            product.distance_arcseconds === null
+              ? null
+              : `${numberFormat.format(product.distance_arcseconds)}″`,
+          ]
+            .filter((value) => value !== null)
+            .join(" · ");
+          return (
+            <li key={product.row_index} className="flex items-start gap-2 p-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium wrap-anywhere">
+                  {product.mission ?? product.target_name ?? "Archive product"}
+                </p>
+                {details ? <p className="text-xs text-muted-foreground">{details}</p> : null}
+                {filename ? (
+                  <p
+                    title={filename}
+                    className="mt-1 truncate font-mono text-[0.6875rem] text-muted-foreground"
+                  >
+                    {filename}
+                  </p>
+                ) : null}
+              </div>
+              {downloadId ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  aria-haspopup="dialog"
+                  aria-label={`Download ${filename ?? product.target_name ?? "FITS file"}`}
+                  title="Download FITS file"
+                  onClick={(event) => {
+                    setSelection({ product, downloadId, trigger: event.currentTarget });
+                  }}
+                >
+                  <Download aria-hidden="true" />
+                </Button>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
       {selection ? (
         <DownloadDialog
           {...selection}
           method={method}
           request={request}
+          onLoad={onLoad}
           onClose={() => setSelection(null)}
         />
       ) : null}
-    </div>
+    </>
   );
-}
-
-function formatNumber(value: number | null) {
-  return value === null ? "—" : numberFormat.format(value);
 }

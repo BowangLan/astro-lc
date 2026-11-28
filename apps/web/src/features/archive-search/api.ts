@@ -61,6 +61,13 @@ export interface SearchProduct {
   sequence_number: number | null;
 }
 
+export type LoadArchiveProduct = (
+  file: File,
+  product: SearchProduct,
+  signal: AbortSignal,
+  historyId: string,
+) => Promise<void>;
+
 /**
  * JSON projection of the Lightkurve result.
  * @see {@link https://lightkurve.github.io/lightkurve/reference/api/lightkurve.SearchResult.html | lightkurve.SearchResult}
@@ -70,8 +77,7 @@ interface SearchResponse {
 }
 
 /**
- * Selects a result for Lightkurve to download. TESSCut tuples are [height, width] in pixels.
- * @see {@link https://lightkurve.github.io/lightkurve/reference/api/lightkurve.SearchResult.download.html | lightkurve.SearchResult.download}
+ * Selects a MAST search result to download. TESSCut tuples are [height, width] in pixels.
  */
 export type DownloadRequest =
   | { method: "lightcurve" | "target-pixel-file"; search: ProductSearch; download_id: string }
@@ -116,11 +122,14 @@ export async function downloadArchiveProduct(request: DownloadRequest, signal: A
     : (/filename="([^"]+)"/i.exec(disposition)?.[1] ?? "product.fits");
   const blob = await response.blob();
   signal.throwIfAborted();
+  return new File([blob], filename, { type: blob.type });
+}
 
-  const url = URL.createObjectURL(blob);
+export function saveFitsFile(file: File) {
+  const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
-  link.download = filename;
+  link.download = file.name;
   document.body.append(link);
   link.click();
   link.remove();

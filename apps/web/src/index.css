@@ -131,3 +131,20 @@
     @apply font-sans;
   }
 }
+
+:root {
+  --studio-plot: oklch(0.49 0.105 161);
+}
+
+.dark {
+  --studio-plot: oklch(0.74 0.12 163);
+}
+
+.studio-grid {
+  background-color: color-mix(in oklab, var(--sidebar) 55%, var(--card));
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-position: center;
+  background-size: 2.75rem 2.75rem;
+}

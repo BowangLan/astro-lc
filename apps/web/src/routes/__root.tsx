@@ -20,7 +20,7 @@ function NotFound() {
     <div className="space-y-4">
       <h1 className="font-heading text-4xl font-medium">Page not found</h1>
       <Button asChild variant="outline">
-        <Link to="/">Back to search</Link>
+        <Link to="/">Back to studio</Link>
       </Button>
     </div>
   );

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, BookOpen, Orbit, Search } from "lucide-react";
-import type { ReactNode } from "react";
+import { Activity, ArrowUpRight, BookOpen, Orbit } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -24,13 +24,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <TooltipProvider delayDuration={200}>
-      <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
+      <SidebarProvider
+        open={sidebarOpen}
+        onOpenChange={setSidebarOpen}
+        style={{ "--sidebar-width": "11rem" } as CSSProperties}
+      >
         <AppSidebar />
         <SidebarInset className="min-w-0 md:border">
-          <header className="flex h-16 shrink-0 items-center px-4">
+          <header className="flex h-12 shrink-0 items-center border-b px-4">
             <SidebarTrigger className="-ml-1" />
           </header>
-          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pt-4 pb-10 sm:px-10 sm:pt-10 sm:pb-16">
+          <div className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col px-4 py-5 sm:px-6 sm:py-7 xl:px-8">
             {children}
           </div>
         </SidebarInset>
@@ -70,12 +74,12 @@ function AppSidebar() {
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     asChild
-                    tooltip="Search"
+                    tooltip="Studio"
                     className="aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground"
                   >
                     <Link to="/" activeOptions={{ exact: true }} onClick={closeMobileSidebar}>
-                      <Search aria-hidden="true" />
-                      <span>Search</span>
+                      <Activity aria-hidden="true" />
+                      <span>Studio</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
