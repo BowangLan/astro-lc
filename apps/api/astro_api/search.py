@@ -29,6 +29,8 @@ class SearchInput(BaseModel):
 
 
 class Coordinates(SearchInput):
+    """JSON representation of a Lightkurve `target` passed as an Astropy `SkyCoord`."""
+
     ra: FiniteFloat = Field(strict=True, description="ICRS right ascension in degrees.")
     dec: FiniteFloat = Field(strict=True, ge=-90, le=90, description="ICRS declination in degrees.")
 
@@ -37,6 +39,8 @@ class Coordinates(SearchInput):
 
 
 class AngularRadius(SearchInput):
+    """JSON representation of a Lightkurve `radius` passed as an angular Astropy `Quantity`."""
+
     value: NonNegativeFloat
     unit: NonBlank = Field(description="Astropy angular unit, such as arcsec, arcmin, deg or rad.")
 
@@ -52,6 +56,10 @@ class AngularRadius(SearchInput):
 
 
 class TargetSearch(SearchInput):
+    """Target and sector parameters from
+    [`lightkurve.search_tesscut()`](https://lightkurve.github.io/lightkurve/reference/api/lightkurve.search_tesscut.html).
+    """
+
     target: NonBlank | NonNegativeInt | Coordinates = Field(
         description="Object name, catalog ID, coordinate string, or ICRS coordinates."
     )
@@ -59,6 +67,11 @@ class TargetSearch(SearchInput):
 
 
 class ProductSearch(TargetSearch):
+    """Request parameters from
+    [`lightkurve.search_lightcurve()`](https://lightkurve.github.io/lightkurve/reference/api/lightkurve.search_lightcurve.html)
+    and [`lightkurve.search_targetpixelfile()`](https://lightkurve.github.io/lightkurve/reference/api/lightkurve.search_targetpixelfile.html).
+    """
+
     radius: NonNegativeFloat | AngularRadius | None = Field(
         None, description="Cone radius in arcseconds, or a value and angular unit."
     )
@@ -75,6 +88,13 @@ class ProductSearch(TargetSearch):
 
 
 class SearchProduct(BaseModel):
+    """Metadata selected from one row of
+    [`lightkurve.SearchResult.table`](https://lightkurve.github.io/lightkurve/reference/api/lightkurve.SearchResult.table.html).
+
+    The API derives `row_index` from row order. For TESSCut, `data_uri` and `obs_id`
+    are null because the source table omits the `dataURI` and `obs_id` columns.
+    """
+
     model_config = ConfigDict(coerce_numbers_to_str=True)
 
     row_index: int = Field(description="Zero-based position in this result set.")
@@ -92,6 +112,8 @@ class SearchProduct(BaseModel):
 
 
 class SearchResponse(BaseModel):
+    """JSON projection of [`lightkurve.SearchResult`](https://lightkurve.github.io/lightkurve/reference/api/lightkurve.SearchResult.html)."""
+
     results: list[SearchProduct]
 
 
