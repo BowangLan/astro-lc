@@ -27,6 +27,8 @@ Vite proxies `/api/search/*`, `/hello`, `/docs`, and `/openapi.json` to FastAPI 
 
 Use **Search MAST** in the studio toolbar to find light curves, target pixel files, and TESS full-frame image cutouts. Open **Filters** to narrow the search.
 
+**Inspect FITS** opens the active file locally. **Header** shows the stored 80-character cards for the selected HDU. **Data** pages through ASCII and binary table cells, image or cube pixels, and random-group values. **Bytes** shows the selected HDU in hexadecimal using zero-based offsets in the decoded FITS stream. Tile-compressed extensions are shown as stored compressed tiles.
+
 | Endpoint                             | Search implementation               |
 | ------------------------------------ | ----------------------------------- |
 | `POST /api/search/lightcurve`        | Lightkurve `search_lightcurve`      |

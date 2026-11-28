@@ -8,6 +8,7 @@ import type { LoadArchiveProduct, SearchProduct } from "@/features/archive-searc
 import { ArchiveSearch } from "@/features/archive-search/archive-search";
 import { DownloadHistory } from "@/features/archive-search/download-history";
 import type { FitsObservation } from "./fits";
+import { FitsInspector } from "./fits-inspector";
 import { loadFits } from "./load-fits";
 import { StudioWindow } from "./studio-window";
 
@@ -34,7 +35,7 @@ interface Dataset {
   id: number;
   file: File;
   product: SearchProduct | null;
-  observation: FitsObservation;
+  observation: FitsObservation | null;
   historyId?: string;
 }
 
@@ -224,7 +225,7 @@ function StudioToolbar({
       <input
         ref={fileInput}
         type="file"
-        accept=".fits,.fit,.fts,.gz,application/fits,application/gzip"
+        accept=".fits,.fit,.fts,.gz,.fz,application/fits,image/fits,application/gzip"
         className="hidden"
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
@@ -232,7 +233,7 @@ function StudioToolbar({
           if (file) void onImport(file);
         }}
       />
-      <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
+      <div className="ml-auto flex items-center justify-end gap-2 sm:min-w-0 sm:flex-1">
         {dataset ? (
           <>
             <span
@@ -241,6 +242,7 @@ function StudioToolbar({
             >
               {dataset.file.name}
             </span>
+            <FitsInspector key={dataset.id} file={dataset.file} />
             <Button
               type="button"
               variant="ghost"
@@ -269,7 +271,7 @@ function MainContent({ dataset }: { dataset?: Dataset }) {
       aria-label={dataset ? `Chart for ${datasetTitle(dataset)}` : "Chart"}
       className="flex min-h-0 min-w-0 flex-col rounded-xl border bg-card"
     >
-      {dataset ? (
+      {dataset?.observation ? (
         <Suspense
           fallback={
             <p
@@ -284,8 +286,10 @@ function MainContent({ dataset }: { dataset?: Dataset }) {
           <FluxCharts key={dataset.id} observation={dataset.observation} />
         </Suspense>
       ) : (
-        <p className="grid flex-1 place-items-center text-xs text-muted-foreground">
-          No observation loaded
+        <p className="grid flex-1 place-items-center px-3 text-center text-xs text-muted-foreground">
+          {dataset
+            ? "No light curve in this FITS file. Use Inspect FITS to view its data."
+            : "No observation loaded"}
         </p>
       )}
     </section>
@@ -341,5 +345,5 @@ function DatasetWindow({
 }
 
 function datasetTitle({ file, product, observation }: Dataset) {
-  return product?.target_name ?? observation.target ?? file.name;
+  return product?.target_name ?? observation?.target ?? file.name;
 }

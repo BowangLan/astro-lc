@@ -1,0 +1,253 @@
+import { expect, test } from "bun:test";
+import {
+  openFits,
+  readCell,
+  readImageValue,
+  readNumericColumn,
+  readTable,
+} from "../src/features/studio/fits-file";
+import { describeFits, previewFits } from "../src/features/studio/fits-inspection";
+import { extractObservation } from "../src/features/studio/fits";
+
+const encoder = new TextEncoder();
+const blockSize = 2880;
+const emptyPrimary = ["SIMPLE  = T", "BITPIX  = 8", "NAXIS   = 0"];
+const tablePrefix = ["XTENSION= 'BINTABLE'", "BITPIX  = 8", "NAXIS   = 2", "GCOUNT  = 1"];
+
+function hdu(cards: string[], data = new ArrayBuffer(0), padding = 0) {
+  const header = [...cards, "END"].map((card) => card.padEnd(80)).join("");
+  const headerBytes = encoder.encode(
+    header.padEnd(Math.ceil(header.length / blockSize) * blockSize),
+  );
+  const body = new Uint8Array(Math.ceil(data.byteLength / blockSize) * blockSize);
+  body.fill(padding);
+  body.set(new Uint8Array(data));
+  return new Blob([headerBytes, body]);
+}
+
+test("preserves multi-block headers, handles gzip, and reads exact scaled 64-bit cube values", async () => {
+  const image = new ArrayBuffer(16);
+  const pixels = new DataView(image);
+  pixels.setBigInt64(0, 9007199254740993n);
+  pixels.setBigInt64(8, -4n);
+  const source = hdu(
+    [
+      "SIMPLE  = T",
+      "BITPIX  = 64",
+      "NAXIS   = 3",
+      "NAXIS1  = 1",
+      "NAXIS2  = 1",
+      "NAXIS3  = 2",
+      "BZERO   = 9223372036854775808",
+      "BLANK   = -4",
+      "HIERARCH detector.mode = 'science / slow'",
+      "OBJECT  = 'Target&'",
+      "CONTINUE  ' name'",
+      ...Array.from({ length: 40 }, () => "COMMENT repeated"),
+    ],
+    image,
+  );
+  const compressed = await new Response(
+    source.stream().pipeThrough(new CompressionStream("gzip")),
+  ).blob();
+  const file = await openFits(compressed);
+  const [primary] = file.hdus;
+  expect(file.gzip).toBe(true);
+  expect(primary.dataOffset).toBe(5760);
+  expect(primary.header.get("HIERARCH detector.mode")).toBe("science / slow");
+  expect(primary.header.get("OBJECT")).toBe("Target name");
+  expect(primary.cards.filter((card) => card.startsWith("COMMENT"))).toHaveLength(40);
+  expect(primary.cards.every((card) => card.length === 80)).toBe(true);
+  expect(readImageValue(file.view, primary, 0).scaled).toBe(9232379236109516801n);
+  expect(readImageValue(file.view, primary, 1).scaled).toBeNull();
+  expect(extractObservation(file)).toBeNull();
+  expect(
+    previewFits(file, { hdu: 0, view: "data", page: 0, columnPage: 0, vectorPage: 0 }),
+  ).toMatchObject({
+    kind: "image",
+    total: 2,
+    values: [
+      { location: "1, 1, 1", raw: "9007199254740993", scaled: "9232379236109516801" },
+      { location: "1, 1, 2", raw: "-4", scaled: "—" },
+    ],
+  });
+});
+
+test("parses random groups and finds the next HDU after group parameters and pixels", async () => {
+  const group = new ArrayBuffer(12);
+  const view = new DataView(group);
+  [2, 3, 4, 5, 6, 7].forEach((value, index) => view.setInt16(index * 2, value));
+  const file = await openFits(
+    new Blob([
+      hdu(
+        [
+          "SIMPLE  = T",
+          "BITPIX  = 16",
+          "NAXIS   = 2",
+          "NAXIS1  = 0",
+          "NAXIS2  = 2",
+          "GROUPS  = T",
+          "GCOUNT  = 2",
+          "PCOUNT  = 1",
+          "PSCAL1  = 10",
+        ],
+        group,
+      ),
+      hdu(["XTENSION= 'IMAGE'", "BITPIX  = 8", "NAXIS   = 0", "GCOUNT  = 1", "PCOUNT  = 0"]),
+    ]),
+  );
+  expect(file.hdus.map(({ kind, headerOffset }) => [kind, headerOffset])).toEqual([
+    ["random-groups", 0],
+    ["image", 5760],
+  ]);
+  expect(readImageValue(file.view, file.hdus[0], 3)).toMatchObject({
+    raw: 5,
+    scaled: 50,
+    parameter: 1,
+  });
+  expect(readImageValue(file.view, file.hdus[0], 4)).toMatchObject({
+    raw: 6,
+    scaled: 6,
+    parameter: null,
+  });
+});
+
+test("reads binary table bit fields, complex and logical cells, plus both descriptor widths", async () => {
+  const data = new ArrayBuffer(60);
+  const bytes = new DataView(data);
+  bytes.setUint8(0, 0b1010_0000);
+  bytes.setUint8(1, 84);
+  bytes.setFloat32(2, 1.5);
+  bytes.setFloat32(6, -3);
+  bytes.setInt32(10, 2);
+  bytes.setInt32(14, 0);
+  bytes.setBigInt64(18, 1n);
+  bytes.setBigInt64(26, 4n);
+  bytes.setInt16(48, 33);
+  bytes.setInt16(50, -17);
+  bytes.setBigInt64(52, 9007199254740993n);
+  const file = await openFits(
+    new Blob([
+      hdu(emptyPrimary),
+      hdu(
+        [
+          ...tablePrefix,
+          "NAXIS1  = 34",
+          "NAXIS2  = 1",
+          "PCOUNT  = 26",
+          "THEAP   = 48",
+          "TFIELDS = 5",
+          "TFORM1  = '4X'",
+          "TFORM2  = 'L'",
+          "TFORM3  = 'C'",
+          "TFORM4  = 'PI(2)'",
+          "TFORM5  = 'QK(1)'",
+        ],
+        data,
+      ),
+    ]),
+  );
+  const table = readTable(file.hdus[1]);
+  expect(table.columns.map((column) => readCell(file.view, table, column, 0).text)).toEqual([
+    "[1, 0, 1, 0]",
+    "true",
+    "(1.5, -3)",
+    "[33, -17]",
+    "[9007199254740993]",
+  ]);
+  expect(readCell(file.view, table, table.columns[3], 0, 1, 1).text).toBe("[-17]");
+  bytes.setBigInt64(26, 30n);
+  const invalid = await openFits(
+    new Blob([
+      hdu(emptyPrimary),
+      hdu(
+        [
+          ...tablePrefix,
+          "NAXIS1  = 34",
+          "NAXIS2  = 1",
+          "PCOUNT  = 26",
+          "THEAP   = 48",
+          "TFIELDS = 5",
+          "TFORM1  = '4X'",
+          "TFORM2  = 'L'",
+          "TFORM3  = 'C'",
+          "TFORM4  = 'PI(2)'",
+          "TFORM5  = 'QK(1)'",
+        ],
+        data,
+      ),
+    ]),
+  );
+  const invalidTable = readTable(invalid.hdus[1]);
+  expect(() => readCell(invalid.view, invalidTable, invalidTable.columns[4], 0)).toThrow(
+    "heap descriptor",
+  );
+});
+
+test("reads ASCII columns at TBCOL positions and extracts scaled photometry", async () => {
+  const file = await openFits(
+    new Blob([
+      hdu(emptyPrimary),
+      hdu(
+        [
+          "XTENSION= 'TABLE'",
+          "BITPIX  = 8",
+          "NAXIS   = 2",
+          "NAXIS1  = 12",
+          "NAXIS2  = 2",
+          "PCOUNT  = 0",
+          "GCOUNT  = 1",
+          "TFIELDS = 2",
+          "TTYPE1  = 'time'",
+          "TFORM1  = 'I3'",
+          "TBCOL1  = 1",
+          "TTYPE2  = 'sap_flux'",
+          "TFORM2  = 'D8.2'",
+          "TBCOL2  = 5",
+          "TSCAL2  = 2",
+          "TZERO2  = 1",
+        ],
+        encoder.encode("  2  3.50D+0  1  2.50D+0").buffer,
+        32,
+      ),
+    ]),
+  );
+  const table = readTable(file.hdus[1]);
+  expect(readCell(file.view, table, table.columns[1], 0).text).toBe('" 3.50D+0"');
+  expect(readNumericColumn(file.view, table, table.columns[1])?.value(0)).toBe(8);
+  const observation = extractObservation(file);
+  expect(Array.from(observation?.time ?? [])).toEqual([1, 2]);
+  expect(observation?.series[0].name).toBe("SAP_FLUX");
+  expect(Array.from(observation?.series[0].flux ?? [])).toEqual([6, 8]);
+});
+
+test("indexes unknown extensions and supports exact bytes without interpreting their data", async () => {
+  const file = await openFits(
+    new Blob([
+      hdu(emptyPrimary),
+      hdu(
+        [
+          "XTENSION= 'PRIVATE'",
+          "BITPIX  = 8",
+          "NAXIS   = 1",
+          "NAXIS1  = 1",
+          "PCOUNT  = 0",
+          "GCOUNT  = 1",
+        ],
+        Uint8Array.of(42).buffer,
+      ),
+    ]),
+  );
+  expect(describeFits(file).hdus[1]).toMatchObject({
+    format: "PRIVATE",
+    headerOffset: 2880,
+    dataOffset: 5760,
+  });
+  const page = previewFits(file, { hdu: 1, view: "bytes", page: 7, columnPage: 0, vectorPage: 0 });
+  expect(page.kind).toBe("bytes");
+  if (page.kind === "bytes") expect(page.bytes[5760 - page.offset]).toBe(42);
+  expect(
+    previewFits(file, { hdu: 1, view: "data", page: 0, columnPage: 0, vectorPage: 0 }).kind,
+  ).toBe("empty");
+  await expect(openFits(new Blob([hdu(emptyPrimary).slice(0, 80)]))).rejects.toThrow("END card");
+});

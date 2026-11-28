@@ -1,8 +1,8 @@
 import type { FitsObservation } from "./fits";
 
-type FitsWorkerResponse = { observation: FitsObservation } | { error: string };
+type FitsWorkerResponse = { observation: FitsObservation | null } | { error: string };
 
-export function loadFits(file: File, signal: AbortSignal): Promise<FitsObservation> {
+export function loadFits(file: File, signal: AbortSignal): Promise<FitsObservation | null> {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./fits.worker.ts", import.meta.url), { type: "module" });

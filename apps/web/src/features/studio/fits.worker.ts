@@ -1,8 +1,14 @@
-import { analyzeFits } from "./fits";
+import { extractObservation } from "./fits";
+import { openFits } from "./fits-file";
 
 self.onmessage = async ({ data }: MessageEvent<Blob>) => {
   try {
-    const observation = await analyzeFits(data);
+    const file = await openFits(data);
+    const observation = extractObservation(file);
+    if (!observation) {
+      self.postMessage({ observation });
+      return;
+    }
     const transfers = [
       observation.time.buffer,
       ...observation.series.map(({ flux }) => flux.buffer),
