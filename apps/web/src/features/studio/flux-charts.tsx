@@ -282,7 +282,7 @@ function DistributionPanel({
       {count ? (
         <ChartContainer
           config={distributionConfig}
-          className="studio-plot aspect-auto w-full min-w-0 flex-1 [&_.recharts-cartesian-axis-tick_text]:font-mono"
+          className="min-h-0 aspect-auto w-full min-w-0 flex-1 [&_.recharts-cartesian-axis-tick_text]:font-mono"
         >
           <BarChart
             accessibilityLayer
@@ -337,7 +337,7 @@ function DistributionPanel({
       ) : (
         <p
           role="status"
-          className="studio-plot grid flex-1 place-items-center px-3 text-center text-xs text-muted-foreground"
+          className="min-h-0 grid flex-1 place-items-center px-3 text-center text-xs text-muted-foreground"
         >
           No finite flux values match the quality filter.
         </p>

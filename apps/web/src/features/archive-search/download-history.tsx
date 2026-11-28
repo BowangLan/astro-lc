@@ -60,7 +60,7 @@ export function DownloadHistory({ onLoad }: { onLoad: LoadArchiveProduct }) {
   return (
     <StudioWindow label="Download history" count={history.data?.length}>
       {entries.length ? (
-        <ul className="studio-list min-h-0 divide-y overflow-y-auto">
+        <ul className="min-h-0 divide-y overflow-y-auto">
           {entries.map((entry) => {
             const title = entry.product.target_name ?? entry.filename;
             const details = [

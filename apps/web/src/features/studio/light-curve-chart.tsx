@@ -196,7 +196,7 @@ export function LightCurveChart({
           if (width > 0 && height > 0) setSize({ width, height });
         }}
         initialDimension={initialDimension}
-        className="studio-plot aspect-auto w-full min-w-0 flex-1 overflow-hidden"
+        className="min-h-0 aspect-auto w-full min-w-0 flex-1 overflow-hidden"
       >
         <svg
           role="img"

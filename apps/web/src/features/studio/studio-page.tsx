@@ -1,6 +1,7 @@
 import { ArrowUpRight, Download, FileUp, Orbit, X } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Spinner } from "@/components/ui/spinner";
 import { saveFitsFile } from "@/features/archive-search/api";
 import type { LoadArchiveProduct, SearchProduct } from "@/features/archive-search/api";
@@ -13,6 +14,21 @@ import { StudioWindow } from "./studio-window";
 const FluxCharts = lazy(() =>
   import("./flux-charts").then((module) => ({ default: module.FluxCharts })),
 );
+const wideWorkspace = "(min-width: 48rem)";
+const panelClass = "flex min-h-0 min-w-0 flex-col [&>section]:flex-1";
+const panelStyle = { overflow: "hidden" } as const;
+const handleClass =
+  "w-3 bg-transparent aria-[orientation=horizontal]:h-3 [&>div]:bg-muted-foreground/40 hover:[&>div]:bg-muted-foreground focus-visible:[&>div]:bg-foreground";
+
+function subscribeToWorkspaceWidth(onChange: () => void) {
+  const media = window.matchMedia(wideWorkspace);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function isWideWorkspace() {
+  return window.matchMedia(wideWorkspace).matches;
+}
 
 interface Dataset {
   id: number;
@@ -34,6 +50,7 @@ export function StudioPage() {
   const nextId = useRef(0);
   const { datasets, activeId } = workspace;
   const dataset = datasets.find(({ id }) => id === activeId);
+  const wide = useSyncExternalStore(subscribeToWorkspaceWidth, isWideWorkspace);
 
   useEffect(() => () => importController.current?.abort(), []);
 
@@ -98,20 +115,77 @@ export function StudioPage() {
           {localImport.error}
         </p>
       ) : null}
-      <div className="studio-workspace grid min-h-0 min-w-0 flex-1 gap-3 p-3">
-        <MainContent dataset={dataset} />
-        <aside aria-label="Studio sidebar" className="studio-sidebar grid min-h-0 min-w-0 gap-3">
-          <DownloadHistory onLoad={addDataset} />
-          <DatasetWindow
-            datasets={datasets}
-            activeId={activeId}
-            onSelect={(id) => setWorkspace((previous) => ({ ...previous, activeId: id }))}
-            onRemove={removeDataset}
+      <div className="min-h-0 min-w-0 flex-1 p-3">
+        <ResizablePanelGroup orientation={wide ? "horizontal" : "vertical"}>
+          <ResizablePanel
+            id="studio-chart"
+            minSize={wide ? "24rem" : "16rem"}
+            className={panelClass}
+            style={panelStyle}
+          >
+            <MainContent dataset={dataset} />
+          </ResizablePanel>
+          <ResizableHandle
+            withHandle
+            aria-label="Resize chart and sidebar"
+            className={handleClass}
           />
-          <div className="flex min-h-16 flex-col [&>section]:flex-1">
-            <StudioWindow label="Controls" />
-          </div>
-        </aside>
+          <ResizablePanel
+            id="studio-sidebar"
+            defaultSize={wide ? "24%" : "40%"}
+            minSize={wide ? "14rem" : "15rem"}
+            maxSize={wide ? "50%" : undefined}
+            className={panelClass}
+            style={panelStyle}
+          >
+            <aside aria-label="Studio sidebar" className="flex min-h-0 min-w-0 flex-1">
+              <ResizablePanelGroup orientation="vertical">
+                <ResizablePanel
+                  id="studio-history"
+                  defaultSize="55%"
+                  minSize="4.5rem"
+                  className={panelClass}
+                  style={panelStyle}
+                >
+                  <DownloadHistory onLoad={addDataset} />
+                </ResizablePanel>
+                <ResizableHandle
+                  withHandle
+                  aria-label="Resize download history and datasets"
+                  className={handleClass}
+                />
+                <ResizablePanel
+                  id="studio-datasets"
+                  defaultSize="30%"
+                  minSize="4.5rem"
+                  className={panelClass}
+                  style={panelStyle}
+                >
+                  <DatasetWindow
+                    datasets={datasets}
+                    activeId={activeId}
+                    onSelect={(id) => setWorkspace((previous) => ({ ...previous, activeId: id }))}
+                    onRemove={removeDataset}
+                  />
+                </ResizablePanel>
+                <ResizableHandle
+                  withHandle
+                  aria-label="Resize datasets and controls"
+                  className={handleClass}
+                />
+                <ResizablePanel
+                  id="studio-controls"
+                  defaultSize="15%"
+                  minSize="3.25rem"
+                  className={panelClass}
+                  style={panelStyle}
+                >
+                  <StudioWindow label="Controls" />
+                </ResizablePanel>
+              </ResizablePanelGroup>
+            </aside>
+          </ResizablePanel>
+        </ResizablePanelGroup>
       </div>
     </main>
   );
@@ -200,7 +274,7 @@ function MainContent({ dataset }: { dataset?: Dataset }) {
           fallback={
             <p
               role="status"
-              className="studio-plot flex flex-1 items-center justify-center gap-2 text-xs text-muted-foreground"
+              className="flex min-h-0 flex-1 items-center justify-center gap-2 text-xs text-muted-foreground"
             >
               <Spinner aria-hidden="true" />
               Preparing charts…
@@ -210,7 +284,7 @@ function MainContent({ dataset }: { dataset?: Dataset }) {
           <FluxCharts key={dataset.id} observation={dataset.observation} />
         </Suspense>
       ) : (
-        <p className="studio-empty-chart grid flex-1 place-items-center text-xs text-muted-foreground">
+        <p className="grid flex-1 place-items-center text-xs text-muted-foreground">
           No observation loaded
         </p>
       )}
@@ -232,7 +306,7 @@ function DatasetWindow({
   return (
     <StudioWindow label="Datasets" count={datasets.length}>
       {datasets.length ? (
-        <ul className="studio-list min-h-0 divide-y overflow-y-auto">
+        <ul className="min-h-0 divide-y overflow-y-auto">
           {datasets.map((item) => (
             <li key={item.id} className="flex items-center gap-1 px-2 py-1">
               <button

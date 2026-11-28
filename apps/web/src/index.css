@@ -137,58 +137,12 @@
 }
 
 .studio-page {
-  min-height: 100dvh;
-}
-
-.studio-workspace {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.studio-plot {
-  min-height: clamp(14rem, 45vw, 24rem);
-}
-
-.studio-empty-chart {
-  min-height: min(46dvh, 26rem);
-}
-
-.studio-list {
-  max-height: 11rem;
+  height: 100dvh;
+  min-height: 37rem;
 }
 
 @media (min-width: 48rem) {
-  .studio-workspace {
-    grid-template-columns: minmax(0, 1fr) clamp(14rem, 24vw, 19rem);
-  }
-}
-
-@media (min-width: 48rem) and (min-height: 36rem), (min-height: 40rem) {
   .studio-page {
-    height: 100dvh;
-  }
-
-  .studio-plot,
-  .studio-empty-chart {
-    min-height: 0;
-  }
-
-  .studio-list {
-    max-height: none;
-  }
-}
-
-@media (min-width: 48rem) and (min-height: 36rem) {
-  .studio-sidebar {
-    grid-template-rows: minmax(0, 2fr) minmax(0, 1fr) minmax(5rem, 0.55fr);
-  }
-}
-
-@media (width < 48rem) and (min-height: 40rem) {
-  .studio-workspace {
-    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
-  }
-
-  .studio-sidebar {
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) 4rem;
+    min-height: 28rem;
   }
 }
