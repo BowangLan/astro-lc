@@ -7,6 +7,7 @@ import type { ChartConfig } from "@/components/ui/chart";
 import { formatPlotNumber } from "./chart-format";
 
 export interface Cadence {
+  index: number;
   time: number;
   flux: number;
 }
@@ -16,6 +17,7 @@ interface PlotSeries {
   color: string;
   points: Cadence[];
   line: boolean;
+  breakAtMissing?: boolean;
 }
 
 interface Timeline {
@@ -94,7 +96,7 @@ export function LightCurveChart({
   );
   const readoutIndex = hover === null ? timeline.index : controls.nearestIndex(timeAt(hover));
   const readoutPoints =
-    readoutIndex === null ? [] : pointsAtTime(plot.visible, times[readoutIndex]);
+    readoutIndex === null ? [] : pointsAtTime(plot.visible, times[readoutIndex], readoutIndex);
   const hasPoints = plot.visible.some((item) => item.points.length > 0);
   const selectedX =
     controls.visibleTime !== undefined
@@ -122,21 +124,23 @@ export function LightCurveChart({
             <span className="rounded-full border bg-muted px-2 py-0.5 text-muted-foreground">
               t = {times[readoutIndex]} · index {readoutIndex}
             </span>
-            {readoutPoints.map(({ id, color, point }) => (
-              <span
-                key={id}
-                className="inline-flex items-center gap-1.5"
-                title={`${id} at ${formatPlotNumber(point.time)}`}
-              >
+            <div className="flex max-w-full items-center gap-3 overflow-x-auto">
+              {readoutPoints.map(({ id, color, point }) => (
                 <span
-                  aria-hidden="true"
-                  className="size-1.5 rounded-full"
-                  style={{ backgroundColor: color }}
-                />
-                <span className="sr-only">{id} flux </span>
-                {formatPlotNumber(point.flux)}
-              </span>
-            ))}
+                  key={id}
+                  className="inline-flex shrink-0 items-center gap-1.5"
+                  title={`${id} at ${formatPlotNumber(point.time)}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full"
+                    style={{ backgroundColor: color }}
+                  />
+                  <span className="sr-only">{id} flux </span>
+                  {formatPlotNumber(point.flux)}
+                </span>
+              ))}
+            </div>
           </div>
         ) : times.length ? (
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -438,10 +442,13 @@ const PlotLayers = memo(function PlotLayers({
   );
 });
 
-function pointsAtTime(series: PlotSeries[], time: number) {
+function pointsAtTime(series: PlotSeries[], time: number, index: number) {
   return series.flatMap(({ id, color, points }) => {
-    const point = points[searchTime(points, time)];
-    return point?.time === time ? [{ id, color, point }] : [];
+    for (let item = searchTime(points, time); points[item]?.time === time; item++) {
+      const point = points[item];
+      if (point.index === index) return [{ id, color, point }];
+    }
+    return [];
   });
 }
 
@@ -550,7 +557,7 @@ function SeriesMarks({
   toX: (time: number) => number;
   toY: (flux: number) => number;
 }) {
-  const { points, line, color } = series;
+  const { points, line, color, breakAtMissing } = series;
   if (!points.length) return null;
   const scatter = (items: Cadence[]) =>
     items
@@ -570,7 +577,12 @@ function SeriesMarks({
   const isolated: Cadence[] = [];
   let start = 0;
   for (let end = 1; end <= points.length; end++) {
-    if (end < points.length && points[end].time - points[end - 1].time <= gap) continue;
+    if (
+      end < points.length &&
+      points[end].time - points[end - 1].time <= gap &&
+      (!breakAtMissing || points[end].index === points[end - 1].index + 1)
+    )
+      continue;
     const length = end - start;
     if (length === 1) isolated.push(points[start]);
     else {

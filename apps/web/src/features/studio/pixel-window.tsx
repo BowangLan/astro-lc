@@ -3,6 +3,7 @@ import { lazy, Suspense, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { FitsObservation } from "./fits";
+import type { PixelSelection, PixelSelectionMode } from "./pixel-selection";
 import { StudioWindow } from "./studio-window";
 
 const PixelChart = lazy(() =>
@@ -19,6 +20,8 @@ export function PixelWindow({
   onTogglePlayback,
   onChangePlaybackFps,
   onShowMedian,
+  selectedPixels,
+  onSelectPixels,
 }: {
   observation?: FitsObservation | null;
   cadenceIndex: number | null;
@@ -28,6 +31,8 @@ export function PixelWindow({
   onTogglePlayback: () => void;
   onChangePlaybackFps: (fps: number) => void;
   onShowMedian: () => void;
+  selectedPixels: PixelSelection;
+  onSelectPixels: (indices: readonly number[], mode: PixelSelectionMode) => void;
 }) {
   const frames = observation?.pixelFrames;
   const time = cadenceIndex === null ? null : observation?.time[cadenceIndex];
@@ -100,7 +105,13 @@ export function PixelWindow({
               </div>
             }
           >
-            <PixelChart frames={frames} pixels={pixels} caption={timeCaption} />
+            <PixelChart
+              frames={frames}
+              pixels={pixels}
+              caption={timeCaption}
+              selectedPixels={selectedPixels}
+              onSelectPixels={onSelectPixels}
+            />
           </Suspense>
         </div>
       ) : (

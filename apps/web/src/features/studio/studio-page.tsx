@@ -10,6 +10,8 @@ import { DownloadHistory } from "@/features/archive-search/download-history";
 import type { FitsObservation } from "./fits";
 import { FitsInspector } from "./fits-inspector";
 import { loadFits } from "./load-fits";
+import { emptyPixelSelection, selectPixels } from "./pixel-selection";
+import type { PixelSelection, PixelSelectionMode } from "./pixel-selection";
 import { PixelWindow } from "./pixel-window";
 import { StudioWindow } from "./studio-window";
 
@@ -47,6 +49,7 @@ interface Workspace {
   activeId: number | null;
   cadenceIndex: number | null;
   isPlaying: boolean;
+  selectedPixels: PixelSelection;
 }
 
 export function StudioPage() {
@@ -55,6 +58,7 @@ export function StudioPage() {
     activeId: null,
     cadenceIndex: null,
     isPlaying: false,
+    selectedPixels: emptyPixelSelection,
   });
   const [localImport, setLocalImport] = useState<{ pending: boolean; error?: string }>({
     pending: false,
@@ -62,7 +66,7 @@ export function StudioPage() {
   const [playbackFps, setPlaybackFps] = useState(8);
   const importController = useRef<AbortController | null>(null);
   const nextId = useRef(0);
-  const { datasets, activeId, cadenceIndex, isPlaying } = workspace;
+  const { datasets, activeId, cadenceIndex, isPlaying, selectedPixels } = workspace;
   const dataset = datasets.find(({ id }) => id === activeId);
   const frameCount = dataset?.observation?.pixelFrames?.cadenceRows.length ?? 0;
   const wide = useSyncExternalStore(subscribeToWorkspaceWidth, isWideWorkspace);
@@ -98,6 +102,18 @@ export function StudioPage() {
     }));
   }
 
+  function onSelectPixels(indices: readonly number[], mode: PixelSelectionMode) {
+    setWorkspace((previous) =>
+      previous.activeId === activeId
+        ? { ...previous, selectedPixels: selectPixels(previous.selectedPixels, indices, mode) }
+        : previous,
+    );
+  }
+
+  function clearPixelSelection() {
+    setWorkspace((previous) => ({ ...previous, selectedPixels: emptyPixelSelection }));
+  }
+
   async function addDataset(
     file: File,
     product: SearchProduct | null,
@@ -116,6 +132,7 @@ export function StudioPage() {
             activeId: id,
             cadenceIndex: null,
             isPlaying: false,
+            selectedPixels: emptyPixelSelection,
           };
     });
   }
@@ -182,6 +199,8 @@ export function StudioPage() {
                   dataset={dataset}
                   cadenceIndex={cadenceIndex}
                   onSelectCadence={selectCadence}
+                  selectedPixels={selectedPixels}
+                  onClearPixels={clearPixelSelection}
                 />
               </ResizablePanel>
               <ResizableHandle
@@ -205,6 +224,7 @@ export function StudioPage() {
                     style={panelStyle}
                   >
                     <PixelWindow
+                      key={dataset?.id}
                       observation={dataset?.observation}
                       cadenceIndex={cadenceIndex}
                       hasDataset={Boolean(dataset)}
@@ -213,6 +233,8 @@ export function StudioPage() {
                       onTogglePlayback={togglePlayback}
                       onChangePlaybackFps={setPlaybackFps}
                       onShowMedian={() => selectCadence(null)}
+                      selectedPixels={selectedPixels}
+                      onSelectPixels={onSelectPixels}
                     />
                   </ResizablePanel>
                   <ResizableHandle
@@ -301,7 +323,13 @@ export function StudioPage() {
 function activateDataset(workspace: Workspace, id: number | null): Workspace {
   return id === workspace.activeId
     ? workspace
-    : { ...workspace, activeId: id, cadenceIndex: null, isPlaying: false };
+    : {
+        ...workspace,
+        activeId: id,
+        cadenceIndex: null,
+        isPlaying: false,
+        selectedPixels: emptyPixelSelection,
+      };
 }
 
 function StudioToolbar({
@@ -381,10 +409,14 @@ function MainContent({
   dataset,
   cadenceIndex,
   onSelectCadence,
+  selectedPixels,
+  onClearPixels,
 }: {
   dataset?: Dataset;
   cadenceIndex: number | null;
   onSelectCadence: (index: number | null) => void;
+  selectedPixels: PixelSelection;
+  onClearPixels: () => void;
 }) {
   return (
     <section
@@ -408,6 +440,8 @@ function MainContent({
             observation={dataset.observation}
             cadenceIndex={cadenceIndex}
             onSelectCadence={onSelectCadence}
+            selectedPixels={selectedPixels}
+            onClearPixels={onClearPixels}
           />
         </Suspense>
       ) : (

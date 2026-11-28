@@ -3,6 +3,8 @@ import type { PointerEvent } from "react";
 import { ChartContainer } from "@/components/ui/chart";
 import type { ChartConfig } from "@/components/ui/chart";
 import type { FitsPixelFrames } from "./fits";
+import { pixelCoordinates } from "./pixel-selection";
+import type { PixelSelection, PixelSelectionMode } from "./pixel-selection";
 
 const low = [13, 24, 42];
 const high = [231, 243, 252];
@@ -20,20 +22,27 @@ export function PixelChart({
   frames,
   pixels,
   caption,
+  selectedPixels,
+  onSelectPixels,
 }: {
   frames: FitsPixelFrames;
   pixels: FitsPixelFrames["values"];
   caption: string;
+  selectedPixels: PixelSelection;
+  onSelectPixels: (indices: readonly number[], mode: PixelSelectionMode) => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { width, height, min, max, unit } = frames;
   const hasFinitePixels = useMemo(() => pixels.some(Number.isFinite), [pixels]);
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const { hoveredIndex, setHoveredIndex, preview, pointerHandlers } = usePixelDrag(
+    width,
+    height,
+    onSelectPixels,
+  );
   const hoveredPixel =
     hoveredIndex !== null && hoveredIndex < pixels.length
       ? {
-          column: hoveredIndex % width,
-          row: Math.floor(hoveredIndex / width),
+          ...pixelCoordinates(hoveredIndex, width),
           flux: pixels[hoveredIndex],
         }
       : null;
@@ -75,33 +84,59 @@ export function PixelChart({
             ref={canvas}
             role="img"
             aria-label={`${caption}, ${width} by ${height} pixel flux image`}
-            className="absolute inset-0 size-full object-contain [image-rendering:pixelated]"
+            aria-description="Click a pixel to select it, and click it again to clear it. Drag a box to select an area. Command-click toggles a pixel, and Command-drag adds an area. Use the arrow keys to move and Enter to select."
+            className="absolute inset-0 size-full touch-none cursor-crosshair object-contain select-none [image-rendering:pixelated] focus-visible:outline-2 focus-visible:outline-ring"
             width={width}
             height={height}
-            onPointerMove={(event) => {
-              if (event.pointerType !== "touch")
-                setHoveredIndex(pixelAtPointer(event, width, height));
+            tabIndex={0}
+            onFocus={(event) => {
+              if (event.currentTarget.matches(":focus-visible")) {
+                setHoveredIndex((current) => current ?? 0);
+              }
             }}
-            onPointerLeave={() => setHoveredIndex(null)}
+            onBlur={() => setHoveredIndex(null)}
+            onKeyDown={(event) => {
+              const index = hoveredIndex ?? 0;
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onSelectPixels([index], event.metaKey ? "toggle" : "single");
+                return;
+              }
+              const next = movePixelCursor(index, event.key, width, height);
+              if (next !== null) {
+                event.preventDefault();
+                setHoveredIndex(next);
+              }
+            }}
+            {...pointerHandlers}
           />
-          {hoveredPixel ? (
-            <svg
-              aria-hidden="true"
-              viewBox={`0 0 ${width} ${height}`}
-              className="pointer-events-none absolute inset-0 size-full"
-            >
-              <rect
-                x={hoveredPixel.column}
-                y={height - 1 - hoveredPixel.row}
-                width={1}
-                height={1}
-                fill="none"
-                stroke="var(--color-sky-400)"
-                strokeWidth={1.5}
-                vectorEffect="non-scaling-stroke"
+          <svg
+            aria-hidden="true"
+            viewBox={`0 0 ${width} ${height}`}
+            className="pointer-events-none absolute inset-0 size-full"
+          >
+            <rect
+              ref={preview}
+              visibility="hidden"
+              fill="var(--color-sky-400)"
+              fillOpacity={0.24}
+              stroke="var(--color-sky-400)"
+              strokeDasharray="4 2"
+              vectorEffect="non-scaling-stroke"
+            />
+            {Array.from(selectedPixels, ([index, color]) => (
+              <PixelOutline key={index} index={index} width={width} height={height} color={color} />
+            ))}
+            {hoveredIndex !== null && !selectedPixels.has(hoveredIndex) ? (
+              <PixelOutline
+                index={hoveredIndex}
+                width={width}
+                height={height}
+                color="var(--foreground)"
+                hover
               />
-            </svg>
-          ) : null}
+            ) : null}
+          </svg>
         </div>
         <div className="flex min-w-0 items-center justify-between gap-2 text-[0.625rem] leading-4 text-muted-foreground">
           {hoverLabel ? (
@@ -139,7 +174,166 @@ export function PixelChart({
   );
 }
 
-function pixelAtPointer(event: PointerEvent<HTMLCanvasElement>, width: number, height: number) {
+interface PixelDrag {
+  pointerId: number;
+  startIndex: number;
+  startX: number;
+  startY: number;
+  additive: boolean;
+  moved: boolean;
+}
+
+function usePixelDrag(
+  width: number,
+  height: number,
+  onSelectPixels: (indices: readonly number[], mode: PixelSelectionMode) => void,
+) {
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const drag = useRef<PixelDrag | null>(null);
+  const preview = useRef<SVGRectElement>(null);
+
+  function beginDrag(event: PointerEvent<HTMLCanvasElement>) {
+    if (event.button !== 0 || !event.isPrimary) return;
+    const startIndex = pixelAtPointer(event, width, height);
+    if (startIndex === null) return;
+    drag.current = {
+      pointerId: event.pointerId,
+      startIndex,
+      startX: event.clientX,
+      startY: event.clientY,
+      additive: event.metaKey,
+      moved: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function clearDrag(event: PointerEvent<HTMLCanvasElement>) {
+    if (drag.current?.pointerId !== event.pointerId) return;
+    drag.current = null;
+    preview.current?.setAttribute("visibility", "hidden");
+  }
+
+  function moveDrag(event: PointerEvent<HTMLCanvasElement>) {
+    const active = drag.current;
+    if (!active) {
+      if (event.pointerType !== "touch") setHoveredIndex(pixelAtPointer(event, width, height));
+      return;
+    }
+    if (active.pointerId !== event.pointerId || !isAreaDrag(event, active)) return;
+    const index = pixelAtPointer(event, width, height, true);
+    if (index === null) return;
+    if (!active.moved) setHoveredIndex(null);
+    active.moved = true;
+    const { left, right, bottom, top } = pixelArea(active.startIndex, index, width);
+    const box = preview.current;
+    box?.setAttribute("x", String(left));
+    box?.setAttribute("y", String(height - 1 - top));
+    box?.setAttribute("width", String(right - left + 1));
+    box?.setAttribute("height", String(top - bottom + 1));
+    box?.setAttribute("visibility", "visible");
+  }
+
+  function finishDrag(event: PointerEvent<HTMLCanvasElement>) {
+    const active = drag.current;
+    if (active?.pointerId !== event.pointerId) return;
+    clearDrag(event);
+    const areaDrag = isAreaDrag(event, active);
+    const index = pixelAtPointer(event, width, height, areaDrag);
+    if (index === null) return;
+    if (areaDrag) {
+      const { left, right, bottom, top } = pixelArea(active.startIndex, index, width);
+      const indices = [];
+      for (let row = bottom; row <= top; row++) {
+        for (let column = left; column <= right; column++) indices.push(row * width + column);
+      }
+      onSelectPixels(indices, active.additive ? "add" : "replace");
+    } else {
+      onSelectPixels([index], active.additive ? "toggle" : "single");
+    }
+    setHoveredIndex(pixelAtPointer(event, width, height));
+  }
+
+  return {
+    hoveredIndex,
+    setHoveredIndex,
+    preview,
+    pointerHandlers: {
+      onPointerDown: beginDrag,
+      onPointerMove: moveDrag,
+      onPointerUp: finishDrag,
+      onPointerCancel: clearDrag,
+      onLostPointerCapture: clearDrag,
+      onPointerLeave: () => setHoveredIndex(null),
+    },
+  };
+}
+
+function isAreaDrag(event: PointerEvent<HTMLCanvasElement>, drag: PixelDrag) {
+  return drag.moved || Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >= 4;
+}
+
+function pixelArea(first: number, last: number, width: number) {
+  const start = pixelCoordinates(first, width);
+  const end = pixelCoordinates(last, width);
+  return {
+    left: Math.min(start.column, end.column),
+    right: Math.max(start.column, end.column),
+    bottom: Math.min(start.row, end.row),
+    top: Math.max(start.row, end.row),
+  };
+}
+
+function PixelOutline({
+  index,
+  width,
+  height,
+  color,
+  hover = false,
+}: {
+  index: number;
+  width: number;
+  height: number;
+  color: string;
+  hover?: boolean;
+}) {
+  const { column, row } = pixelCoordinates(index, width);
+  return (
+    <rect
+      x={column}
+      y={height - 1 - row}
+      width={1}
+      height={1}
+      fill="none"
+      stroke={color}
+      strokeWidth={hover ? 1.5 : 2.5}
+      strokeDasharray={hover ? "3 2" : undefined}
+      vectorEffect="non-scaling-stroke"
+    />
+  );
+}
+
+function movePixelCursor(index: number, key: string, width: number, height: number) {
+  const { column, row } = pixelCoordinates(index, width);
+  switch (key) {
+    case "ArrowLeft":
+      return column > 0 ? index - 1 : index;
+    case "ArrowRight":
+      return column < width - 1 ? index + 1 : index;
+    case "ArrowDown":
+      return row > 0 ? index - width : index;
+    case "ArrowUp":
+      return row < height - 1 ? index + width : index;
+    default:
+      return null;
+  }
+}
+
+function pixelAtPointer(
+  event: PointerEvent<HTMLCanvasElement>,
+  width: number,
+  height: number,
+  clamp = false,
+) {
   const bounds = event.currentTarget.getBoundingClientRect();
   // Match the centered, aspect-ratio-preserving fit used by the canvas and outline.
   const scale = Math.min(bounds.width / width, bounds.height / height);
@@ -148,6 +342,11 @@ function pixelAtPointer(event: PointerEvent<HTMLCanvasElement>, width: number, h
   const top = bounds.top + (bounds.height - height * scale) / 2;
   const column = Math.floor((event.clientX - left) / scale);
   const row = height - 1 - Math.floor((event.clientY - top) / scale);
+  if (clamp) {
+    const boundedColumn = Math.max(0, Math.min(width - 1, column));
+    const boundedRow = Math.max(0, Math.min(height - 1, row));
+    return boundedRow * width + boundedColumn;
+  }
   return column >= 0 && column < width && row >= 0 && row < height ? row * width + column : null;
 }
 
