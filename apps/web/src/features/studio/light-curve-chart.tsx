@@ -1,4 +1,4 @@
-import { Focus, ZoomIn } from "lucide-react";
+import { Focus, MoveHorizontal, ZoomIn } from "lucide-react";
 import { memo, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -22,10 +22,12 @@ interface Timeline {
   times: Float64Array;
   index: number | null;
   onSelect: (index: number | null) => void;
+  idleLabel: string;
 }
 
 type Domain = [min: number, max: number];
-type Frame = { x: number; y: number; width: number; height: number };
+type Point = { x: number; y: number };
+type Frame = Point & { width: number; height: number };
 
 const initialDimension = { width: 820, height: 330 };
 const plotConfig = {
@@ -43,14 +45,11 @@ export function LightCurveChart({
   series: PlotSeries[];
   xLabel: string;
   yLabel: string;
-  timeline?: Timeline;
+  timeline: Timeline;
 }) {
   const [size, setSize] = useState(initialDimension);
   const [zoom, setZoom] = useState<Domain | null>(null);
-  const [hover, setHover] = useState<number | null>(null);
-  const selection = useRef<SVGRectElement>(null);
-  const drag = useRef<{ pointerId: number; x: number; y: number } | null>(null);
-  const times = timeline?.times;
+  const { times } = timeline;
   const frame = useMemo(() => {
     const x = 72;
     const y = size.height < 180 ? 10 : 18;
@@ -63,17 +62,13 @@ export function LightCurveChart({
   }, [size]);
 
   const plot = useMemo(() => {
-    let minTime = times?.[0] ?? Infinity;
-    let maxTime = times?.at(-1) ?? -Infinity;
+    const minTime = times[0] ?? Infinity;
+    const maxTime = times.at(-1) ?? -Infinity;
     let minFlux = Infinity;
     let maxFlux = -Infinity;
     const visible: PlotSeries[] = [];
     for (const item of series) {
       const points = zoom ? sliceRange(item.points, zoom) : item.points;
-      if (item.points.length) {
-        minTime = Math.min(minTime, item.points[0].time);
-        maxTime = Math.max(maxTime, item.points[item.points.length - 1].time);
-      }
       for (const { flux } of points) {
         minFlux = Math.min(minFlux, flux);
         maxFlux = Math.max(maxFlux, flux);
@@ -86,78 +81,42 @@ export function LightCurveChart({
   }, [series, times, zoom]);
 
   const timeAt = (x: number) => plot.x[0] + ((x - frame.x) / frame.width) * (plot.x[1] - plot.x[0]);
-  const controls = timeline && timelineControls(timeline, plot.x, xLabel);
-  const readout =
-    hover === null ? null : hoverReadout(plot.visible, timeAt(hover), controls?.timeNear);
+  const controls = timelineControls(timeline, plot.x, xLabel);
+  const { hover, clearHover, pointerHandlers } = usePlotScrub(
+    size,
+    frame,
+    times.length ? (x) => controls.selectTime(timeAt(x)) : undefined,
+  );
+  const readoutTime = hover === null ? controls.visibleTime : controls.timeNear(timeAt(hover));
+  const readoutPoints = readoutTime === undefined ? [] : pointsAtTime(plot.visible, readoutTime);
   const hasPoints = plot.visible.some((item) => item.points.length > 0);
-  const canInteract = hasPoints || Boolean(timeline);
   const selectedX =
-    controls?.visibleTime !== undefined
+    controls.visibleTime !== undefined
       ? frame.x + ((controls.visibleTime - plot.x[0]) / (plot.x[1] - plot.x[0])) * frame.width
       : null;
 
-  function pointerPosition(event: PointerEvent<SVGSVGElement>) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * size.width;
-    const y = ((event.clientY - rect.top) / rect.height) * size.height;
-    return { x, y };
-  }
-
-  function plotX(x: number) {
-    return Math.max(frame.x, Math.min(frame.x + frame.width, x));
-  }
-
-  function isInPlot({ x, y }: { x: number; y: number }) {
-    return (
-      x >= frame.x && x <= frame.x + frame.width && y >= frame.y && y <= frame.y + frame.height
-    );
-  }
-
-  function clearDrag() {
-    drag.current = null;
-    selection.current?.setAttribute("width", "0");
-  }
-
   function resetZoom() {
-    clearDrag();
-    setHover(null);
+    clearHover();
     setZoom(null);
   }
 
-  function zoomTo(start: number, end: number) {
-    const range: Domain = [timeAt(Math.min(start, end)), timeAt(Math.max(start, end))];
-    const hasData = times
-      ? times[searchTime(times, range[0])] <= range[1]
-      : series.some(({ points }) => {
-          const first = points[searchTime(points, range[0])];
-          return first && first.time <= range[1];
-        });
-    if (range[0] < range[1] && hasData) {
+  function zoomIn() {
+    const range: Domain = [timeAt(frame.x + frame.width / 4), timeAt(frame.x + frame.width * 0.75)];
+    if (range[0] < range[1] && times[searchTime(times, range[0])] <= range[1]) {
       setZoom(range);
-      setHover(null);
+      clearHover();
     }
-  }
-
-  function handlePointerMove(event: PointerEvent<SVGSVGElement>) {
-    const position = pointerPosition(event);
-    if (drag.current?.pointerId === event.pointerId) {
-      const x = plotX(position.x);
-      selection.current?.setAttribute("x", String(Math.min(drag.current.x, x)));
-      selection.current?.setAttribute("width", String(Math.abs(drag.current.x - x)));
-      return;
-    }
-    setHover(event.pointerType !== "touch" && isInPlot(position) ? position.x : null);
   }
 
   return (
     <figure className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        {readout ? (
+        {readoutTime !== undefined ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs tabular-nums">
             <span className="rounded-full border bg-muted px-2 py-0.5 text-muted-foreground">
-              x = {readout.label}
+              x = {readoutTime}
             </span>
-            {readout.points.map(({ id, color, point }) => (
+            {readoutPoints.map(({ id, color, point }) => (
               <span
                 key={id}
                 className="inline-flex items-center gap-1.5"
@@ -173,21 +132,19 @@ export function LightCurveChart({
               </span>
             ))}
           </div>
-        ) : (
+        ) : times.length ? (
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <ZoomIn aria-hidden="true" className="size-3.5" />
-            {timeline
-              ? "Click to select a frame · drag to zoom"
-              : "Drag across plot to zoom · double-click to reset"}
+            <MoveHorizontal aria-hidden="true" className="size-3.5" />
+            Drag to scrub time
           </span>
-        )}
+        ) : null}
         <div className="ml-auto flex items-center gap-1.5">
           <Button
             type="button"
             variant="outline"
             size="xs"
-            disabled={!canInteract || !plot.hasTimeRange}
-            onClick={() => zoomTo(frame.x + frame.width / 4, frame.x + frame.width * 0.75)}
+            disabled={!plot.hasTimeRange}
+            onClick={zoomIn}
           >
             <ZoomIn aria-hidden="true" /> Zoom in
           </Button>
@@ -207,36 +164,14 @@ export function LightCurveChart({
         className="min-h-0 aspect-auto w-full min-w-0 flex-1 overflow-hidden"
       >
         <svg
-          {...(controls?.attributes ?? {
-            role: "img",
-            "aria-label": `Light curve, ${yLabel} over ${xLabel}`,
-          })}
+          {...(times.length
+            ? controls.attributes
+            : { role: "img", "aria-label": `Light curve, ${yLabel} over ${xLabel}` })}
           viewBox={`0 0 ${size.width} ${size.height}`}
           width={size.width}
           height={size.height}
           className="block touch-pan-y cursor-crosshair select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-          onPointerDown={(event) => {
-            const position = pointerPosition(event);
-            if (event.button !== 0 || !event.isPrimary || !isInPlot(position) || !canInteract)
-              return;
-            drag.current = { pointerId: event.pointerId, ...position };
-            event.currentTarget.setPointerCapture(event.pointerId);
-            setHover(null);
-          }}
-          onPointerMove={handlePointerMove}
-          onPointerUp={(event) => {
-            if (drag.current?.pointerId !== event.pointerId) return;
-            const start = drag.current;
-            const position = pointerPosition(event);
-            const end = plotX(position.x);
-            clearDrag();
-            if (Math.abs(start.x - end) >= 12) zoomTo(start.x, end);
-            else if (Math.abs(start.y - position.y) < 12 && isInPlot(position))
-              controls?.selectTime(timeAt(end));
-          }}
-          onPointerCancel={clearDrag}
-          onLostPointerCapture={clearDrag}
-          onPointerLeave={() => setHover(null)}
+          {...pointerHandlers}
           onDoubleClick={resetZoom}
         >
           <PlotLayers plot={plot} frame={frame} xLabel={xLabel} yLabel={yLabel} />
@@ -246,16 +181,6 @@ export function LightCurveChart({
             width={frame.width}
             height={frame.height}
             fill="transparent"
-          />
-          <rect
-            ref={selection}
-            y={frame.y}
-            width={0}
-            height={frame.height}
-            fill="var(--color-selection)"
-            fillOpacity={0.16}
-            stroke="var(--color-selection)"
-            pointerEvents="none"
           />
           {selectedX !== null ? (
             <g pointerEvents="none" stroke="var(--color-selection)">
@@ -269,7 +194,7 @@ export function LightCurveChart({
               <circle cx={selectedX} cy={frame.y} r={3} fill="var(--color-selection)" />
             </g>
           ) : null}
-          {hover !== null && canInteract ? (
+          {hover !== null && times.length ? (
             <line
               x1={hover}
               x2={hover}
@@ -294,6 +219,91 @@ export function LightCurveChart({
       </ChartContainer>
     </figure>
   );
+}
+
+function usePlotScrub(
+  size: { width: number; height: number },
+  frame: Frame,
+  onScrub?: (x: number) => void,
+) {
+  const [hover, setHover] = useState<number | null>(null);
+  const drag = useRef<{ pointerId: number; touchStart: Point | null } | null>(null);
+
+  function pointerPosition(event: PointerEvent<SVGSVGElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * size.width,
+      y: ((event.clientY - rect.top) / rect.height) * size.height,
+    };
+  }
+
+  function scrubTo(x: number) {
+    onScrub?.(Math.max(frame.x, Math.min(frame.x + frame.width, x)));
+  }
+
+  function isInPlot({ x, y }: Point) {
+    return (
+      x >= frame.x && x <= frame.x + frame.width && y >= frame.y && y <= frame.y + frame.height
+    );
+  }
+
+  function clearHover() {
+    setHover(null);
+  }
+
+  function clearDrag(event: PointerEvent<SVGSVGElement>) {
+    if (drag.current?.pointerId === event.pointerId) drag.current = null;
+  }
+
+  function beginScrub(event: PointerEvent<SVGSVGElement>) {
+    if (!onScrub || event.button !== 0 || !event.isPrimary) return;
+    const position = pointerPosition(event);
+    if (!isInPlot(position)) return;
+    const touchStart = event.pointerType === "touch" ? position : null;
+    drag.current = { pointerId: event.pointerId, touchStart };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    clearHover();
+    if (!touchStart) scrubTo(position.x);
+  }
+
+  function moveScrub(event: PointerEvent<SVGSVGElement>) {
+    const position = pointerPosition(event);
+    const active = drag.current;
+    if (!active) {
+      setHover(event.pointerType !== "touch" && isInPlot(position) ? position.x : null);
+      return;
+    }
+    if (active.pointerId !== event.pointerId) return;
+    if (active.touchStart) {
+      const horizontal = Math.abs(position.x - active.touchStart.x);
+      const vertical = Math.abs(position.y - active.touchStart.y);
+      if (horizontal < 5 || horizontal < vertical) return;
+      active.touchStart = null;
+    }
+    scrubTo(position.x);
+  }
+
+  function finishScrub(event: PointerEvent<SVGSVGElement>) {
+    const active = drag.current;
+    if (active?.pointerId !== event.pointerId) return;
+    clearDrag(event);
+    const position = pointerPosition(event);
+    if (active.touchStart && Math.abs(position.y - active.touchStart.y) > 5) return;
+    scrubTo(position.x);
+  }
+
+  return {
+    hover,
+    clearHover,
+    pointerHandlers: {
+      onPointerDown: beginScrub,
+      onPointerMove: moveScrub,
+      onPointerUp: finishScrub,
+      onPointerCancel: clearDrag,
+      onLostPointerCapture: clearDrag,
+      onPointerLeave: clearHover,
+    },
+  };
 }
 
 const PlotLayers = memo(function PlotLayers({
@@ -387,27 +397,18 @@ const PlotLayers = memo(function PlotLayers({
   );
 });
 
-function hoverReadout(
-  series: PlotSeries[],
-  time: number,
-  nearestFrame?: (time: number) => number | undefined,
-) {
-  const frameTime = nearestFrame?.(time);
-  const target = frameTime ?? time;
-  const points = series.flatMap(({ id, color, points }) => {
-    if (!points.length) return [];
-    const right = Math.min(searchTime(points, target), points.length - 1);
-    const left = Math.max(0, right - 1);
-    const point =
-      target - points[left].time <= points[right].time - target ? points[left] : points[right];
-    if (frameTime !== undefined && point.time !== frameTime) return [];
-    return [{ id, color, point }];
+function pointsAtTime(series: PlotSeries[], time: number) {
+  return series.flatMap(({ id, color, points }) => {
+    const point = points[searchTime(points, time)];
+    return point?.time === time ? [{ id, color, point }] : [];
   });
-  if (frameTime !== undefined) return { label: String(frameTime), points };
-  return points.length ? { label: formatPlotNumber(points[0].point.time), points } : null;
 }
 
-function timelineControls({ times, index, onSelect }: Timeline, [min, max]: Domain, label: string) {
+function timelineControls(
+  { times, index, onSelect, idleLabel }: Timeline,
+  [min, max]: Domain,
+  label: string,
+) {
   const first = searchTime(times, min);
   const last = searchTime(times, max, true) - 1;
   const clamp = (position: number) => Math.max(first, Math.min(last, position));
@@ -467,7 +468,7 @@ function timelineControls({ times, index, onSelect }: Timeline, [min, max]: Doma
       "aria-valuemin": 0,
       "aria-valuemax": times.length,
       "aria-valuenow": (index ?? -1) + 1,
-      "aria-valuetext": selectedTime === undefined ? "Median frame" : `${label}, ${selectedTime}`,
+      "aria-valuetext": selectedTime === undefined ? idleLabel : `${label}, ${selectedTime}`,
       tabIndex: 0,
       onKeyDown,
     },

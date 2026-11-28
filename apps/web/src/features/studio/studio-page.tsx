@@ -18,6 +18,8 @@ const FluxCharts = lazy(() =>
 );
 const wideWorkspace = "(min-width: 48rem)";
 const panelClass = "flex min-h-0 min-w-0 flex-col [&>section]:flex-1";
+// Keep vertical page scrolling available over the chart on short touch screens.
+const chartPanelClass = `${panelClass} touch-pan-y!`;
 const panelStyle = { overflow: "hidden" } as const;
 const handleClass =
   "w-3 bg-transparent aria-[orientation=horizontal]:h-3 [&>div]:bg-muted-foreground/40 hover:[&>div]:bg-muted-foreground focus-visible:[&>div]:bg-foreground";
@@ -44,6 +46,7 @@ interface Workspace {
   datasets: Dataset[];
   activeId: number | null;
   cadenceIndex: number | null;
+  isPlaying: boolean;
 }
 
 export function StudioPage() {
@@ -51,17 +54,49 @@ export function StudioPage() {
     datasets: [],
     activeId: null,
     cadenceIndex: null,
+    isPlaying: false,
   });
   const [localImport, setLocalImport] = useState<{ pending: boolean; error?: string }>({
     pending: false,
   });
+  const [playbackFps, setPlaybackFps] = useState(8);
   const importController = useRef<AbortController | null>(null);
   const nextId = useRef(0);
-  const { datasets, activeId, cadenceIndex } = workspace;
+  const { datasets, activeId, cadenceIndex, isPlaying } = workspace;
   const dataset = datasets.find(({ id }) => id === activeId);
+  const frameCount = dataset?.observation?.pixelFrames?.cadenceRows.length ?? 0;
   const wide = useSyncExternalStore(subscribeToWorkspaceWidth, isWideWorkspace);
 
   useEffect(() => () => importController.current?.abort(), []);
+
+  useEffect(() => {
+    if (!isPlaying || frameCount < 2) return;
+    const timer = window.setInterval(() => {
+      setWorkspace((previous) => {
+        if (!previous.isPlaying || previous.activeId !== activeId) return previous;
+        const nextFrame = ((previous.cadenceIndex ?? -1) + 1) % frameCount;
+        return { ...previous, cadenceIndex: nextFrame };
+      });
+    }, 1000 / playbackFps);
+    return () => window.clearInterval(timer);
+  }, [activeId, frameCount, isPlaying, playbackFps]);
+
+  function selectCadence(index: number | null) {
+    setWorkspace((previous) =>
+      previous.cadenceIndex === index && !previous.isPlaying
+        ? previous
+        : { ...previous, cadenceIndex: index, isPlaying: false },
+    );
+  }
+
+  function togglePlayback() {
+    if (frameCount < 2) return;
+    setWorkspace((previous) => ({
+      ...previous,
+      cadenceIndex: previous.cadenceIndex ?? 0,
+      isPlaying: !previous.isPlaying,
+    }));
+  }
 
   async function addDataset(
     file: File,
@@ -80,6 +115,7 @@ export function StudioPage() {
             datasets: [...previous.datasets, { id, file, product, observation, historyId }],
             activeId: id,
             cadenceIndex: null,
+            isPlaying: false,
           };
     });
   }
@@ -125,26 +161,27 @@ export function StudioPage() {
         </p>
       ) : null}
       <div className="min-h-0 min-w-0 flex-1 p-3">
-        <ResizablePanelGroup orientation={wide ? "horizontal" : "vertical"}>
+        <ResizablePanelGroup
+          orientation={wide ? "horizontal" : "vertical"}
+          className="touch-pan-y!"
+        >
           <ResizablePanel
             id="studio-chart"
             minSize={wide ? "24rem" : "27rem"}
-            className={panelClass}
+            className={chartPanelClass}
             style={panelStyle}
           >
-            <ResizablePanelGroup orientation="vertical">
+            <ResizablePanelGroup orientation="vertical" className="touch-pan-y!">
               <ResizablePanel
                 id="light-curve"
                 minSize={wide ? "14rem" : "16rem"}
-                className={panelClass}
+                className={chartPanelClass}
                 style={panelStyle}
               >
                 <MainContent
                   dataset={dataset}
                   cadenceIndex={cadenceIndex}
-                  onSelectCadence={(index) =>
-                    setWorkspace((previous) => ({ ...previous, cadenceIndex: index }))
-                  }
+                  onSelectCadence={selectCadence}
                 />
               </ResizablePanel>
               <ResizableHandle
@@ -171,9 +208,11 @@ export function StudioPage() {
                       observation={dataset?.observation}
                       cadenceIndex={cadenceIndex}
                       hasDataset={Boolean(dataset)}
-                      onShowMedian={() =>
-                        setWorkspace((previous) => ({ ...previous, cadenceIndex: null }))
-                      }
+                      isPlaying={isPlaying}
+                      playbackFps={playbackFps}
+                      onTogglePlayback={togglePlayback}
+                      onChangePlaybackFps={setPlaybackFps}
+                      onShowMedian={() => selectCadence(null)}
                     />
                   </ResizablePanel>
                   <ResizableHandle
@@ -260,7 +299,9 @@ export function StudioPage() {
 }
 
 function activateDataset(workspace: Workspace, id: number | null): Workspace {
-  return id === workspace.activeId ? workspace : { ...workspace, activeId: id, cadenceIndex: null };
+  return id === workspace.activeId
+    ? workspace
+    : { ...workspace, activeId: id, cadenceIndex: null, isPlaying: false };
 }
 
 function StudioToolbar({

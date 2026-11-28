@@ -243,11 +243,12 @@ function LightCurvePanel({
         series={curves}
         xLabel={timeLabel}
         yLabel={yLabel}
-        timeline={
-          observation.pixelFrames && time.length
-            ? { times: time, index: cadenceIndex, onSelect: onSelectCadence }
-            : undefined
-        }
+        timeline={{
+          times: time,
+          index: cadenceIndex,
+          onSelect: onSelectCadence,
+          idleLabel: observation.pixelFrames ? "Median frame" : "No time selected",
+        }}
       />
       <CadenceSummary
         observation={observation}
