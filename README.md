@@ -4,7 +4,7 @@ A Bun and Turborepo workspace for an astronomical light-curve app.
 
 | Workspace  | Stack                                                                          |
 | ---------- | ------------------------------------------------------------------------------ |
-| `apps/web` | Vite, React, TanStack Router and Query, Tailwind CSS v4, shadcn/ui, Zustand    |
+| `apps/web` | Vite, React, TanStack Router and Query, Tailwind CSS v4, shadcn/ui             |
 | `apps/api` | Python 3.12, uv, FastAPI, Uvicorn, Pydantic, Scalar, Lightkurve, NumPy, pandas |
 
 ## Run locally
@@ -21,13 +21,11 @@ bun run dev
 - API at `http://127.0.0.1:8000`.
 - Scalar reference at `http://127.0.0.1:8000/docs`. It reads the generated OpenAPI schema from `/openapi.json`.
 
-The shadcn sidebar saves its desktop open state in Zustand. The persisted value is `state.sidebarOpen` in the `astro-lc-shell` local storage entry.
-
 Vite proxies `/api/search/*`, `/hello`, `/docs`, and `/openapi.json` to FastAPI in dev and preview. Set `API_PROXY_TARGET` when running Vite to use a different backend address. If you serve the built frontend yourself, forward those same paths to FastAPI on the frontend's origin.
 
 ## Light Curve Studio
 
-The home page searches MAST for light curves, target pixel files, and TESS full-frame image cutouts. Open **Filters** to narrow the search.
+Use **Search MAST** in the studio toolbar to find light curves, target pixel files, and TESS full-frame image cutouts. Open **Filters** to narrow the search.
 
 | Endpoint                             | Search implementation               |
 | ------------------------------------ | ----------------------------------- |

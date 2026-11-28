@@ -44,7 +44,7 @@ export function DownloadDialog({
   downloadId: string;
   trigger: HTMLButtonElement;
   onLoad: LoadArchiveProduct;
-  onClose: () => void;
+  onClose: (loaded?: boolean) => void;
 }) {
   const fieldId = useId();
   const controller = useRef<AbortController | null>(null);
@@ -119,7 +119,7 @@ export function DownloadDialog({
       { body, signal: controller.current.signal, save },
       {
         onSuccess: (recorded) => {
-          if (recorded) onClose();
+          if (recorded) onClose(!save);
         },
       },
     );

@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, History, X } from "lucide-react";
+import { Download, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { StudioWindow } from "@/features/studio/studio-window";
 import { saveFitsFile } from "./api";
 import type { LoadArchiveProduct } from "./api";
 import { downloadHistoryOptions, getSavedDownload, removeSavedDownload } from "./history";
@@ -57,23 +58,9 @@ export function DownloadHistory({ onLoad }: { onLoad: LoadArchiveProduct }) {
   const entries = history.data ?? [];
 
   return (
-    <section
-      aria-labelledby="download-history-heading"
-      className="min-w-0 rounded-xl border bg-card"
-    >
-      <header className="flex items-center justify-between gap-3 px-4 py-3.5">
-        <h2 id="download-history-heading" className="flex items-center gap-2 text-sm font-semibold">
-          <History aria-hidden="true" className="size-4 text-primary" />
-          Download history
-        </h2>
-        {history.data ? (
-          <span className="font-mono text-xs tabular-nums text-muted-foreground">
-            {entries.length}
-          </span>
-        ) : null}
-      </header>
+    <StudioWindow label="Download history" count={history.data?.length}>
       {entries.length ? (
-        <ul className="max-h-60 divide-y overflow-y-auto border-t">
+        <ul className="studio-list min-h-0 divide-y overflow-y-auto">
           {entries.map((entry) => {
             const title = entry.product.target_name ?? entry.filename;
             const details = [
@@ -88,10 +75,10 @@ export function DownloadHistory({ onLoad }: { onLoad: LoadArchiveProduct }) {
               action.variables.intent === "open" &&
               action.variables.entry.id === entry.id;
             return (
-              <li key={entry.id} className="flex items-center gap-1 px-2 py-1.5">
+              <li key={entry.id} className="flex items-center gap-1 px-2 py-1">
                 <button
                   type="button"
-                  className="min-w-0 flex-1 cursor-pointer rounded-md px-2 py-1.5 text-left outline-ring hover:bg-muted focus-visible:outline-2 disabled:cursor-default"
+                  className="min-w-0 flex-1 cursor-pointer rounded-md px-2 py-1 text-left outline-ring hover:bg-muted focus-visible:outline-2 disabled:cursor-default"
                   aria-label={`Open ${entry.filename} from download history`}
                   title={entry.filename}
                   disabled={action.isPending}
@@ -142,21 +129,24 @@ export function DownloadHistory({ onLoad }: { onLoad: LoadArchiveProduct }) {
           })}
         </ul>
       ) : (
-        <p role="status" className="border-t px-4 py-3 text-xs text-muted-foreground">
+        <p role="status" className="px-3 py-2.5 text-xs text-muted-foreground">
           {history.isPending
             ? "Checking download history…"
             : history.isError
               ? "Download history is unavailable in this browser."
-              : "Archive downloads will appear here."}
+              : "No downloads yet."}
         </p>
       )}
       {action.isError ? (
-        <p role="alert" className="border-t px-4 py-3 text-xs text-destructive">
+        <p
+          role="alert"
+          className="shrink-0 border-t px-3 py-2.5 text-xs wrap-anywhere text-destructive"
+        >
           {action.error instanceof Error
             ? action.error.message
             : "Could not access the saved FITS file."}
         </p>
       ) : null}
-    </section>
+    </StudioWindow>
   );
 }

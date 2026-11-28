@@ -144,8 +144,8 @@ export function LightCurveChart({
   }
 
   return (
-    <figure className="space-y-2.5">
-      <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+    <figure className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         {nearest.length ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs tabular-nums">
             <span className="rounded-full border bg-muted px-2 py-0.5 text-muted-foreground">
@@ -196,7 +196,7 @@ export function LightCurveChart({
           if (width > 0 && height > 0) setSize({ width, height });
         }}
         initialDimension={initialDimension}
-        className="aspect-auto h-[clamp(17rem,33vw,26rem)] w-full overflow-hidden rounded-2xl border bg-muted/35"
+        className="studio-plot aspect-auto w-full min-w-0 flex-1 overflow-hidden"
       >
         <svg
           role="img"

@@ -20,10 +20,12 @@ export function SearchResults<M extends SearchMethod>({
   method,
   request,
   onLoad,
+  onLoaded,
 }: {
   method: M;
   request: SearchRequests[M];
   onLoad: LoadArchiveProduct;
+  onLoaded: () => void;
 }) {
   const search = useQuery(archiveSearchOptions(method, request));
   const { target } = request;
@@ -51,7 +53,7 @@ export function SearchResults<M extends SearchMethod>({
 
   if (search.isError) {
     return (
-      <div className="mt-4 space-y-2 rounded-md border p-3 text-sm">
+      <div className="mt-4 space-y-2 border-t pt-3 text-sm">
         <p role="alert">{search.error.message}</p>
         <Button variant="outline" onClick={() => void search.refetch()}>
           Retry search
@@ -64,7 +66,7 @@ export function SearchResults<M extends SearchMethod>({
 
   if (results.length === 0) {
     return (
-      <p role="status" className="mt-4 rounded-md border p-3 text-sm wrap-anywhere">
+      <p role="status" className="mt-4 border-t pt-3 text-sm wrap-anywhere">
         No products found for <strong>{label}</strong>. Check the target or try fewer filters.
       </p>
     );
@@ -80,7 +82,13 @@ export function SearchResults<M extends SearchMethod>({
           {results.length} {results.length === 1 ? "product" : "products"}
         </p>
       </div>
-      <ProductList products={results} method={method} request={request} onLoad={onLoad} />
+      <ProductList
+        products={results}
+        method={method}
+        request={request}
+        onLoad={onLoad}
+        onLoaded={onLoaded}
+      />
     </section>
   );
 }
@@ -90,11 +98,13 @@ function ProductList({
   method,
   request,
   onLoad,
+  onLoaded,
 }: {
   products: SearchProduct[];
   method: SearchMethod;
   request: TargetSearch;
   onLoad: LoadArchiveProduct;
+  onLoaded: () => void;
 }) {
   const [selection, setSelection] = useState<{
     product: SearchProduct;
@@ -106,7 +116,7 @@ function ProductList({
     <>
       <ul
         aria-label="Matching products"
-        className="max-h-80 divide-y overflow-y-auto rounded-md border"
+        className="max-h-[min(18rem,36dvh)] divide-y overflow-y-auto"
       >
         {products.map((product) => {
           const downloadId = product.download_id;
@@ -130,7 +140,7 @@ function ProductList({
             .filter((value) => value !== null)
             .join(" · ");
           return (
-            <li key={product.row_index} className="flex items-start gap-2 p-2.5">
+            <li key={product.row_index} className="flex items-start gap-2 px-1 py-2.5">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium wrap-anywhere">
                   {product.mission ?? product.target_name ?? "Archive product"}
@@ -170,7 +180,10 @@ function ProductList({
           method={method}
           request={request}
           onLoad={onLoad}
-          onClose={() => setSelection(null)}
+          onClose={(loaded) => {
+            setSelection(null);
+            if (loaded) onLoaded();
+          }}
         />
       ) : null}
     </>

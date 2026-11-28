@@ -65,12 +65,12 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
   }
 
   return (
-    <Tabs defaultValue="light-curve" activationMode="manual" className="gap-0">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 border-b px-4 sm:px-5">
+    <Tabs defaultValue="light-curve" activationMode="manual" className="min-h-0 flex-1 gap-0">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 border-b px-3">
         <TabsList
           variant="line"
           aria-label="Chart view"
-          className="gap-3 group-data-horizontal/tabs:h-11"
+          className="gap-3 group-data-horizontal/tabs:h-9"
         >
           <TabsTrigger value="light-curve">Light curve</TabsTrigger>
           <TabsTrigger value="distribution">Flux distribution</TabsTrigger>
@@ -87,7 +87,10 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
           </Label>
         ) : null}
       </div>
-      <TabsContent value="light-curve" className="p-4 sm:p-5">
+      <TabsContent
+        value="light-curve"
+        className="flex min-h-0 flex-col p-3 data-[state=inactive]:hidden"
+      >
         <LightCurvePanel
           observation={observation}
           qualityFilter={qualityFilter}
@@ -97,7 +100,10 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
           onNormalize={setNormalize}
         />
       </TabsContent>
-      <TabsContent value="distribution" className="p-4 sm:p-5">
+      <TabsContent
+        value="distribution"
+        className="flex min-h-0 flex-col p-3 data-[state=inactive]:hidden"
+      >
         <DistributionPanel
           observation={observation}
           qualityFilter={qualityFilter}
@@ -106,7 +112,7 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
         />
       </TabsContent>
       {aperture || (unflaggedOnly && quality) ? (
-        <div className="flex flex-wrap gap-x-4 gap-y-1 border-t px-4 py-3 text-xs text-muted-foreground sm:px-5">
+        <div className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 border-t px-3 py-2 text-xs text-muted-foreground">
           {aperture ? (
             <span>
               {aperture.kind === "pipeline" ? "Pipeline aperture" : "Full pixel stamp"} ·{" "}
@@ -181,8 +187,8 @@ function LightCurvePanel({
         : "Flux";
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <div role="group" aria-label="Visible flux columns" className="flex flex-wrap gap-1.5">
           {series.map(({ name, unit }, index) => (
             <Button
@@ -254,7 +260,7 @@ function DistributionPanel({
   const step = bins.length > 1 ? bins[1].center - bins[0].center : 0;
 
   return (
-    <div className="space-y-2.5">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
       {series.length > 1 ? (
         <Label className="flex items-center gap-2">
           Flux column
@@ -276,7 +282,7 @@ function DistributionPanel({
       {count ? (
         <ChartContainer
           config={distributionConfig}
-          className="aspect-auto h-[clamp(17rem,33vw,26rem)] w-full min-w-0 rounded-2xl border bg-muted/35 [&_.recharts-cartesian-axis-tick_text]:font-mono"
+          className="studio-plot aspect-auto w-full min-w-0 flex-1 [&_.recharts-cartesian-axis-tick_text]:font-mono"
         >
           <BarChart
             accessibilityLayer
@@ -331,7 +337,7 @@ function DistributionPanel({
       ) : (
         <p
           role="status"
-          className="grid min-h-72 place-items-center p-6 text-center text-sm text-muted-foreground"
+          className="studio-plot grid flex-1 place-items-center px-3 text-center text-xs text-muted-foreground"
         >
           No finite flux values match the quality filter.
         </p>

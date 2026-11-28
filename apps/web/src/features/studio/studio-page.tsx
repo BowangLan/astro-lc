@@ -1,13 +1,14 @@
-import { Activity, Download, FileUp, Files, X } from "lucide-react";
+import { ArrowUpRight, Download, FileUp, Orbit, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { saveFitsFile } from "@/features/archive-search/api";
-import type { SearchProduct } from "@/features/archive-search/api";
+import type { LoadArchiveProduct, SearchProduct } from "@/features/archive-search/api";
 import { ArchiveSearch } from "@/features/archive-search/archive-search";
 import { DownloadHistory } from "@/features/archive-search/download-history";
 import type { FitsObservation } from "./fits";
 import { loadFits } from "./load-fits";
+import { StudioWindow } from "./studio-window";
 
 const FluxCharts = lazy(() =>
   import("./flux-charts").then((module) => ({ default: module.FluxCharts })),
@@ -29,7 +30,6 @@ export function StudioPage() {
   const [localImport, setLocalImport] = useState<{ pending: boolean; error?: string }>({
     pending: false,
   });
-  const fileInput = useRef<HTMLInputElement>(null);
   const importController = useRef<AbortController | null>(null);
   const nextId = useRef(0);
   const { datasets, activeId } = workspace;
@@ -85,168 +85,184 @@ export function StudioPage() {
   }
 
   return (
-    <div className="min-w-0 space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b pb-5">
-        <div className="space-y-1.5">
-          <h1 className="text-3xl leading-none font-semibold tracking-[-0.045em] sm:text-4xl">
-            Light Curve Studio
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Search the archive and explore observations in your browser.
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          disabled={localImport.pending}
-          onClick={() => fileInput.current?.click()}
-        >
-          {localImport.pending ? <Spinner aria-hidden="true" /> : <FileUp aria-hidden="true" />}
-          {localImport.pending ? "Reading FITS…" : "Open FITS"}
-        </Button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".fits,.fit,.fts,.gz,application/fits,application/gzip"
-          className="hidden"
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = "";
-            if (file) void importFile(file);
-          }}
-        />
-      </header>
-
+    <main className="studio-page flex min-w-0 flex-col">
+      <h1 className="sr-only">Light Curve Studio</h1>
+      <StudioToolbar
+        dataset={dataset}
+        importing={localImport.pending}
+        onImport={importFile}
+        onLoad={addDataset}
+      />
       {localImport.error ? (
-        <p
-          role="alert"
-          className="rounded-lg border border-destructive/30 bg-card p-3 text-sm text-destructive"
-        >
+        <p role="alert" className="border-b px-3 py-2 text-xs wrap-anywhere text-destructive">
           {localImport.error}
         </p>
       ) : null}
-
-      <div className="@container">
-        <div className="grid min-w-0 items-start gap-5 @min-[49rem]:grid-cols-[19rem_minmax(0,1fr)]">
-          <div className="grid min-w-0 gap-4">
-            <ArchiveSearch onLoad={addDataset} />
-            <DownloadHistory onLoad={addDataset} />
-            <section
-              aria-labelledby="datasets-heading"
-              className="min-w-0 rounded-xl border bg-card"
-            >
-              <header className="flex items-center justify-between gap-3 px-4 py-3.5">
-                <h2 id="datasets-heading" className="flex items-center gap-2 text-sm font-semibold">
-                  <Files aria-hidden="true" className="size-4 text-primary" />
-                  Datasets
-                </h2>
-                <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                  {datasets.length}
-                </span>
-              </header>
-              {datasets.length > 0 ? (
-                <ul className="max-h-72 divide-y overflow-y-auto border-t">
-                  {datasets.map((item) => (
-                    <li key={item.id} className="flex items-center gap-1 px-2 py-1.5">
-                      <button
-                        type="button"
-                        aria-pressed={item.id === activeId}
-                        className="min-w-0 flex-1 cursor-pointer rounded-md px-2 py-1.5 text-left outline-ring hover:bg-muted focus-visible:outline-2 aria-pressed:bg-sidebar-accent aria-pressed:text-sidebar-accent-foreground"
-                        onClick={() =>
-                          setWorkspace((previous) => ({ ...previous, activeId: item.id }))
-                        }
-                        title={item.file.name}
-                      >
-                        <span className="block truncate text-sm font-medium">
-                          {datasetTitle(item)}
-                        </span>
-                        <span className="block truncate font-mono text-[0.6875rem] opacity-80">
-                          {item.product?.mission ?? item.file.name}
-                        </span>
-                      </button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Remove ${item.file.name}`}
-                        onClick={() => removeDataset(item.id)}
-                      >
-                        <X aria-hidden="true" />
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="border-t px-4 py-3 text-xs text-muted-foreground">
-                  No FITS files loaded
-                </p>
-              )}
-            </section>
+      <div className="studio-workspace grid min-h-0 min-w-0 flex-1 gap-3 p-3">
+        <MainContent dataset={dataset} />
+        <aside aria-label="Studio sidebar" className="studio-sidebar grid min-h-0 min-w-0 gap-3">
+          <DownloadHistory onLoad={addDataset} />
+          <DatasetWindow
+            datasets={datasets}
+            activeId={activeId}
+            onSelect={(id) => setWorkspace((previous) => ({ ...previous, activeId: id }))}
+            onRemove={removeDataset}
+          />
+          <div className="flex min-h-16 flex-col [&>section]:flex-1">
+            <StudioWindow label="Controls" />
           </div>
-
-          <section
-            aria-labelledby="plot-heading"
-            className="min-w-0 overflow-hidden rounded-xl border bg-card"
-          >
-            <header className="flex items-start justify-between gap-3 border-b bg-sidebar/70 px-4 py-4 sm:px-5">
-              <div className="min-w-0 space-y-1.5">
-                <h2
-                  id="plot-heading"
-                  className="text-base leading-tight font-semibold wrap-anywhere"
-                >
-                  {dataset ? datasetTitle(dataset) : "Plot workspace"}
-                </h2>
-                {dataset ? (
-                  <p className="font-mono text-xs break-all text-muted-foreground">
-                    {dataset.file.name}
-                  </p>
-                ) : null}
-              </div>
-              {dataset ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="shrink-0"
-                  onClick={() => saveFitsFile(dataset.file)}
-                >
-                  <Download aria-hidden="true" />
-                  Save FITS
-                </Button>
-              ) : null}
-            </header>
-            {dataset ? (
-              <Suspense
-                fallback={
-                  <p
-                    role="status"
-                    className="flex min-h-72 items-center justify-center gap-2 text-sm text-muted-foreground"
-                  >
-                    <Spinner aria-hidden="true" />
-                    Preparing charts…
-                  </p>
-                }
-              >
-                <FluxCharts key={dataset.id} observation={dataset.observation} />
-              </Suspense>
-            ) : (
-              <div className="studio-grid mx-3 mt-3 mb-3 grid min-h-[clamp(18rem,39vw,32rem)] place-items-center rounded-lg border p-4 sm:mx-4 sm:mt-4 sm:mb-4">
-                <div className="max-w-64 rounded-lg border bg-background p-5 sm:p-6">
-                  <Activity aria-hidden="true" className="mb-3 size-5 text-primary" />
-                  <h3 className="text-lg leading-tight font-semibold tracking-tight">
-                    Load an observation
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    Load a MAST result, reopen a download, or open a local FITS file.
-                  </p>
-                </div>
-              </div>
-            )}
-          </section>
-        </div>
+        </aside>
       </div>
-    </div>
+    </main>
+  );
+}
+
+function StudioToolbar({
+  dataset,
+  importing,
+  onImport,
+  onLoad,
+}: {
+  dataset?: Dataset;
+  importing: boolean;
+  onImport: (file: File) => Promise<void>;
+  onLoad: LoadArchiveProduct;
+}) {
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  return (
+    <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b px-3 py-2">
+      <div className="mr-1 flex items-center gap-1.5 border-r pr-3 text-xs font-medium">
+        <Orbit aria-hidden="true" className="size-4 text-muted-foreground" />
+        <span className="hidden sm:inline">Astro LC</span>
+      </div>
+      <ArchiveSearch onLoad={onLoad} />
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={importing}
+        onClick={() => fileInput.current?.click()}
+      >
+        {importing ? <Spinner aria-hidden="true" /> : <FileUp aria-hidden="true" />}
+        {importing ? "Reading FITS…" : "Open FITS"}
+      </Button>
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".fits,.fit,.fts,.gz,application/fits,application/gzip"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) void onImport(file);
+        }}
+      />
+      <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
+        {dataset ? (
+          <>
+            <span
+              className="hidden truncate px-1 text-xs text-muted-foreground sm:inline"
+              title={dataset.file.name}
+            >
+              {dataset.file.name}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => saveFitsFile(dataset.file)}
+            >
+              <Download aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">Save FITS</span>
+            </Button>
+          </>
+        ) : null}
+        <Button asChild variant="ghost" size="sm">
+          <a href="/docs" target="_blank" rel="noreferrer" title="API reference">
+            <span className="sr-only md:not-sr-only">API reference</span>
+            <ArrowUpRight aria-hidden="true" />
+          </a>
+        </Button>
+      </div>
+    </header>
+  );
+}
+
+function MainContent({ dataset }: { dataset?: Dataset }) {
+  return (
+    <section
+      aria-label={dataset ? `Chart for ${datasetTitle(dataset)}` : "Chart"}
+      className="flex min-h-0 min-w-0 flex-col rounded-xl border bg-card"
+    >
+      {dataset ? (
+        <Suspense
+          fallback={
+            <p
+              role="status"
+              className="studio-plot flex flex-1 items-center justify-center gap-2 text-xs text-muted-foreground"
+            >
+              <Spinner aria-hidden="true" />
+              Preparing charts…
+            </p>
+          }
+        >
+          <FluxCharts key={dataset.id} observation={dataset.observation} />
+        </Suspense>
+      ) : (
+        <p className="studio-empty-chart grid flex-1 place-items-center text-xs text-muted-foreground">
+          No observation loaded
+        </p>
+      )}
+    </section>
+  );
+}
+
+function DatasetWindow({
+  datasets,
+  activeId,
+  onSelect,
+  onRemove,
+}: {
+  datasets: Dataset[];
+  activeId: number | null;
+  onSelect: (id: number) => void;
+  onRemove: (id: number) => void;
+}) {
+  return (
+    <StudioWindow label="Datasets" count={datasets.length}>
+      {datasets.length ? (
+        <ul className="studio-list min-h-0 divide-y overflow-y-auto">
+          {datasets.map((item) => (
+            <li key={item.id} className="flex items-center gap-1 px-2 py-1">
+              <button
+                type="button"
+                aria-pressed={item.id === activeId}
+                className="min-w-0 flex-1 cursor-pointer rounded-md px-2 py-1.5 text-left outline-ring hover:bg-muted focus-visible:outline-2 aria-pressed:bg-sidebar-accent aria-pressed:text-sidebar-accent-foreground"
+                onClick={() => onSelect(item.id)}
+                title={item.file.name}
+              >
+                <span className="block truncate text-sm font-medium">{datasetTitle(item)}</span>
+                <span className="block truncate font-mono text-[0.6875rem] text-muted-foreground">
+                  {item.file.name}
+                </span>
+              </button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Remove ${item.file.name}`}
+                onClick={() => onRemove(item.id)}
+              >
+                <X aria-hidden="true" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="px-3 py-2.5 text-xs text-muted-foreground">No open FITS files</p>
+      )}
+    </StudioWindow>
   );
 }
 
