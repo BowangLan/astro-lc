@@ -42,6 +42,7 @@ function ChartContainer({
   children,
   config,
   initialDimension = INITIAL_DIMENSION,
+  onChartResize,
   ...props
 }: React.ComponentProps<"div"> & {
   config: ChartConfig;
@@ -50,6 +51,7 @@ function ChartContainer({
     width: number;
     height: number;
   };
+  onChartResize?: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>["onResize"];
 }) {
   const uniqueId = React.useId();
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`;
@@ -66,7 +68,10 @@ function ChartContainer({
         {...props}
       >
         <ChartStyle id={chartId} config={config} />
-        <RechartsPrimitive.ResponsiveContainer initialDimension={initialDimension}>
+        <RechartsPrimitive.ResponsiveContainer
+          initialDimension={initialDimension}
+          onResize={onChartResize}
+        >
           {children}
         </RechartsPrimitive.ResponsiveContainer>
       </div>

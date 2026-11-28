@@ -1,61 +1,72 @@
 import { useMemo, useState } from "react";
-import { Bar, BarChart, CartesianGrid, Scatter, ScatterChart, XAxis, YAxis, ZAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Label as AxisLabel, XAxis, YAxis } from "recharts";
+import { Button } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import type { ChartConfig } from "@/components/ui/chart";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { FitsObservation } from "./fits";
+import { formatPlotNumber } from "./chart-format";
+import { LightCurveChart } from "./light-curve-chart";
+import type { Cadence } from "./light-curve-chart";
 
-interface Cadence {
-  time: number;
-  flux: number;
+const countFormat = new Intl.NumberFormat("en");
+const distributionConfig = {
+  count: { label: "Cadences", color: "var(--color-blue-400)" },
+} satisfies ChartConfig;
+const axisTick = { fill: "var(--muted-foreground)", fontFamily: "var(--font-mono)", fontSize: 10 };
+const palette = [
+  "var(--color-sky-400)",
+  "var(--color-teal-400)",
+  "var(--color-pink-400)",
+  "var(--color-emerald-400)",
+  "var(--color-yellow-400)",
+  "var(--color-indigo-400)",
+];
+
+function fluxColor(name: string, index: number) {
+  if (name === "PDCSAP_FLUX") return "var(--color-blue-400)";
+  if (name === "SAP_FLUX") return "var(--color-purple-400)";
+  return palette[index % palette.length];
 }
 
-const seriesColor = "var(--studio-plot)";
-const countFormat = new Intl.NumberFormat("en");
-const axisFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 6 });
-const scatterConfig = {
-  time: { label: "Time" },
-  flux: { label: "Flux", color: seriesColor },
-} satisfies ChartConfig;
-const distributionConfig = {
-  count: { label: "Cadences", color: seriesColor },
-} satisfies ChartConfig;
+function isComparisonFlux(name: string) {
+  return name === "PDCSAP_FLUX" || name === "SAP_FLUX";
+}
 
-function formatAxis(value: number) {
-  return Math.abs(value) >= 1e7 || (value !== 0 && Math.abs(value) < 0.001)
-    ? value.toExponential(3)
-    : axisFormat.format(value);
+function readCadences(time: Float64Array, flux: Float64Array, quality?: Float64Array) {
+  const points: Cadence[] = [];
+  for (let index = 0; index < time.length; index++) {
+    if (Number.isFinite(flux[index]) && (!quality || quality[index] === 0)) {
+      points.push({ time: time[index], flux: flux[index] });
+    }
+  }
+  return points;
 }
 
 export function FluxCharts({ observation }: { observation: FitsObservation }) {
-  const [seriesIndex, setSeriesIndex] = useState(0);
   const [unflaggedOnly, setUnflaggedOnly] = useState(false);
-  const { time, series, quality, aperture, timeLabel } = observation;
-  const { name, unit, flux } = series[seriesIndex];
-  const cadences = useMemo(() => {
-    const points: Cadence[] = [];
-    for (let index = 0; index < time.length; index++) {
-      if (Number.isFinite(flux[index]) && (!unflaggedOnly || quality?.flags[index] === 0)) {
-        points.push({ time: time[index], flux: flux[index] });
-      }
-    }
-    return points;
-  }, [time, flux, unflaggedOnly, quality]);
-
-  const fluxLabel = unit ? `Flux (${unit})` : "Flux";
-  const emptyPlot = (
-    <p
-      role="status"
-      className="grid min-h-72 place-items-center p-6 text-center text-sm text-muted-foreground"
-    >
-      No finite flux values match the quality filter.
-    </p>
+  const { aperture, quality, series } = observation;
+  const comparison = series.filter(({ name }) => isComparisonFlux(name));
+  const [enabled, setEnabled] = useState(
+    () =>
+      new Set((comparison.length === 2 ? comparison : series.slice(0, 1)).map(({ name }) => name)),
   );
+  const [normalize, setNormalize] = useState(comparison.length === 2);
+  const [seriesIndex, setSeriesIndex] = useState(0);
+  const qualityFilter = unflaggedOnly ? quality?.flags : undefined;
+
+  function toggleSeries(name: string) {
+    setEnabled((previous) => {
+      const next = new Set(previous);
+      if (!next.delete(name)) next.add(name);
+      return next;
+    });
+  }
 
   return (
     <Tabs defaultValue="light-curve" activationMode="manual" className="gap-0">
-      <div className="border-b px-4 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 border-b px-4 sm:px-5">
         <TabsList
           variant="line"
           aria-label="Chart view"
@@ -64,28 +75,8 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
           <TabsTrigger value="light-curve">Light curve</TabsTrigger>
           <TabsTrigger value="distribution">Flux distribution</TabsTrigger>
         </TabsList>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-4 pt-4 text-xs sm:px-5">
-        {series.length > 1 ? (
-          <Label className="flex items-center gap-2">
-            Flux column
-            <select
-              value={seriesIndex}
-              onChange={(event) => setSeriesIndex(Number(event.target.value))}
-              className="min-h-8 max-w-44 rounded-md border bg-card px-2 font-mono outline-ring focus-visible:outline-2"
-            >
-              {series.map((item, index) => (
-                <option key={item.name} value={index}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </Label>
-        ) : (
-          <span className="font-mono text-muted-foreground">{name}</span>
-        )}
         {quality ? (
-          <Label className="flex items-center gap-2">
+          <Label className="flex items-center gap-2 py-2">
             <input
               type="checkbox"
               checked={unflaggedOnly}
@@ -96,178 +87,262 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
           </Label>
         ) : null}
       </div>
-      <TabsContent value="light-curve">
-        {cadences.length ? (
-          <LightCurve cadences={cadences} timeLabel={timeLabel} fluxLabel={fluxLabel} />
-        ) : (
-          emptyPlot
-        )}
+      <TabsContent value="light-curve" className="p-4 sm:p-5">
+        <LightCurvePanel
+          observation={observation}
+          qualityFilter={qualityFilter}
+          enabled={enabled}
+          normalize={normalize}
+          onToggleSeries={toggleSeries}
+          onNormalize={setNormalize}
+        />
       </TabsContent>
-      <TabsContent value="distribution">
-        {cadences.length ? (
-          <FluxDistribution cadences={cadences} fluxLabel={fluxLabel} />
-        ) : (
-          emptyPlot
-        )}
+      <TabsContent value="distribution" className="p-4 sm:p-5">
+        <DistributionPanel
+          observation={observation}
+          qualityFilter={qualityFilter}
+          seriesIndex={seriesIndex}
+          onSelect={setSeriesIndex}
+        />
       </TabsContent>
-      <div
-        role="status"
-        className="flex flex-wrap gap-x-4 gap-y-1 border-t px-4 py-3 text-xs text-muted-foreground sm:px-5"
-      >
-        <span>{countFormat.format(cadences.length)} usable cadences</span>
-        {aperture ? (
-          <span>
-            {aperture.kind === "pipeline" ? "Pipeline aperture" : "Full pixel stamp"} ·{" "}
-            {aperture.pixelCount} pixels
-          </span>
-        ) : null}
-        {unflaggedOnly && quality ? <span>{quality.name} = 0</span> : null}
-      </div>
+      {aperture || (unflaggedOnly && quality) ? (
+        <div className="flex flex-wrap gap-x-4 gap-y-1 border-t px-4 py-3 text-xs text-muted-foreground sm:px-5">
+          {aperture ? (
+            <span>
+              {aperture.kind === "pipeline" ? "Pipeline aperture" : "Full pixel stamp"} ·{" "}
+              {aperture.pixelCount} pixels
+            </span>
+          ) : null}
+          {unflaggedOnly && quality ? <span>{quality.name} = 0</span> : null}
+        </div>
+      ) : null}
     </Tabs>
   );
 }
 
-const plotClass = "aspect-auto h-[clamp(16rem,38vw,29rem)] w-full min-w-0";
-const plotMargin = { top: 8, right: 16, bottom: 4, left: 0 };
-const displayLimit = 2400;
-
-function LightCurve({
-  cadences,
-  timeLabel,
-  fluxLabel,
+function LightCurvePanel({
+  observation,
+  qualityFilter,
+  enabled,
+  normalize,
+  onToggleSeries,
+  onNormalize,
 }: {
-  cadences: Cadence[];
-  timeLabel: string;
-  fluxLabel: string;
+  observation: FitsObservation;
+  qualityFilter?: Float64Array;
+  enabled: ReadonlySet<string>;
+  normalize: boolean;
+  onToggleSeries: (name: string) => void;
+  onNormalize: (normalize: boolean) => void;
 }) {
-  const points = useMemo(() => sampleExtrema(cadences), [cadences]);
+  const { series, time, timeLabel } = observation;
+
+  const { curves, omitted, units, cadenceCount } = useMemo(() => {
+    const curves = [];
+    const omitted: string[] = [];
+    const units = new Set<string | null>();
+    for (const [index, item] of series.entries()) {
+      if (!enabled.has(item.name)) continue;
+      let points = readCadences(time, item.flux, qualityFilter);
+      if (points.length && normalize) {
+        const median = medianFlux(points);
+        if (!(median > 0)) {
+          omitted.push(item.name);
+          continue;
+        }
+        points = points.map(({ time, flux }) => ({ time, flux: flux / median }));
+      }
+      if (points.length) units.add(item.unit);
+      curves.push({
+        id: item.name,
+        color: fluxColor(item.name, index),
+        line: isComparisonFlux(item.name),
+        points,
+      });
+    }
+    let cadenceCount = curves[0]?.points.length ?? 0;
+    if (curves.length > 1) {
+      const times = new Set<number>();
+      for (const { points } of curves) {
+        for (const point of points) times.add(point.time);
+      }
+      cadenceCount = times.size;
+    }
+    return { curves, omitted, units, cadenceCount };
+  }, [enabled, normalize, qualityFilter, series, time]);
+
+  const unit = units.values().next().value;
+  const yLabel = normalize
+    ? "Normalized flux"
+    : units.size > 1
+      ? "Flux (native units)"
+      : unit
+        ? `Flux (${unit})`
+        : "Flux";
 
   return (
-    <figure className="px-3 pt-4 pb-3 sm:px-5">
-      <ChartContainer config={scatterConfig} className={plotClass}>
-        <ScatterChart accessibilityLayer title="Flux over time" margin={plotMargin}>
-          <CartesianGrid vertical={false} strokeDasharray="3 4" />
-          <XAxis
-            type="number"
-            dataKey="time"
-            name={timeLabel}
-            domain={["auto", "auto"]}
-            tickFormatter={formatAxis}
-            tickLine={false}
-            tickMargin={8}
-            minTickGap={24}
-          />
-          <YAxis
-            type="number"
-            dataKey="flux"
-            name={fluxLabel}
-            domain={["auto", "auto"]}
-            tickFormatter={formatAxis}
-            tickLine={false}
-            tickMargin={6}
-            width="auto"
-          />
-          <ZAxis range={[16, 16]} />
-          <ChartTooltip
-            cursor={{ strokeDasharray: "3 3" }}
-            content={
-              <ChartTooltipContent
-                hideLabel
-                formatter={(value, name) => (
-                  <div className="flex w-full items-center justify-between gap-3">
-                    <span className="text-muted-foreground">{name}</span>
-                    <span className="font-mono tabular-nums">
-                      {typeof value === "number" ? formatAxis(value) : value}
-                    </span>
-                  </div>
-                )}
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Visible flux columns" className="flex flex-wrap gap-1.5">
+          {series.map(({ name, unit }, index) => (
+            <Button
+              key={name}
+              type="button"
+              size="xs"
+              variant="outline"
+              aria-pressed={enabled.has(name)}
+              className="rounded-full aria-pressed:bg-muted [&[aria-pressed=false]]:opacity-50 [&[aria-pressed=false]]:line-through"
+              title={unit ? `${name} (${unit})` : name}
+              onClick={() => onToggleSeries(name)}
+            >
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full"
+                style={{ backgroundColor: fluxColor(name, index) }}
               />
-            }
+              {name}
+            </Button>
+          ))}
+        </div>
+        <Label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={normalize}
+            onChange={(event) => onNormalize(event.target.checked)}
+            className="size-4 accent-primary"
           />
-          <Scatter
-            name={fluxLabel}
-            data={points}
-            fill="var(--color-flux)"
-            fillOpacity={0.65}
-            shape="circle"
-            isAnimationActive={false}
-          />
-        </ScatterChart>
-      </ChartContainer>
-      <figcaption className="flex flex-wrap justify-between gap-1 px-1 text-xs text-muted-foreground">
-        <span>
-          {timeLabel} · {fluxLabel}
-        </span>
-        {points.length < cadences.length ? (
-          <span>{countFormat.format(points.length)} points plotted</span>
-        ) : null}
-      </figcaption>
-    </figure>
+          Normalize flux
+        </Label>
+      </div>
+      {omitted.length ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          {omitted.join(", ")} requires a positive median for normalization.
+        </p>
+      ) : null}
+      <LightCurveChart series={curves} xLabel={timeLabel} yLabel={yLabel} />
+      <p className="text-xs text-muted-foreground">
+        {countFormat.format(cadenceCount)} usable cadences
+      </p>
+    </div>
   );
 }
 
-function sampleExtrema(points: Cadence[]) {
-  if (points.length <= displayLimit) return points;
-  const sampled = [points[0]];
-  const bucketCount = (displayLimit - 2) / 2;
-  const interiorLength = points.length - 2;
-  for (let bucket = 0; bucket < bucketCount; bucket++) {
-    const start = 1 + Math.floor((bucket * interiorLength) / bucketCount);
-    const end = 1 + Math.floor(((bucket + 1) * interiorLength) / bucketCount);
-    let low = start;
-    let high = start;
-    for (let index = start + 1; index < end; index++) {
-      if (points[index].flux < points[low].flux) low = index;
-      if (points[index].flux > points[high].flux) high = index;
-    }
-    sampled.push(points[Math.min(low, high)]);
-    if (low !== high) sampled.push(points[Math.max(low, high)]);
-  }
-  sampled.push(points[points.length - 1]);
-  return sampled;
+function medianFlux(points: Cadence[]) {
+  const sorted = Float64Array.from(points, ({ flux }) => flux).sort();
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : sorted[middle - 1] / 2 + sorted[middle] / 2;
 }
 
-function FluxDistribution({ cadences, fluxLabel }: { cadences: Cadence[]; fluxLabel: string }) {
-  const bins = useMemo(() => histogram(cadences), [cadences]);
+function DistributionPanel({
+  observation,
+  qualityFilter,
+  seriesIndex,
+  onSelect,
+}: {
+  observation: FitsObservation;
+  qualityFilter?: Float64Array;
+  seriesIndex: number;
+  onSelect: (index: number) => void;
+}) {
+  const { time, series } = observation;
+  const { flux, unit, name } = series[seriesIndex];
+  const { bins, count } = useMemo(() => {
+    const points = readCadences(time, flux, qualityFilter);
+    return { bins: histogram(points), count: points.length };
+  }, [time, flux, qualityFilter]);
+  const fluxLabel = unit ? `Flux (${unit})` : "Flux";
+  const step = bins.length > 1 ? bins[1].center - bins[0].center : 0;
+
   return (
-    <figure className="px-3 pt-4 pb-3 sm:px-5">
-      <ChartContainer config={distributionConfig} className={plotClass}>
-        <BarChart accessibilityLayer title="Flux distribution" data={bins} margin={plotMargin}>
-          <CartesianGrid vertical={false} strokeDasharray="3 4" />
-          <XAxis
-            dataKey="index"
-            tickFormatter={(index: number) => (bins[index] ? formatAxis(bins[index].center) : "")}
-            tickLine={false}
-            tickMargin={8}
-            minTickGap={28}
-          />
-          <YAxis allowDecimals={false} tickLine={false} tickMargin={6} width="auto" />
-          <ChartTooltip
-            content={
-              <ChartTooltipContent
-                labelFormatter={(_, payload) => {
-                  const bin = bins[payload[0]?.payload?.index];
-                  return bin ? `${formatAxis(bin.lower)} to ${formatAxis(bin.upper)}` : "";
-                }}
+    <div className="space-y-2.5">
+      {series.length > 1 ? (
+        <Label className="flex items-center gap-2">
+          Flux column
+          <select
+            value={seriesIndex}
+            onChange={(event) => onSelect(Number(event.target.value))}
+            className="min-h-8 max-w-44 rounded-md border bg-card px-2 font-mono outline-ring focus-visible:outline-2"
+          >
+            {series.map((item, index) => (
+              <option key={item.name} value={index}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </Label>
+      ) : (
+        <span className="block text-xs text-muted-foreground">{name}</span>
+      )}
+      {count ? (
+        <ChartContainer
+          config={distributionConfig}
+          className="aspect-auto h-[clamp(17rem,33vw,26rem)] w-full min-w-0 rounded-2xl border bg-muted/35 [&_.recharts-cartesian-axis-tick_text]:font-mono"
+        >
+          <BarChart
+            accessibilityLayer
+            title="Flux distribution"
+            data={bins}
+            margin={{ top: 18, right: 20, bottom: 12, left: 8 }}
+          >
+            <CartesianGrid stroke="var(--studio-chart-grid)" strokeDasharray="3 3" />
+            <XAxis
+              dataKey="index"
+              tickFormatter={(index: number) =>
+                bins[index] ? formatPlotNumber(bins[index].center, step) : ""
+              }
+              tickLine={false}
+              tick={axisTick}
+              tickMargin={8}
+              minTickGap={25}
+              height={48}
+            >
+              <AxisLabel value={fluxLabel} position="insideBottom" fill="var(--muted-foreground)" />
+            </XAxis>
+            <YAxis allowDecimals={false} tickLine={false} tick={axisTick} tickMargin={6} width={55}>
+              <AxisLabel
+                value="Cadences"
+                position="insideLeft"
+                angle={-90}
+                fill="var(--muted-foreground)"
+                style={{ textAnchor: "middle" }}
               />
-            }
-          />
-          <Bar
-            dataKey="count"
-            fill="var(--color-count)"
-            radius={[3, 3, 0, 0]}
-            isAnimationActive={false}
-          />
-        </BarChart>
-      </ChartContainer>
-      <figcaption className="px-1 text-xs text-muted-foreground">
-        {fluxLabel} · Cadences per bin
-      </figcaption>
-    </figure>
+            </YAxis>
+            <ChartTooltip
+              content={
+                <ChartTooltipContent
+                  labelFormatter={(_, payload) => {
+                    const bin = bins[payload[0]?.payload?.index];
+                    return bin
+                      ? `${formatPlotNumber(bin.lower, step)} to ${formatPlotNumber(bin.upper, step)}`
+                      : "";
+                  }}
+                />
+              }
+            />
+            <Bar
+              dataKey="count"
+              fill="var(--color-count)"
+              fillOpacity={0.8}
+              radius={[2, 2, 0, 0]}
+              isAnimationActive={false}
+            />
+          </BarChart>
+        </ChartContainer>
+      ) : (
+        <p
+          role="status"
+          className="grid min-h-72 place-items-center p-6 text-center text-sm text-muted-foreground"
+        >
+          No finite flux values match the quality filter.
+        </p>
+      )}
+      <p className="text-xs text-muted-foreground">{countFormat.format(count)} usable cadences</p>
+    </div>
   );
 }
 
 function histogram(points: Cadence[]) {
+  if (!points.length) return [];
   let min = Infinity;
   let max = -Infinity;
   for (const { flux } of points) {
