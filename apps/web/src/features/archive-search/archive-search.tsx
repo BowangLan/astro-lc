@@ -12,14 +12,14 @@ import type { FilterField } from "./filters";
 import { SearchResults } from "./search-results";
 
 const methods = [
-  { method: "lightcurve", label: "Light curves", fields: productFields, read: readProductSearch },
+  { method: "lightcurve", label: "Light Curves", fields: productFields, read: readProductSearch },
   {
     method: "target-pixel-file",
-    label: "Pixel files",
+    label: "Pixel Files",
     fields: productFields,
     read: readProductSearch,
   },
-  { method: "tesscut", label: "TESS cutouts", fields: tesscutFields, read: readTargetSearch },
+  { method: "tesscut", label: "TESS Cutouts", fields: tesscutFields, read: readTargetSearch },
 ] as const;
 
 interface SubmittedSearch {
@@ -44,7 +44,7 @@ export function ArchiveSearch({ onLoad }: { onLoad: LoadArchiveProduct }) {
         aria-describedby={undefined}
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl"
       >
-        <DialogTitle className="text-sm text-muted-foreground">MAST archive</DialogTitle>
+        <DialogTitle className="text-sm text-muted-foreground">MAST Archive</DialogTitle>
         <Tabs
           value={method}
           onValueChange={setMethod}

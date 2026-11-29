@@ -8,20 +8,20 @@ interface FilterField {
   decimal?: boolean;
 }
 
-const sectorField = { name: "sector", label: "TESS sectors", placeholder: "e.g. 14, 15" } as const;
+const sectorField = { name: "sector", label: "TESS Sectors", placeholder: "e.g. 14, 15" } as const;
 
 export const tesscutFields = [sectorField] satisfies FilterField[];
 
 export const productFields = [
   { name: "mission", label: "Missions", placeholder: "Kepler, K2, TESS" },
   { name: "author", label: "Authors", placeholder: "e.g. SPOC, QLP" },
-  { name: "exptime", label: "Exposure time", placeholder: "long, short, fast, or seconds" },
+  { name: "exptime", label: "Exposure Time", placeholder: "long, short, fast, or seconds" },
   { name: "radius", label: "Radius (arcsec)", decimal: true },
-  { name: "quarter", label: "Kepler quarters", placeholder: "e.g. 0, 1" },
-  { name: "month", label: "Kepler months", placeholder: "1–4, e.g. 1, 2" },
-  { name: "campaign", label: "K2 campaigns", placeholder: "e.g. 5, 6" },
+  { name: "quarter", label: "Kepler Quarters", placeholder: "e.g. 0, 1" },
+  { name: "month", label: "Kepler Months", placeholder: "1–4, e.g. 1, 2" },
+  { name: "campaign", label: "K2 Campaigns", placeholder: "e.g. 5, 6" },
   sectorField,
-  { name: "limit", label: "Result limit", wholeNumber: true },
+  { name: "limit", label: "Result Limit", wholeNumber: true },
 ] satisfies FilterField[];
 
 function field(form: FormData, name: string): string {

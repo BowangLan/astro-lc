@@ -580,8 +580,8 @@ function StudioToolbar({
           </>
         ) : null}
         <Button asChild variant="ghost" size="sm">
-          <a href="/docs" target="_blank" rel="noreferrer" title="API reference">
-            <span className="sr-only md:not-sr-only">API reference</span>
+          <a href="/docs" target="_blank" rel="noreferrer" title="API Reference">
+            <span className="sr-only md:not-sr-only">API Reference</span>
             <ArrowUpRight aria-hidden="true" />
           </a>
         </Button>

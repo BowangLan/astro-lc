@@ -162,7 +162,7 @@ export function FluxCharts({
             className="w-full justify-start"
             onClick={() => onRemovePixel(index)}
           >
-            Remove pixel
+            Remove Pixel
           </Button>,
         );
       });
@@ -234,27 +234,27 @@ export function FluxCharts({
           className="gap-1 group-data-horizontal/tabs:h-9 @lg:gap-3"
         >
           <TabsTrigger value="light-curve" className="text-xs @lg:text-sm">
-            Light curve
+            Light Curve
           </TabsTrigger>
           <TabsTrigger
             value="distribution"
             disabled={aperturePreview !== null}
             className="text-xs @lg:text-sm"
           >
-            Flux distribution
+            Flux Distribution
           </TabsTrigger>
         </TabsList>
         {quality ? (
           <Label className="gap-1.5 py-1.5 text-xs @lg:gap-2 @lg:py-2 @lg:text-sm">
             <input
               type="checkbox"
-              aria-label="Hide flagged cadences"
+              aria-label="Hide Flagged Cadences"
               checked={unflaggedOnly}
               onChange={(event) => setUnflaggedOnly(event.target.checked)}
               className="size-3.5 accent-primary @lg:size-4"
             />
             <span>
-              Hide flagged<span className="hidden @lg:inline"> cadences</span>
+              Hide Flagged<span className="hidden @lg:inline"> Cadences</span>
             </span>
           </Label>
         ) : null}
@@ -273,11 +273,11 @@ export function FluxCharts({
                 onChange={(event) => setNormalize(event.target.checked)}
                 className="size-3.5 accent-primary @lg:size-4"
               />
-              Normalize flux
+              Normalize Flux
             </Label>
             {selectedPixels.size ? (
               <Button type="button" size="xs" variant="ghost" onClick={onClearPixels}>
-                Clear selected pixels
+                Clear Selected Pixels
               </Button>
             ) : null}
           </div>
@@ -364,7 +364,7 @@ function ApertureActions({
         className="justify-start"
         onClick={() => onInspect(aperture.id)}
       >
-        Show only this aperture
+        Show Only This Aperture
       </Button>
       <Button
         type="button"
@@ -373,7 +373,7 @@ function ApertureActions({
         className="justify-start text-destructive"
         onClick={() => onRemove(aperture.id)}
       >
-        Remove aperture
+        Remove Aperture
       </Button>
     </div>
   );
@@ -409,7 +409,7 @@ function DistributionPanel({
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       {series.length > 1 ? (
         <Label className="flex items-center gap-2">
-          Flux column
+          Flux Column
           <select
             value={seriesIndex}
             onChange={(event) => onSelect(Number(event.target.value))}
@@ -432,7 +432,7 @@ function DistributionPanel({
         >
           <BarChart
             accessibilityLayer
-            title="Flux distribution"
+            title="Flux Distribution"
             data={bins}
             margin={{ top: 18, right: 20, bottom: 12, left: 8 }}
           >

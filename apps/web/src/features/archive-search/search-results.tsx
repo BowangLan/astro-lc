@@ -56,7 +56,7 @@ export function SearchResults<M extends SearchMethod>({
       <div className="mt-4 space-y-2 border-t pt-3 text-sm">
         <p role="alert">{search.error.message}</p>
         <Button variant="outline" onClick={() => void search.refetch()}>
-          Retry search
+          Retry Search
         </Button>
       </div>
     );
@@ -162,7 +162,7 @@ function ProductList({
                   size="icon-sm"
                   aria-haspopup="dialog"
                   aria-label={`Download ${filename ?? product.target_name ?? "FITS file"}`}
-                  title="Download FITS file"
+                  title="Download FITS File"
                   onClick={(event) => {
                     setSelection({ product, downloadId, trigger: event.currentTarget });
                   }}

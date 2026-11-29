@@ -10,8 +10,8 @@ import { downloadHistoryOptions, getSavedDownload, removeSavedDownload } from ".
 import type { DownloadHistoryEntry } from "./history";
 
 const productTypes = {
-  lightcurve: "Light curve",
-  "target-pixel-file": "Pixel file",
+  lightcurve: "Light Curve",
+  "target-pixel-file": "Pixel File",
   tesscut: "TESS cutout",
 };
 
@@ -58,7 +58,7 @@ export function DownloadHistory({ onLoad }: { onLoad: LoadArchiveProduct }) {
   const entries = history.data ?? [];
 
   return (
-    <StudioWindow label="Download history" count={history.data?.length}>
+    <StudioWindow label="Download History" count={history.data?.length}>
       {entries.length ? (
         <ul className="min-h-0 divide-y overflow-y-auto">
           {entries.map((entry) => {
@@ -118,7 +118,7 @@ export function DownloadHistory({ onLoad }: { onLoad: LoadArchiveProduct }) {
                   size="icon-sm"
                   variant="ghost"
                   aria-label={`Remove ${entry.filename} from download history`}
-                  title="Remove from download history"
+                  title="Remove from Download History"
                   disabled={action.isPending}
                   onClick={() => run(entry, "remove")}
                 >

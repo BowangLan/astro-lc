@@ -64,7 +64,7 @@ export function PixelWindow({
   const time = cadence.time;
   const timeCaption =
     autoSelect || time == null ? "Median frame" : `${time} · ${observation?.timeLabel}`;
-  const playbackLabel = isPlaying ? "Pause playback" : "Play frames";
+  const playbackLabel = isPlaying ? "Pause Playback" : "Play Frames";
   const sigma = sigmaText.trim() === "" ? NaN : Number(sigmaText);
   const result = useMemo(
     () => (frames ? selectBrightPixels(frames.median, sigma) : null),
@@ -207,7 +207,7 @@ export function PixelWindow({
                 disabled={!validSigma || !preview.size}
                 onClick={() => apply([...preview])}
               >
-                Use as aperture
+                Use as Aperture
               </Button>
               <div className="flex h-6 min-w-0 basis-full items-center gap-2 text-muted-foreground">
                 <span
@@ -241,7 +241,7 @@ export function PixelWindow({
                 </button>
               </div>
               <details className="basis-full text-muted-foreground">
-                <summary className="cursor-pointer">Threshold details</summary>
+                <summary className="cursor-pointer">Threshold Details</summary>
                 <span>
                   Median{" "}
                   {result && Number.isFinite(result.median) ? format.format(result.median) : "—"} ·

@@ -28,8 +28,8 @@ export function CadenceReadout({
       {onClear && time !== undefined ? (
         <button
           type="button"
-          aria-label="Clear time selection"
-          title="Clear time selection"
+          aria-label="Clear Time Selection"
+          title="Clear Time Selection"
           className="shrink-0 rounded-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
           onClick={onClear}
         >

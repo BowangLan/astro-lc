@@ -48,7 +48,7 @@ export function FitsInspector({ file }: { file: File }) {
       </DialogTrigger>
       <DialogContent className="flex h-[min(46rem,calc(100dvh-2rem))] min-w-0 flex-col gap-3 sm:max-w-5xl">
         <header className="min-w-0 shrink-0 space-y-1 pr-8">
-          <DialogTitle>FITS inspector</DialogTitle>
+          <DialogTitle>FITS Inspector</DialogTitle>
           <DialogDescription className="truncate font-mono text-xs" title={file.name}>
             {file.name}
           </DialogDescription>
@@ -331,7 +331,7 @@ function PreviewContents({ preview, request }: { preview: FitsPreview; request: 
           <thead className="sticky top-0 bg-muted text-muted-foreground">
             <tr>
               <th scope="col" className={cellClass}>
-                {preview.randomGroups ? "Group / coordinate" : "Pixel coordinates"}
+                {preview.randomGroups ? "Group / Coordinate" : "Pixel Coordinates"}
               </th>
               <th scope="col" className={cellClass}>
                 Stored value
@@ -358,7 +358,7 @@ function PreviewContents({ preview, request }: { preview: FitsPreview; request: 
       return (
         <table className="w-full text-xs">
           <caption className="px-2 py-1.5 text-left text-muted-foreground">
-            {preview.tileCompressed ? "Stored compressed tiles" : "Stored table values"}
+            {preview.tileCompressed ? "Stored Compressed Tiles" : "Stored Table Values"}
           </caption>
           <thead className="sticky top-0 bg-muted text-muted-foreground">
             <tr>

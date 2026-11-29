@@ -144,7 +144,7 @@ export function DownloadDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle>{isCutout ? "Download TESS cutout" : "Download FITS file"}</DialogTitle>
+          <DialogTitle>{isCutout ? "Download TESS Cutout" : "Download FITS File"}</DialogTitle>
           <DialogDescription className="wrap-anywhere">
             {isCutout
               ? [product.target_name, product.mission].filter(Boolean).join(" · ")
@@ -205,7 +205,7 @@ export function DownloadDialog({
               {download.isPending ? (
                 <Spinner aria-hidden="true" className="motion-reduce:animate-none" />
               ) : null}
-              {download.isPending ? "Preparing file…" : "Load into studio"}
+              {download.isPending ? "Preparing file…" : "Load Into Studio"}
             </Button>
             {download.isPending ? (
               <DialogClose asChild>

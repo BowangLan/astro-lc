@@ -170,11 +170,11 @@ export function LightCurveChart({
             disabled={!plot.hasTimeRange}
             onClick={() => zoomToRange(frame.x + frame.width / 4, frame.x + frame.width * 0.75)}
           >
-            <ZoomIn aria-hidden="true" /> Zoom in
+            <ZoomIn aria-hidden="true" /> Zoom In
           </Button>
           {zoom ? (
             <Button type="button" variant="outline" size="xs" onClick={resetZoom}>
-              <Focus aria-hidden="true" /> Reset zoom
+              <Focus aria-hidden="true" /> Reset Zoom
             </Button>
           ) : null}
         </div>
