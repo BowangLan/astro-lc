@@ -7,6 +7,7 @@
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/targetpixelfile.py
  */
 import type { PldInput, PldPixelFrames, PldMask, PldOptions, PldResult } from "./pld-types";
+import { numpyUniformRandom } from "./pld-pca";
 import {
   median,
   populationStd,
@@ -293,6 +294,7 @@ export function extractPldFlux(
   const warn = (message: string) => {
     if (!warnings.includes(message)) warnings.push(message);
   };
+  const pcaRandom = numpyUniformRandom(options.random_seed ?? 42);
   const backgroundDivisor = normalizeBackground
     ? Float64Array.from(rows, (row) =>
         backgroundPixels.reduce((sum, pixel) => {
@@ -307,7 +309,9 @@ export function extractPldFlux(
     rows.length,
     warn,
     frames.values instanceof Float32Array,
+    pcaRandom,
   );
+  options.pca_trace?.("background", background);
   const spline = (options.sparse ? sparseSplineColumns : splineColumns)(time, knots, degree);
   const priorSigma =
     frames.values instanceof Float32Array
@@ -327,12 +331,17 @@ export function extractPldFlux(
             rows.length,
             warn,
             frames.values instanceof Float32Array,
+            pcaRandom,
           )
         : raw;
+    options.pca_trace?.("pixel-input", base);
     for (let power = 1; power <= order; power++) {
       const expanded = products(base, power, rows.length);
       const reduced =
-        components > 0 ? principalComponents(expanded, components, rows.length, warn) : expanded;
+        components > 0
+          ? principalComponents(expanded, components, rows.length, warn, false, pcaRandom, true)
+          : expanded;
+      options.pca_trace?.(`pixel-order-${power}`, reduced);
       pixelColumns.push(...reduced);
       priors.push(
         ...reduced.map(() => priorSigma / (components > 0 ? components : expanded.length)),
@@ -350,33 +359,51 @@ export function extractPldFlux(
   let outliers = cadenceMask.map(() => false);
   let coefficients: number[] = [];
   let fit: ReturnType<typeof fitCoefficients> | undefined;
+  // In the reference's current Astropy runtime, Quantity(np.ma.masked_array)
+  // strips the model mask before sigma_clip. Fitting excludes masked cadences,
+  // while clipping statistics are recomputed over *all* residuals each pass.
+  // Excluding prior outliers here can change later fits by hundreds of e-/s.
+  const clippingSample = new Array<boolean>(rows.length).fill(true);
   for (let iteration = 0; iteration < iterations; iteration++) {
     const fitMask = cadenceMask.map((on, i) => on && !outliers[i]);
     if (!fitMask.some(Boolean)) throw new Error("No cadences remain in the PLD fit.");
-    fit = fitCoefficients(columns, flux, errors, fitMask, priors);
+    fit = fitCoefficients(
+      columns,
+      flux,
+      errors,
+      fitMask,
+      priors,
+      frames.values instanceof Float32Array,
+      frames.errors instanceof Float32Array,
+      options.sparse ?? false,
+    );
     coefficients = fit.coefficients;
-    const model = multiplyColumns(columns, coefficients, rows.length);
+    const model = multiplyColumns(columns, coefficients, rows.length, options.sparse ?? false);
     const residuals = Float64Array.from(flux, (value, i) => value - model[i]);
-    const clipped = sigmaClip(residuals, fitMask, sigma);
+    const clipped = sigmaClip(residuals, clippingSample, sigma);
     outliers = outliers.map((on, i) => on || clipped[i]);
   }
-  const rawModel = multiplyColumns(columns, coefficients, rows.length);
+  const rawModel = multiplyColumns(columns, coefficients, rows.length, options.sparse ?? false);
   const modelMedian = median(rawModel);
   const model = Float64Array.from(rawModel, (value) => value - modelMedian);
   const pixelModel = multiplyColumns(
     pixelColumns,
     coefficients.slice(0, pixelColumns.length),
     rows.length,
+    options.sparse ?? false,
   );
   const backgroundModel = multiplyColumns(
     background,
     coefficients.slice(pixelColumns.length, pixelColumns.length + background.length),
     rows.length,
+    options.sparse ?? false,
   );
   const splineModel = multiplyColumns(
     spline,
     coefficients.slice(pixelColumns.length + background.length),
     rows.length,
+    options.sparse ?? false,
+    true,
   );
   const trendMedian = median(splineModel);
   const corrected = Float64Array.from(
@@ -385,7 +412,15 @@ export function extractPldFlux(
       value - model[i] + ((options.restore_trend ?? true) ? splineModel[i] - trendMedian : 0),
   );
   const modelError = options.propagate_errors
-    ? modelUncertainty(columns, coefficients, fit!.cholesky, rows.length, options.random_seed)
+    ? modelUncertainty(
+        columns,
+        coefficients,
+        fit!.cholesky,
+        rows.length,
+        options.random_seed,
+        fit!.precision,
+        options.sparse ?? false,
+      )
     : new Float64Array(rows.length);
   const correctedErrors = Float64Array.from(errors, (value, i) => Math.hypot(value, modelError[i]));
   const fitMask = Array<boolean>(n).fill(false);

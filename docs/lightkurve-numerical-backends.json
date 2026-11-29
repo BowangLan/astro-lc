@@ -1,0 +1,109 @@
+{
+  "platform": "macOS-26.5.2-arm64-arm-64bit",
+  "numpyVersion": "2.5.5",
+  "numpyBuildDependencies": {
+    "blas": {
+      "name": "accelerate",
+      "found": true,
+      "version": "unknown",
+      "detection method": "system",
+      "include directory": "unknown",
+      "lib directory": "unknown",
+      "openblas configuration": "unknown",
+      "pc file directory": "unknown"
+    },
+    "lapack": {
+      "name": "accelerate",
+      "found": true,
+      "version": "unknown",
+      "detection method": "system",
+      "include directory": "unknown",
+      "lib directory": "unknown",
+      "openblas configuration": "unknown",
+      "pc file directory": "unknown"
+    }
+  },
+  "scipyVersion": "1.18.1",
+  "scipyBuildDependencies": {
+    "blas": {
+      "name": "Accelerate",
+      "found": true,
+      "version": "unknown",
+      "detection method": "extraframeworks",
+      "include directory": "unknown",
+      "lib directory": "unknown",
+      "openblas configuration": "unknown",
+      "pc file directory": "unknown",
+      "has ilp64": false,
+      "cython blas ilp64": false
+    },
+    "lapack": {
+      "name": "Accelerate",
+      "found": true,
+      "version": "unknown",
+      "detection method": "extraframeworks",
+      "include directory": "unknown",
+      "lib directory": "unknown",
+      "openblas configuration": "unknown",
+      "pc file directory": "unknown",
+      "has ilp64": false
+    },
+    "pybind11": {
+      "name": "pybind11",
+      "version": "3.0.4",
+      "detection method": "config-tool",
+      "include directory": "unknown"
+    }
+  },
+  "fbpcaVersion": "1.0",
+  "mlMatrixVersion": "6.15.1",
+  "nativeLinkage": {
+    "numpyLinalg": {
+      "module": "_umath_linalg.cpython-312-darwin.so",
+      "lapackSymbols": [
+        "_cgesdd$NEWLAPACK$ILP64",
+        "_cgesv$NEWLAPACK$ILP64",
+        "_dgesdd$NEWLAPACK$ILP64",
+        "_dgesv$NEWLAPACK$ILP64",
+        "_sgesdd$NEWLAPACK$ILP64",
+        "_sgesv$NEWLAPACK$ILP64",
+        "_zgesdd$NEWLAPACK$ILP64",
+        "_zgesv$NEWLAPACK$ILP64"
+      ],
+      "linkedLibraries": [
+        "/System/Library/Frameworks/Accelerate.framework/Versions/A/Accelerate (compatibility version 1.0.0, current version 4.0.0)",
+        "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1351.0.0)"
+      ]
+    },
+    "scipyLapack": {
+      "module": "_flapack.cpython-312-darwin.so",
+      "lapackSymbols": [
+        "_cgesdd$NEWLAPACK",
+        "_cgesv$NEWLAPACK",
+        "_cgesvd$NEWLAPACK",
+        "_cgesvx$NEWLAPACK",
+        "_dgesdd$NEWLAPACK",
+        "_dgesv$NEWLAPACK",
+        "_dgesvd$NEWLAPACK",
+        "_dgesvx$NEWLAPACK",
+        "_sgesdd$NEWLAPACK",
+        "_sgesv$NEWLAPACK",
+        "_sgesvd$NEWLAPACK",
+        "_sgesvx$NEWLAPACK",
+        "_zgesdd$NEWLAPACK",
+        "_zgesv$NEWLAPACK",
+        "_zgesvd$NEWLAPACK",
+        "_zgesvx$NEWLAPACK"
+      ],
+      "linkedLibraries": [
+        "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1345.120.2)",
+        "/System/Library/Frameworks/Accelerate.framework/Versions/A/Accelerate (compatibility version 1.0.0, current version 4.0.0)"
+      ]
+    }
+  },
+  "primaryReferences": {
+    "numpySolve": "https://numpy.org/doc/stable/reference/generated/numpy.linalg.solve.html",
+    "scipySvd": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.svd.html",
+    "accelerateLapackAbi": "https://developer.apple.com/documentation/accelerate/cblas_side"
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "products": [
+    {
+      "id": "kepler-tpf",
+      "target": "KIC 4758604",
+      "kind": "tpf",
+      "mission": "Kepler",
+      "filename": "kplr004758604-2009131105131_lpd-targ.fits.gz",
+      "dataURI": "mast:KEPLER/url/missions/kepler/target_pixel_files/0047/004758604/kplr004758604-2009131105131_lpd-targ.fits.gz",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AKEPLER%2Furl%2Fmissions%2Fkepler%2Ftarget_pixel_files%2F0047%2F004758604%2Fkplr004758604-2009131105131_lpd-targ.fits.gz",
+      "sha256": "bac08db724546e6ee82e11b14ff714e0228f314cae4c41b61529bb4f7440d847",
+      "scienceSha256": "7981dbaad713cd2cd52710638529cd40f8756e91f3ae47e02b6c85c3995ce7cf"
+    },
+    {
+      "id": "k2-tpf",
+      "target": "K2-199 / EPIC 212779596",
+      "kind": "tpf",
+      "mission": "K2",
+      "filename": "ktwo212779596-c06_lpd-targ.fits.gz",
+      "dataURI": "mast:K2/url/missions/k2/target_pixel_files/c6/212700000/79000/ktwo212779596-c06_lpd-targ.fits.gz",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AK2%2Furl%2Fmissions%2Fk2%2Ftarget_pixel_files%2Fc6%2F212700000%2F79000%2Fktwo212779596-c06_lpd-targ.fits.gz",
+      "sha256": "e61b7d749889b18e8196c1a813cdaf69d925e21b85545f696f0278d875a6bb22",
+      "scienceSha256": "10d26b81c617624d353089b800f3d3d042e5d02e61c6021336706ba26b54edd5"
+    },
+    {
+      "id": "kepler-lc",
+      "target": "KIC 4758604",
+      "kind": "lc",
+      "mission": "Kepler",
+      "filename": "kplr004758604-2009131105131_llc.fits",
+      "dataURI": "mast:KEPLER/url/missions/kepler/lightcurves/0047/004758604/kplr004758604-2009131105131_llc.fits",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AKEPLER%2Furl%2Fmissions%2Fkepler%2Flightcurves%2F0047%2F004758604%2Fkplr004758604-2009131105131_llc.fits",
+      "sha256": "d3a7e0e06ebf7ef701a191c96d9dd31014d2c518a09598fe1085d14a2115b5ab",
+      "scienceSha256": "922b67c071d82a06e34f06c5561559ab3fb14b356e304b53ef5f513ed272b8fe"
+    },
+    {
+      "id": "k2-lc",
+      "target": "K2-199 / EPIC 212779596",
+      "kind": "lc",
+      "mission": "K2",
+      "filename": "ktwo212779596-c06_llc.fits",
+      "dataURI": "mast:K2/url/missions/k2/lightcurves/c6/212700000/79000/ktwo212779596-c06_llc.fits",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AK2%2Furl%2Fmissions%2Fk2%2Flightcurves%2Fc6%2F212700000%2F79000%2Fktwo212779596-c06_llc.fits",
+      "sha256": "3d6e56f744aaba7d227856938343d8da346600e396778ce1147352fa27ef097e",
+      "scienceSha256": "2eb6948628326bf94ccaab9deb9997099e176f5c7553daa6a5eddb0885ecb337"
+    },
+    {
+      "id": "tess-tpf",
+      "target": "L 98-59 / TIC 307210830",
+      "kind": "tpf",
+      "mission": "TESS",
+      "filename": "tess2018234235059-s0002-0000000307210830-0121-s_tp.fits",
+      "dataURI": "mast:TESS/product/tess2018234235059-s0002-0000000307210830-0121-s_tp.fits",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3ATESS%2Fproduct%2Ftess2018234235059-s0002-0000000307210830-0121-s_tp.fits",
+      "sha256": "6eb475041ce3f45128322f89d4fddfdf19677b5c765b12a99dc59d803c34502a",
+      "scienceSha256": "6a6e2e1b41efa067260334932d7b729bd5c98e16e4ca36f502993b8c52a71f52"
+    },
+    {
+      "id": "tess-lc",
+      "target": "L 98-59 / TIC 307210830",
+      "kind": "lc",
+      "mission": "TESS",
+      "filename": "tess2018234235059-s0002-0000000307210830-0121-s_lc.fits",
+      "dataURI": "mast:TESS/product/tess2018234235059-s0002-0000000307210830-0121-s_lc.fits",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3ATESS%2Fproduct%2Ftess2018234235059-s0002-0000000307210830-0121-s_lc.fits",
+      "sha256": "516d3ee2210ba33214026ac1255d06e112723c6053f5a33872f457b0526ba8d4",
+      "scienceSha256": "4e1929fea0c2816c7677b803cb473372b6031af3d59f5baaf75de025fd7a1c01"
+    },
+    {
+      "id": "tess-qlp",
+      "target": "L 98-59 / TIC 307210830",
+      "kind": "lc",
+      "mission": "TESS",
+      "filename": "hlsp_qlp_tess_ffi_s0002-0000000307210830_tess_v01_llc.fits",
+      "dataURI": "mast:HLSP/qlp/s0002/0000/0003/0721/0830/hlsp_qlp_tess_ffi_s0002-0000000307210830_tess_v01_llc.fits",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AHLSP%2Fqlp%2Fs0002%2F0000%2F0003%2F0721%2F0830%2Fhlsp_qlp_tess_ffi_s0002-0000000307210830_tess_v01_llc.fits",
+      "sha256": "be79bc84008ba4ca5a054afe9c6471af6880522da3f6099603b1259fcc962fbf",
+      "scienceSha256": "d2c4a4decb0d24b78ee566fd418b2875852a4959c953c34b0f5fc7540ab1b961"
+    },
+    {
+      "id": "tess-cutout",
+      "target": "L 98-59 / TIC 307210830",
+      "kind": "tpf",
+      "mission": "TESS",
+      "filename": "l98-59-sector2-5x5-tesscut.fits",
+      "zip": true,
+      "url": "https://mast.stsci.edu/tesscut/api/v0.1/astrocut?ra=124.531756290083&dec=-68.3129998725044&sector=2&x=5&y=5&units=px",
+      "scienceSha256": "4a14232cc504ff90ed15495d08a2b311c28993826f5b090fb890253941a54d7c"
+    }
+  ]
+}

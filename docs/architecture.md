@@ -35,6 +35,19 @@ For a pixel file, `extractObservation` initializes `observation.series[0].name` 
 
 ## PLD extraction and numerical compatibility
 
+The real-data Create Layer parity investigation is documented in
+[Lightkurve workflow parity](lightkurve-parity.md). Exact equality between
+the production libraries' `result.flux` and native `LightCurve.flux.value` is
+established for 1,423 same-grid configurations; another 48 SFF cases have exact
+retained samples and a deferred original-cadence output contract. The actual
+`LayerWorkerResponse.flux` comparisons preserve frontend dtype transitions and
+still differ in 1,125 cases, all reproduced by the frontend-input replay.
+The older tolerance-based reference tests remain separate functional checks.
+The subsequent [algorithm fixes](lightkurve-algorithm-fixes.md) separate native-input
+numerical tests from deferred frontend precision boundaries. The latest
+[closure evidence](lightkurve-parity-closure.md) records exact native-input
+algorithm comparisons and separately deferred frontend input/output contracts.
+
 `extractPldFlux` in `src/lib/correctors/pldcorrector/pldcorrector.ts` implements the numerical stages and defaults of upstream [`PLDCorrector`](https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/correctors/pldcorrector.py), pinned at revision `f762d52b09f0e928b691e4a5700dcb849fcbcb27`. It returns `result.flux`, `result.fluxError`, and `result.diagnostics` without mutating the input pixel cube. A source aperture sum and quadrature error are internal prerequisites; they are not separate chart layers or selectable extraction methods.
 
 When no source indices are passed, the source mask follows the reference constructor: a 3σ robust threshold using `1.4826 × median absolute deviation` and the four-connected region nearest the image center. This is independent of the existing interactive auto-selection heuristic. The regressor defaults are mission-dependent:
@@ -47,6 +60,26 @@ When no source indices are passed, the source mask follows the reference constru
 | `PldOptions.normalize_background_pixels` | `true`         | `false`                        |
 
 Both paths default to background pixels fainter than the robust median threshold, a spline with `floor(retained cadences / 50)` degrees of freedom and degree 5, five fit/clip iterations at 5σ, and `PldOptions.restore_trend = true`. The correction uses centered PCA bases, higher-order combinations when applicable, Gaussian coefficient priors, weighted regression, iterative residual clipping, median model subtraction, and optional restoration of the fitted stellar spline. `PldOptions.propagate_errors` enables the reference-style stochastic 100-draw model-uncertainty estimate; `PldOptions.random_seed` provides reproducibility within the browser implementation. `src/lib/correctors/pldcorrector/pld-numerics.ts` holds these numerical helpers. The library owns its input and result contracts in `pld-types.ts` and has no dependency on studio or FITS types. `FitsObservation` structurally satisfies `PldInput`; decoding, worker scheduling, layer state, and UI integration remain in `features/studio`.
+
+`pld-pca.ts` implements the upstream fbpca randomized projection/power-iteration
+path and NumPy-compatible MT19937 uniforms. It replaces the earlier full-SVD
+substitution. Regression preserves source-dtype weighting operations. Both
+correctors call `solveDenseLinearSystem(matrix, target)` in
+`src/lib/numerics/lapack/lapack-linear-solve.ts`, which computes its own pivoted
+LU factors and lower/upper vector solves. It does not require a positive-definite
+Cholesky factor or invoke a native service. The
+[solver receipt](lightkurve-linear-solve-closure.md) checks coefficient arrays
+exactly on real and independent systems. Normal-matrix
+entries retain their independently rounded values rather than mirroring one
+triangle. Dense splines share the corrected de Boor evaluator; its contracted
+operations use the independent library helper
+`src/lib/numerics/ieee754/ieee754-arithmetic.ts`.
+`pld-pca-qr.ts` reconstructs the native Householder arithmetic in the measured
+long-reflector domain. `src/lib/numerics/blas/` holds the shared C/F matrix-vector
+and PCA matrix-product kernels; their storage-layout arguments are explicit at
+integration boundaries. Unsupported kernel shapes retain mathematically valid
+fallbacks without a native bit-equivalence claim. Strict exact-array workflow
+reports remain separate from the older tolerance-based regression fixtures.
 
 `result.diagnostics.aperturePixels`, `result.diagnostics.pldPixels`, and `result.diagnostics.backgroundPixels` identify the resolved masks. `result.diagnostics.model`, `result.diagnostics.pixelModel`, `result.diagnostics.backgroundModel`, and `result.diagnostics.splineModel` expose the fitted components. `result.diagnostics.retainedCadenceIndices` maps retained fit data back to `observation.time`; returned flux arrays preserve that original length and place NaN at removed cadences. `result.diagnostics.fitMask` identifies the observations used after fitting masks and clipping. The current quality policy is `result.diagnostics.qualityPolicy = "input-cadences"`; PLD consumes loaded observations rather than applying the separate chart's quality-visibility checkbox.
 

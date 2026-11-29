@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "comparison": "Exact binary64 bits, including signed zero; NaN payloads ignored.",
+  "reference": {
+    "native": "ctypes.CDLL(None).fma",
+    "nativeRoundingMode": 0,
+    "seed": "0x534150464d41",
+    "python": "3.12.8 (main, Dec  6 2024, 19:42:06) [Clang 18.1.8 ]",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "generatorSha256": "4fbf0228c9a9482a52e3fcf74088e78498a2a1ae2db29046d7d6b5cf7b25178b",
+    "casesSha256": "7e42bfb712eb4b2b8dd1a253c29a2bfe6f357070fd514147d94735187d092f6c"
+  },
+  "application": {
+    "bun": "1.3.11",
+    "platform": "darwin",
+    "arch": "arm64",
+    "helperSha256": "26cde313652ca92aa899f88e4420d7df5bd01b67fd48b84d963b9dbb041a75bd",
+    "validatorSha256": "13e4e735433f23a3057beb158f940b6110c0a4f91c6d15082e38e9eb8cf00206"
+  },
+  "total": 120589,
+  "exact": 120589,
+  "mismatches": 0,
+  "counts": {
+    "random-finite-bits": {
+      "cases": 50000,
+      "exact": 50000,
+      "mismatch": 0
+    },
+    "scientific-range": {
+      "cases": 20000,
+      "exact": 20000,
+      "mismatch": 0
+    },
+    "rounded-product-cancellation": {
+      "cases": 18230,
+      "exact": 18230,
+      "mismatch": 0
+    },
+    "subnormal": {
+      "cases": 20000,
+      "exact": 20000,
+      "mismatch": 0
+    },
+    "overflow-cancellation": {
+      "cases": 10000,
+      "exact": 10000,
+      "mismatch": 0
+    },
+    "powers-and-halfway": {
+      "cases": 1800,
+      "exact": 1800,
+      "mismatch": 0
+    },
+    "signed-zero-and-underflow": {
+      "cases": 216,
+      "exact": 216,
+      "mismatch": 0
+    },
+    "nonfinite": {
+      "cases": 343,
+      "exact": 343,
+      "mismatch": 0
+    }
+  },
+  "examples": []
+}

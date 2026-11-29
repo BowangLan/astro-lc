@@ -7,6 +7,9 @@
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/correctors/regressioncorrector.py
  * Dense and sparse B-spline design matrices:
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/correctors/designmatrix.py
+ * Dense de Boor evaluator adapted from SciPy, Copyright (c) 2001-2002 Enthought,
+ * Inc., 2003 SciPy Developers; BSD-3-Clause, see SCIPY_LICENSE:
+ * https://github.com/scipy/scipy/blob/e4e854eaa8f18d807cd3496028e257e36caa93cc/scipy/interpolate/src/__fitpack.cc
  */
 import {
   CholeskyDecomposition,
@@ -15,6 +18,11 @@ import {
   Matrix,
   SingularValueDecomposition,
 } from "ml-matrix";
+import { fusedMultiplyAdd } from "../../numerics/ieee754/ieee754-arithmetic";
+import { multiplyDenseColumnMajor } from "../../numerics/blas/blas-dense-column-major";
+import { multiplyDenseRowMajor } from "../../numerics/blas/blas-dense-row-major";
+import { solveDenseLinearSystem } from "../../numerics/lapack/lapack-linear-solve";
+import { fitGaussianMinpack } from "./sff-gaussian-fit";
 
 export interface Gaussian1dParams {
   amplitude: number;
@@ -31,19 +39,43 @@ export interface SplineBasisOptions {
 export interface RegressionFit {
   coefficients: number[];
   precision: Matrix;
+  target: Matrix;
   cholesky: CholeskyDecomposition | null;
 }
 
+export { fusedMultiplyAdd } from "../../numerics/ieee754/ieee754-arithmetic";
+
 export function mean(values: ArrayLike<number>): number {
-  let sum = 0;
-  let count = 0;
-  for (let i = 0; i < values.length; i++) {
-    const value = values[i];
-    if (!Number.isFinite(value)) continue;
-    sum += value;
-    count++;
+  const round = values instanceof Float32Array ? Math.fround : (value: number) => value;
+  return values.length ? round(numpySum(values) / values.length) : NaN;
+}
+
+/** NumPy's contiguous pairwise sum. Preserves the source scalar dtype.
+ * Copyright (c) 2005-2025, NumPy Developers; see NUMPY_LICENSE.
+ * https://github.com/numpy/numpy/blob/afcbc6d21a88a7b59c5bfe115198e24ed51b3dae/numpy/_core/src/umath/loops_utils.h.src
+ */
+export function numpySum(values: ArrayLike<number>, start = 0, length = values.length): number {
+  const round = values instanceof Float32Array ? Math.fround : (value: number) => value;
+  if (length < 8) {
+    let sum = -0;
+    for (let i = start; i < start + length; i++) sum = round(sum + values[i]);
+    return sum;
   }
-  return count > 0 ? sum / count : NaN;
+  if (length > 128) {
+    const half = Math.floor(length / 2 / 8) * 8;
+    return round(numpySum(values, start, half) + numpySum(values, start + half, length - half));
+  }
+  const lanes = Array.from({ length: 8 }, (_, i) => values[start + i]);
+  const end = start + length - (length % 8);
+  for (let i = start + 8; i < end; i += 8) {
+    for (let lane = 0; lane < 8; lane++) lanes[lane] = round(lanes[lane] + values[i + lane]);
+  }
+  let sum = round(
+    round(round(lanes[0] + lanes[1]) + round(lanes[2] + lanes[3])) +
+      round(round(lanes[4] + lanes[5]) + round(lanes[6] + lanes[7])),
+  );
+  for (let i = end; i < start + length; i++) sum = round(sum + values[i]);
+  return sum;
 }
 
 export function median(values: ArrayLike<number>): number {
@@ -55,21 +87,21 @@ export function median(values: ArrayLike<number>): number {
   if (sorted.length === 0) return NaN;
   sorted.sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  const round = values instanceof Float32Array ? Math.fround : (value: number) => value;
+  return sorted.length % 2 ? sorted[mid] : round(round(sorted[mid - 1] + sorted[mid]) / 2);
 }
 
 export function populationStd(values: ArrayLike<number>): number {
-  let avg = 0;
-  let square = 0;
-  let count = 0;
+  if (!values.length) return 0;
+  const Storage = values instanceof Float32Array ? Float32Array : Float64Array;
+  const round = Storage === Float32Array ? Math.fround : (value: number) => value;
+  const center = mean(values);
+  const square = new Storage(values.length);
   for (let i = 0; i < values.length; i++) {
-    const value = values[i];
-    if (!Number.isFinite(value)) continue;
-    const delta = value - avg;
-    avg += delta / ++count;
-    square += delta * (value - avg);
+    const delta = round(values[i] - center);
+    square[i] = round(delta * delta);
   }
-  return count > 0 ? Math.sqrt(square / count) : 0;
+  return round(Math.sqrt(round(numpySum(square) / values.length)));
 }
 
 function quantileFromSorted(sorted: readonly number[], probability: number): number {
@@ -78,7 +110,10 @@ function quantileFromSorted(sorted: readonly number[], probability: number): num
   const position = (sorted.length - 1) * clamped;
   const low = Math.floor(position);
   const high = Math.ceil(position);
-  return sorted[low] + (sorted[high] - sorted[low]) * (position - low);
+  const fraction = position - low;
+  const delta = sorted[high] - sorted[low];
+  // NumPy's _lerp evaluates from the nearer end to reduce cancellation.
+  return fraction >= 0.5 ? sorted[high] - delta * (1 - fraction) : sorted[low] + delta * fraction;
 }
 
 export function percentile(values: ArrayLike<number>, q: number): number {
@@ -183,181 +218,19 @@ export function estimateArclength(
 
   const arclength = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    arclength[i] = Math.hypot(col[i], row[i]);
+    arclength[i] = Math.sqrt(col[i] * col[i] + row[i] * row[i]);
   }
   return arclength;
 }
 
-function solve3x3(a: Float64Array, b: Float64Array): [number, number, number] | null {
-  // Gaussian elimination with partial pivoting on a 3x3 matrix stored row-major.
-  const m = Float64Array.from(a);
-  const rhs = Float64Array.from(b);
-  for (let col = 0; col < 3; col++) {
-    let pivotRow = col;
-    let pivotAbs = Math.abs(m[col * 3 + col]);
-    for (let row = col + 1; row < 3; row++) {
-      const candidate = Math.abs(m[row * 3 + col]);
-      if (candidate > pivotAbs) {
-        pivotAbs = candidate;
-        pivotRow = row;
-      }
-    }
-    if (!(pivotAbs > 1e-30) || !Number.isFinite(pivotAbs)) return null;
-    if (pivotRow !== col) {
-      for (let j = col; j < 3; j++) {
-        const tmp = m[col * 3 + j];
-        m[col * 3 + j] = m[pivotRow * 3 + j];
-        m[pivotRow * 3 + j] = tmp;
-      }
-      const tmpRhs = rhs[col];
-      rhs[col] = rhs[pivotRow];
-      rhs[pivotRow] = tmpRhs;
-    }
-    const diag = m[col * 3 + col];
-    for (let row = col + 1; row < 3; row++) {
-      const factor = m[row * 3 + col] / diag;
-      for (let j = col + 1; j < 3; j++) {
-        m[row * 3 + j] -= factor * m[col * 3 + j];
-      }
-      rhs[row] -= factor * rhs[col];
-    }
-  }
-  const x2 = rhs[2] / m[8];
-  const x1 = (rhs[1] - m[5] * x2) / m[4];
-  const x0 = (rhs[0] - m[1] * x1 - m[2] * x2) / m[0];
-  if (!Number.isFinite(x0) || !Number.isFinite(x1) || !Number.isFinite(x2)) return null;
-  return [x0, x1, x2];
-}
-
-/**
- * Weighted Levenberg-Marquardt 1D Gaussian fit matching Astropy's
- * `Gaussian1D(amplitude=100, mean=0, stddev=0.01)` + `LevMarLSQFitter()`.
- */
+/** Weighted Gaussian fit using the same MINPACK LMDER path as Astropy. */
 export function fitGaussian1dLM(
   x: ArrayLike<number>,
   y: ArrayLike<number>,
   weights?: ArrayLike<number> | null,
   initial: Partial<Gaussian1dParams> = {},
 ): Gaussian1dParams {
-  let amplitude = initial.amplitude ?? 100;
-  let mu = initial.mean ?? 0;
-  let stddev = initial.stddev ?? 0.01;
-  if (!(Math.abs(stddev) > 0)) stddev = 0.01;
-
-  // Retain only points with strictly positive finite weights (zero-weight bins do not affect LSQ).
-  const ax: number[] = [];
-  const ay: number[] = [];
-  const aw: number[] = [];
-  for (let i = 0; i < x.length; i++) {
-    const xi = x[i];
-    const yi = y[i];
-    const wi = weights ? weights[i] : 1;
-    if (Number.isFinite(xi) && Number.isFinite(yi) && Number.isFinite(wi) && wi > 0) {
-      ax.push(xi);
-      ay.push(yi);
-      aw.push(wi);
-    }
-  }
-  if (ax.length === 0) {
-    return { amplitude, mean: mu, stddev: Math.abs(stddev) };
-  }
-
-  const evaluateCost = (a: number, m: number, s: number): number => {
-    let cost = 0;
-    const invS = 1 / s;
-    for (let i = 0; i < ax.length; i++) {
-      const u = (ax[i] - m) * invS;
-      const f = a * Math.exp(-0.5 * u * u);
-      const r = aw[i] * (ay[i] - f);
-      cost += r * r;
-    }
-    return cost;
-  };
-
-  let cost = evaluateCost(amplitude, mu, stddev);
-  // Start with moderate damping and enforce positive stddev + Moré/Nielsen gain-ratio
-  // control so Gauss-Newton overshoots cannot jump across stddev = 0 into a flat basin.
-  let lambda = 1;
-  const jtj = new Float64Array(9);
-  const jtr = new Float64Array(3);
-  const damped = new Float64Array(9);
-
-  for (let iter = 0; iter < 200; iter++) {
-    jtj.fill(0);
-    jtr.fill(0);
-    const invS = 1 / stddev;
-    for (let i = 0; i < ax.length; i++) {
-      const wi = aw[i];
-      const u = (ax[i] - mu) * invS;
-      const expVal = Math.exp(-0.5 * u * u);
-      const f = amplitude * expVal;
-      const r = wi * (ay[i] - f);
-      const j0 = wi * expVal;
-      const j1 = wi * f * u * invS;
-      const j2 = wi * f * u * u * invS;
-
-      jtj[0] += j0 * j0;
-      jtj[1] += j0 * j1;
-      jtj[2] += j0 * j2;
-      jtj[4] += j1 * j1;
-      jtj[5] += j1 * j2;
-      jtj[8] += j2 * j2;
-
-      jtr[0] += j0 * r;
-      jtr[1] += j1 * r;
-      jtr[2] += j2 * r;
-    }
-    jtj[3] = jtj[1];
-    jtj[6] = jtj[2];
-    jtj[7] = jtj[5];
-
-    const diag0 = Math.max(jtj[0], 1e-8);
-    const diag1 = Math.max(jtj[4], 1e-8);
-    const diag2 = Math.max(jtj[8], 1e-8);
-
-    let accepted = false;
-    while (lambda <= 1e12) {
-      damped.set(jtj);
-      damped[0] += lambda * diag0;
-      damped[4] += lambda * diag1;
-      damped[8] += lambda * diag2;
-
-      const step = solve3x3(damped, jtr);
-      if (step) {
-        const nextA = amplitude + step[0];
-        const nextMu = mu + step[1];
-        const nextS = stddev + step[2];
-        if (nextS > 1e-12) {
-          const nextCost = evaluateCost(nextA, nextMu, nextS);
-          // Predicted cost reduction for sum(r^2): dp^T (lambda * D * dp + J^T r)
-          const predicted =
-            step[0] * (lambda * diag0 * step[0] + jtr[0]) +
-            step[1] * (lambda * diag1 * step[1] + jtr[1]) +
-            step[2] * (lambda * diag2 * step[2] + jtr[2]);
-          const actual = cost - nextCost;
-          const rho = predicted > 0 ? actual / predicted : -1;
-          if (Number.isFinite(nextCost) && actual > 0 && rho > 1e-4) {
-            const paramNorm = Math.hypot(amplitude, mu, stddev);
-            const stepNorm = Math.hypot(step[0], step[1], step[2]);
-            amplitude = nextA;
-            mu = nextMu;
-            stddev = nextS;
-            cost = nextCost;
-            lambda = Math.max(lambda * Math.max(1 / 3, 1 - (2 * rho - 1) ** 3), 1e-12);
-            accepted = true;
-            if (actual <= 1e-12 * (1 + cost) && stepNorm <= 1e-10 * (1 + paramNorm)) {
-              return { amplitude, mean: mu, stddev: Math.abs(stddev) };
-            }
-            break;
-          }
-        }
-      }
-      lambda *= 4;
-    }
-    if (!accepted) break;
-  }
-
-  return { amplitude, mean: mu, stddev: Math.abs(stddev) };
+  return fitGaussianMinpack(x, y, weights, initial);
 }
 
 /**
@@ -373,19 +246,28 @@ export function findThrusterFirings(arclength: ArrayLike<number>): boolean[] {
 
   // Match np.histogram(d2adt2[isfinite], np.arange(-0.5, 0.5, 0.0001), density=True)
   const minEdge = -0.5;
-  const step = 0.0001;
+  const requestedStep = 0.0001;
+  // np.arange fills using (start + requested_step) - start, not the nominal
+  // decimal step. Preserve the resulting edges and inclusive final boundary.
+  const step = minEdge + requestedStep - minEdge;
   const nEdges = 10000;
   const nBins = nEdges - 1;
-  const maxEdge = minEdge + nBins * step;
+  const edges = Float64Array.from({ length: nEdges }, (_, i) => minEdge + i * step);
+  const maxEdge = edges[nBins];
   const counts = new Float64Array(nBins);
   let inRange = 0;
 
   for (let i = 0; i < n; i++) {
     const v = d2adt2[i];
     if (!Number.isFinite(v) || v < minEdge || v > maxEdge) continue;
-    let bin = Math.floor((v - minEdge) / step);
-    if (bin >= nBins) bin = nBins - 1;
-    if (bin < 0) bin = 0;
+    let left = 0;
+    let right = nEdges;
+    while (left < right) {
+      const middle = (left + right) >>> 1;
+      if (edges[middle] <= v) left = middle + 1;
+      else right = middle;
+    }
+    const bin = Math.min(left - 1, nBins - 1);
     counts[bin]++;
     inRange++;
   }
@@ -395,11 +277,10 @@ export function findThrusterFirings(arclength: ArrayLike<number>): boolean[] {
     const density = new Float64Array(nBins);
     const weights = new Float64Array(nBins);
     const xbins = new Float64Array(nBins);
-    const norm = 1 / (inRange * step);
     for (let i = 0; i < nBins; i++) {
-      // Match xbins = h[1][1:] - np.median(np.diff(h[1])) == h[1][:-1]
-      xbins[i] = minEdge + i * step;
-      const d = counts[i] * norm;
+      // np.histogram(density=True): counts / diff(edges) / sample_count.
+      xbins[i] = edges[i + 1] - step;
+      const d = counts[i] / (edges[i + 1] - edges[i]) / inRange;
       density[i] = d;
       weights[i] = Math.sqrt(d);
     }
@@ -599,7 +480,7 @@ export function createSplineColumns(x: Float64Array, options: SplineBasisOptions
     }
     const inside = terms - degree - 1;
     interior = Array.from({ length: inside }, (_, i) =>
-      quantileFromSorted(sorted, (i + 1) / (inside + 1)),
+      quantileFromSorted(sorted, (100 * ((i + 1) * (1 / (inside + 1)))) / 100),
     );
   } else {
     throw new Error("Pass either `knots` or `nKnots` to createSplineColumns.");
@@ -615,28 +496,30 @@ export function createSplineColumns(x: Float64Array, options: SplineBasisOptions
 
   for (let row = 0; row < n; row++) {
     const xi = x[row];
-    let basis = new Float64Array(fullKnots.length - 1);
-    for (let i = 0; i < basis.length; i++) {
-      if (xi >= fullKnots[i] && xi < fullKnots[i + 1]) {
-        basis[i] = 1;
-      }
-    }
-    if (xi === max) {
-      basis[terms - 1] = 1;
-    }
+    let interval = degree;
+    while (interval < terms - 1 && xi >= fullKnots[interval + 1]) interval++;
+    // FITPACK's de Boor evaluation, used by scipy.interpolate.splev in Patsy.
+    // Dividing the previous basis first is observably different from dividing
+    // each coordinate difference first in an equivalent Cox recurrence.
+    const basis = new Float64Array(degree + 1);
+    basis[0] = 1;
     for (let d = 1; d <= degree; d++) {
-      const next = new Float64Array(fullKnots.length - d - 1);
-      for (let i = 0; i < next.length; i++) {
-        const left = fullKnots[i + d] - fullKnots[i];
-        const right = fullKnots[i + d + 1] - fullKnots[i + 1];
-        next[i] =
-          (left ? ((xi - fullKnots[i]) / left) * basis[i] : 0) +
-          (right ? ((fullKnots[i + d + 1] - xi) / right) * basis[i + 1] : 0);
+      const previous = basis.slice(0, d);
+      basis[0] = 0;
+      for (let j = 1; j <= d; j++) {
+        const upper = fullKnots[interval + j];
+        const lower = fullKnots[interval + j - d];
+        if (upper === lower) {
+          basis[j] = 0;
+          continue;
+        }
+        const weight = previous[j - 1] / (upper - lower);
+        basis[j - 1] = fusedMultiplyAdd(weight, upper - xi, basis[j - 1]);
+        basis[j] = weight * (xi - lower);
       }
-      basis = next;
     }
-    for (let col = 0; col < terms; col++) {
-      result[col][row] = basis[col];
+    for (let j = 0; j <= degree; j++) {
+      result[interval - degree + j][row] = basis[j];
     }
   }
   return result;
@@ -726,13 +609,22 @@ export function multiplyColumns(
   columns: readonly Float64Array[],
   coefficients: ArrayLike<number>,
   rows: number,
+  sparse = false,
+  columnMajor = false,
 ): Float64Array {
+  if (!sparse) {
+    return columnMajor
+      ? multiplyDenseColumnMajor(columns, coefficients, rows)
+      : multiplyDenseRowMajor(columns, coefficients, rows);
+  }
   const model = new Float64Array(rows);
   for (let col = 0; col < columns.length; col++) {
     const column = columns[col];
     const weight = coefficients[col];
     for (let row = 0; row < rows; row++) {
-      model[row] += column[row] * weight;
+      // SparseDesignMatrixCollection stores sorted CSR row indices. Its
+      // native matvec contracts each nonzero product into the row sum.
+      if (column[row] !== 0) model[row] = fusedMultiplyAdd(column[row], weight, model[row]);
     }
   }
   return model;
@@ -745,10 +637,6 @@ function solveLinearSystem(
   solution: Matrix;
   cholesky: CholeskyDecomposition | null;
 } {
-  const cholesky = new CholeskyDecomposition(matrix);
-  if (cholesky.isPositiveDefinite()) {
-    return { solution: cholesky.solve(rhs), cholesky };
-  }
   const lu = new LuDecomposition(matrix);
   if (!lu.isSingular()) {
     return { solution: lu.solve(rhs), cholesky: null };
@@ -763,11 +651,12 @@ function solveLinearSystem(
  */
 export function fitRegressionCoefficients(
   columns: readonly Float64Array[],
-  flux: Float64Array,
-  errors: Float64Array,
+  flux: Float32Array | Float64Array,
+  errors: Float32Array | Float64Array,
   mask: readonly boolean[],
   priorMu: readonly number[],
   priorSigma: readonly number[],
+  sparse = false,
 ): RegressionFit {
   const count = columns.length;
   if (count === 0) {
@@ -775,19 +664,44 @@ export function fitRegressionCoefficients(
   }
   const precision = new Matrix(count, count);
   const target = Matrix.zeros(count, 1);
+  const roundVariance = errors instanceof Float32Array ? Math.fround : (value: number) => value;
+  const roundWeightedFlux =
+    flux instanceof Float32Array && errors instanceof Float32Array
+      ? Math.fround
+      : (value: number) => value;
+  const selectedRows = mask.flatMap((selected, row) => (selected ? [row] : []));
+  // Boolean selection creates a C-contiguous X, so X.T is F contiguous.
+  // Dense GEMV uses different output blocks from the sparse CSC contraction.
+  if (!sparse) {
+    const transposeColumns = selectedRows.map((row) =>
+      Float64Array.from(columns, (column) => column[row]),
+    );
+    const weightedFlux = Float64Array.from(selectedRows, (row) => {
+      const variance = roundVariance(errors[row] * errors[row]);
+      return roundWeightedFlux(flux[row] / variance);
+    });
+    const values = multiplyDenseColumnMajor(transposeColumns, weightedFlux, count);
+    for (let i = 0; i < count; i++) target.set(i, 0, values[i]);
+  }
 
-  for (let row = 0; row < flux.length; row++) {
-    if (!mask[row]) continue;
-    const invVar = 1 / (errors[row] * errors[row]);
+  for (const row of selectedRows) {
+    const variance = roundVariance(errors[row] * errors[row]);
+    // Sparse RegressionCorrector materializes 1/variance in the uncertainty
+    // dtype, then multiplies X by it. Dense regression instead divides X by
+    // variance. Widening before the sparse reciprocal changes actual weights.
+    const sparseInverseVariance = sparse ? roundVariance(1 / variance) : 0;
+    const weightedFlux = roundWeightedFlux(flux[row] / variance);
     for (let i = 0; i < count; i++) {
       const ci = columns[i][row];
       if (ci === 0) continue;
-      const weighted = ci * invVar;
-      target.set(i, 0, target.get(i, 0) + weighted * flux[row]);
-      for (let j = 0; j <= i; j++) {
+      if (sparse) target.set(i, 0, fusedMultiplyAdd(ci, weightedFlux, target.get(i, 0)));
+      for (let j = 0; j < count; j++) {
         const cj = columns[j][row];
         if (cj !== 0) {
-          precision.set(i, j, precision.get(i, j) + weighted * cj);
+          const weightedColumn = sparse ? cj * sparseInverseVariance : cj / variance;
+          // The native dense GEMM and sparse CSC product both contract this
+          // accumulation. Keeping a separately rounded product changes A.
+          precision.set(i, j, fusedMultiplyAdd(ci, weightedColumn, precision.get(i, j)));
         }
       }
     }
@@ -798,19 +712,17 @@ export function fitRegressionCoefficients(
     if (Number.isFinite(sigma)) {
       const invPriorVar = 1 / (sigma * sigma);
       precision.set(i, i, precision.get(i, i) + invPriorVar);
-      target.set(i, 0, target.get(i, 0) + priorMu[i] * invPriorVar);
-    }
-    for (let j = 0; j < i; j++) {
-      precision.set(j, i, precision.get(i, j));
+      target.set(i, 0, target.get(i, 0) + priorMu[i] / (sigma * sigma));
     }
   }
 
-  const { solution, cholesky } = solveLinearSystem(precision, target);
-  const coefficients = solution.to1DArray();
+  const coefficients = Array.from(
+    solveDenseLinearSystem(precision.to2DArray(), target.to1DArray()),
+  );
   if (coefficients.some((value) => !Number.isFinite(value))) {
     throw new Error("SFF regression fit produced non-finite coefficients.");
   }
-  return { coefficients, precision, cholesky };
+  return { coefficients, precision, target, cholesky: null };
 }
 
 /**
@@ -824,6 +736,7 @@ export function modelUncertainty(
   cholesky: CholeskyDecomposition | null,
   rows: number,
   seed?: number,
+  sparse = false,
 ): Float64Array {
   const dim = coefficients.length;
   const eye = Matrix.eye(dim);
@@ -881,7 +794,7 @@ export function modelUncertainty(
   for (let draw = 0; draw < 100; draw++) {
     const noise = Array.from({ length: dim }, normal);
     const weights = sampleWeights(noise);
-    const drawModel = multiplyColumns(columns, weights, rows);
+    const drawModel = multiplyColumns(columns, weights, rows, sparse);
     for (let row = 0; row < rows; row++) {
       samples[row][draw] = drawModel[row];
     }

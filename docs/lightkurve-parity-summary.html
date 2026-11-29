@@ -1,0 +1,222 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--foreground, #20252c);
+        font: 14px/1.45 var(--font-sans, system-ui, sans-serif);
+      }
+      h1 {
+        font-size: 19px;
+        line-height: 1.25;
+        margin: 0 0 6px;
+        font-weight: 650;
+      }
+      p {
+        margin: 0 0 15px;
+        color: var(--muted-foreground, #616a76);
+      }
+      .row {
+        margin: 17px 0;
+      }
+      .label {
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      .bar {
+        display: flex;
+        width: 100%;
+        height: 22px;
+        overflow: hidden;
+        border-radius: 3px;
+        gap: 1px;
+      }
+      .numbers {
+        font-size: 12px;
+        color: var(--muted-foreground, #616a76);
+        margin-top: 5px;
+      }
+      .legend {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        margin: 13px 0 18px;
+      }
+      .key {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .swatch {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 12px;
+      }
+      td {
+        padding: 5px 0;
+        border-top: 1px solid var(--border, #e0e4e8);
+      }
+      td:last-child {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      code {
+        font-size: 11px;
+      }
+      .note {
+        font-size: 12px;
+        margin: 14px 0 0;
+      }
+      a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <p>1,768 configurations · 3 targets · 8 cached data products · SAP, PLD, SFF</p>
+    <div class="row">
+      <div class="label">Original Create Layer worker</div>
+      <div
+        class="bar"
+        role="img"
+        aria-label="exact: 46, mismatch: 1365, app-error: 60, no-array: 297"
+      >
+        <span
+          title="Exact flux + time: 46"
+          style="width: 2.6018099547511313%; background: var(--success, #21835b)"
+        ></span
+        ><span
+          title="Array mismatch: 1365"
+          style="width: 77.20588235294117%; background: var(--destructive, #c84944)"
+        ></span
+        ><span
+          title="Application error: 60"
+          style="width: 3.3936651583710407%; background: var(--warning, #b77d20)"
+        ></span
+        ><span
+          title="No comparison array: 297"
+          style="
+            width: 16.79864253393665%;
+            background: color-mix(in srgb, var(--foreground, #20252c) 28%, transparent);
+          "
+        ></span>
+      </div>
+      <div class="numbers">46 exact · 1,365 mismatch · 60 app error · 297 no array</div>
+    </div>
+    <div class="row">
+      <div class="label">Current Create Layer worker</div>
+      <div
+        class="bar"
+        role="img"
+        aria-label="exact: 334, mismatch: 1125, app-error: 12, no-array: 297"
+      >
+        <span
+          title="Exact flux + time: 334"
+          style="width: 18.891402714932127%; background: var(--success, #21835b)"
+        ></span
+        ><span
+          title="Array mismatch: 1125"
+          style="width: 63.63122171945702%; background: var(--destructive, #c84944)"
+        ></span
+        ><span
+          title="Application error: 12"
+          style="width: 0.6787330316742082%; background: var(--warning, #b77d20)"
+        ></span
+        ><span
+          title="No comparison array: 297"
+          style="
+            width: 16.79864253393665%;
+            background: color-mix(in srgb, var(--foreground, #20252c) 28%, transparent);
+          "
+        ></span>
+      </div>
+      <div class="numbers">334 exact · 1,125 mismatch · 12 app error · 297 no array</div>
+    </div>
+    <div class="row">
+      <div class="label">Current algorithm with native input storage</div>
+      <div
+        class="bar"
+        role="img"
+        aria-label="exact: 1423, mismatch: 48, app-error: 0, no-array: 297"
+      >
+        <span
+          title="Exact flux + time: 1423"
+          style="width: 80.48642533936652%; background: var(--success, #21835b)"
+        ></span
+        ><span
+          title="Array mismatch: 48"
+          style="width: 2.7149321266968327%; background: var(--destructive, #c84944)"
+        ></span
+        ><span
+          title="No comparison array: 297"
+          style="
+            width: 16.79864253393665%;
+            background: color-mix(in srgb, var(--foreground, #20252c) 28%, transparent);
+          "
+        ></span>
+      </div>
+      <div class="numbers">1,423 exact · 48 mismatch · 0 app error · 297 no array</div>
+    </div>
+    <div class="legend">
+      <span class="key"
+        ><i class="swatch" style="background: var(--success, #21835b)"></i>Exact flux + time</span
+      ><span class="key"
+        ><i class="swatch" style="background: var(--destructive, #c84944)"></i>Array mismatch</span
+      ><span class="key"
+        ><i class="swatch" style="background: var(--warning, #b77d20)"></i>Application error</span
+      ><span class="key"
+        ><i
+          class="swatch"
+          style="background: color-mix(in srgb, var(--foreground, #20252c) 28%, transparent)"
+        ></i
+        >No comparison array</span
+      >
+    </div>
+    <table aria-label="Current case dispositions">
+      <tr>
+        <td><code>cases[].disposition=verified</code></td>
+        <td>334</td>
+      </tr>
+      <tr>
+        <td><code>cases[].disposition=skipped-frontend</code></td>
+        <td>12</td>
+      </tr>
+      <tr>
+        <td><code>cases[].disposition=both-reject</code></td>
+        <td>250</td>
+      </tr>
+      <tr>
+        <td><code>cases[].disposition=skipped-frontend-input-precision</code></td>
+        <td>1,077</td>
+      </tr>
+      <tr>
+        <td><code>cases[].disposition=skipped-frontend-shape</code></td>
+        <td>48</td>
+      </tr>
+      <tr>
+        <td><code>cases[].disposition=skipped-upstream-bug</code></td>
+        <td>7</td>
+      </tr>
+      <tr>
+        <td><code>cases[].disposition=skipped-unsupported</code></td>
+        <td>40</td>
+      </tr>
+    </table>
+    <p class="note">
+      Bars use raw <code>counts</code> from each exact-comparison report. A frontend skip remains a
+      mismatch or error in the bars. “No array” includes matched rejections, upstream failures, and
+      unsupported sources. <code>unresolvedCases=0</code> is a separate classification check.
+    </p>
+  </body>
+</html>

@@ -222,13 +222,15 @@ test("supports windows, bins, timescale, breakindex (int & array), degree, spars
   expect(multiBreak.diagnostics.windowPoints).toContain(200);
   expect(multiBreak.diagnostics.windowPoints).toContain(600);
 
-  // Large timescale where floor(baseline / timescale) < 4 (tests clamped time-spline degree)
-  const hugeTimescale = correctSffLightCurve(input, {
-    windows: 4,
-    timescale: 15,
-    restore_trend: false,
-  });
-  expect(hugeTimescale.flux.every(Number.isFinite)).toBe(true);
+  // Lightkurve keeps its time spline cubic; it rejects insufficient degrees
+  // of freedom instead of silently changing the requested correction model.
+  expect(() =>
+    correctSffLightCurve(input, {
+      windows: 4,
+      timescale: 15,
+      restore_trend: false,
+    }),
+  ).toThrow("at least 4");
 
   // Additional design matrix (full-length)
   const extraColumn = Array.from({ length: input.time.length }, (_, i) => [

@@ -1,0 +1,4 @@
+# Keep complete numerical evidence while focusing code review on its producers.
+docs/lightkurve-*.json linguist-generated=true
+docs/lightkurve-parity-summary.html linguist-generated=true
+apps/web/tests/fixtures/*.json linguist-generated=true

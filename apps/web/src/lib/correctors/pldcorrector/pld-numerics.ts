@@ -6,7 +6,18 @@
  * Design-matrix PCA and dense/sparse splines:
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/correctors/designmatrix.py
  */
-import { CholeskyDecomposition, Matrix, SingularValueDecomposition } from "ml-matrix";
+import {
+  CholeskyDecomposition,
+  LuDecomposition,
+  Matrix,
+  SingularValueDecomposition,
+} from "ml-matrix";
+import { numpyUniformRandom, randomizedPca } from "./pld-pca";
+import { createSplineColumns } from "../sffcorrector/sff-numerics";
+import { fusedMultiplyAdd } from "../../numerics/ieee754/ieee754-arithmetic";
+import { multiplyDenseRowMajor } from "../../numerics/blas/blas-dense-row-major";
+import { multiplyDenseColumnMajor } from "../../numerics/blas/blas-dense-column-major";
+import { solveDenseLinearSystem } from "../../numerics/lapack/lapack-linear-solve";
 
 export function median(values: ArrayLike<number>) {
   const sorted = Array.from(values)
@@ -17,17 +28,30 @@ export function median(values: ArrayLike<number>) {
 }
 
 export function populationStd(values: ArrayLike<number>) {
-  let mean = 0;
-  let square = 0;
-  let count = 0;
-  for (let i = 0; i < values.length; i++) {
-    const value = values[i];
-    if (!Number.isFinite(value)) continue;
-    const delta = value - mean;
-    mean += delta / ++count;
-    square += delta * (value - mean);
+  const sample = Float64Array.from(Array.from(values).filter(Number.isFinite));
+  const center = float64Sum(sample) / sample.length;
+  const squares = Float64Array.from(sample, (value) => (value - center) ** 2);
+  return Math.sqrt(float64Sum(squares) / sample.length);
+}
+
+/** The double counterpart of NumPy's pairwise reduction below. */
+function float64Sum(values: Float64Array, start = 0, length = values.length): number {
+  if (length < 8) {
+    let sum = -0;
+    for (let i = start; i < start + length; i++) sum += values[i];
+    return sum;
   }
-  return Math.sqrt(square / count);
+  if (length > 128) {
+    const half = Math.floor(length / 2 / 8) * 8;
+    return float64Sum(values, start, half) + float64Sum(values, start + half, length - half);
+  }
+  const sums = values.slice(start, start + 8);
+  const end = start + length - (length % 8);
+  for (let i = start + 8; i < end; i += 8)
+    for (let lane = 0; lane < 8; lane++) sums[lane] += values[i + lane];
+  let sum = sums[0] + sums[1] + (sums[2] + sums[3]) + (sums[4] + sums[5] + (sums[6] + sums[7]));
+  for (let i = end; i < start + length; i++) sum += values[i];
+  return sum;
 }
 
 /** NumPy's contiguous float32 pairwise reduction; see NUMPY_LICENSE.
@@ -76,6 +100,8 @@ export function principalComponents(
   rows: number,
   warn?: (message: string) => void,
   singlePrecision = false,
+  random: () => number = numpyUniformRandom(42),
+  contiguousColumns = false,
 ) {
   const count = Math.min(terms, columns.length);
   if (count === 0)
@@ -85,23 +111,22 @@ export function principalComponents(
     throw new Error("This PLD design matrix exceeds the browser's 8-million-value limit.");
   }
   const matrix = new Matrix(rows, columns.length);
+  const center: number[] = [];
   columns.forEach((column, col) => {
     let mean = 0;
     if (singlePrecision) {
       for (const value of column) mean = Math.fround(mean + value);
       mean = Math.fround(mean / rows);
     } else {
-      for (const value of column) mean += value;
+      if (contiguousColumns) mean = float64Sum(column);
+      else for (const value of column) mean += value;
       mean /= rows;
     }
-    for (let row = 0; row < rows; row++) matrix.set(row, col, column[row] - mean);
+    center.push(mean);
+    for (let row = 0; row < rows; row++) matrix.set(row, col, column[row]);
   });
-  const decomposition = new SingularValueDecomposition(matrix, {
-    autoTranspose: true,
-    computeLeftSingularVectors: true,
-    computeRightSingularVectors: false,
-  });
-  const singular = decomposition.diagonal;
+  const decomposition = randomizedPca(matrix, center, count, random);
+  const singular = decomposition.singular;
   const precision = singlePrecision ? 2 ** -23 : Number.EPSILON;
   if (singular[count - 1] <= singular[0] * Math.max(rows, columns.length) * precision) {
     warn?.(
@@ -109,9 +134,7 @@ export function principalComponents(
     );
   }
   return Array.from({ length: count }, (_, col) =>
-    Float64Array.from({ length: rows }, (_, row) =>
-      decomposition.leftSingularVectors.get(row, col),
-    ),
+    Float64Array.from({ length: rows }, (_, row) => decomposition.vectors.get(row, col)),
   );
 }
 
@@ -126,35 +149,16 @@ export function splineColumns(time: Float64Array, terms: number, degree: number)
   if (!Number.isInteger(terms) || terms < degree + 1) {
     throw new Error(`PLD spline_n_knots must be at least ${degree + 1} for degree ${degree}.`);
   }
-  const sorted = Array.from(time).sort((a, b) => a - b);
-  const min = sorted[0];
-  const max = sorted.at(-1)!;
-  if (!(max > min)) throw new Error("PLD needs observations at distinct times.");
-  const inside = terms - degree - 1;
-  const knots = [
-    ...Array(degree + 1).fill(min),
-    ...Array.from({ length: inside }, (_, i) => quantile(sorted, (i + 1) / (inside + 1))),
-    ...Array(degree + 1).fill(max),
-  ];
-  const result = Array.from({ length: terms }, () => new Float64Array(time.length));
-  for (let row = 0; row < time.length; row++) {
-    const x = time[row];
-    let basis = Float64Array.from({ length: knots.length - 1 }, (_, i) =>
-      x >= knots[i] && x < knots[i + 1] ? 1 : 0,
-    );
-    if (x === max) basis[terms - 1] = 1;
-    for (let d = 1; d <= degree; d++) {
-      basis = Float64Array.from({ length: knots.length - d - 1 }, (_, i) => {
-        const left = knots[i + d] - knots[i];
-        const right = knots[i + d + 1] - knots[i + 1];
-        return (
-          (left ? ((x - knots[i]) / left) * basis[i] : 0) +
-          (right ? ((knots[i + d + 1] - x) / right) * basis[i + 1] : 0)
-        );
-      });
-    }
-    for (let col = 0; col < terms; col++) result[col][row] = basis[col];
+  let min = Infinity;
+  let max = -Infinity;
+  for (const value of time) {
+    min = Math.min(min, value);
+    max = Math.max(max, value);
   }
+  if (!(max > min)) throw new Error("PLD needs observations at distinct times.");
+  // Both correctors use the same Patsy/SciPy dense B-spline construction. Reuse
+  // its de Boor operation order rather than a different Cox recursion.
+  const result = createSplineColumns(time, { nKnots: terms, degree });
   result.push(new Float64Array(time.length).fill(1));
   return result;
 }
@@ -207,11 +211,17 @@ export function sparseSplineColumns(time: Float64Array, terms: number, degree: n
 export function modelUncertainty(
   columns: Float64Array[],
   coefficients: number[],
-  cholesky: CholeskyDecomposition,
+  cholesky: CholeskyDecomposition | null,
   rows: number,
   seed?: number,
+  precision?: Matrix,
+  sparse = false,
 ) {
-  const covariance = cholesky.solve(Matrix.eye(coefficients.length));
+  const identity = Matrix.eye(coefficients.length);
+  const covariance = precision
+    ? new LuDecomposition(precision).solve(identity)
+    : cholesky?.solve(identity);
+  if (!covariance) throw new Error("PLD uncertainty propagation requires coefficient precision.");
   for (let i = 0; i < coefficients.length; i++) {
     for (let j = 0; j < i; j++) {
       const value = (covariance.get(i, j) + covariance.get(j, i)) / 2;
@@ -220,9 +230,20 @@ export function modelUncertainty(
     }
   }
   const factor = new CholeskyDecomposition(covariance);
-  if (!factor.isPositiveDefinite())
-    throw new Error("PLD coefficient covariance is not positive definite.");
-  const lower = factor.lowerTriangularMatrix;
+  // NumPy's multivariate_normal samples through an SVD even for numerically
+  // non-positive covariance. A failed Cholesky must not reject a valid LU fit.
+  let transform: Matrix;
+  if (factor.isPositiveDefinite()) transform = factor.lowerTriangularMatrix;
+  else {
+    const decomposition = new SingularValueDecomposition(covariance);
+    const vectors = decomposition.rightSingularVectors;
+    const scales = decomposition.diagonal.map(Math.sqrt);
+    transform = vectors.clone();
+    for (let i = 0; i < transform.rows; i++) {
+      for (let j = 0; j < transform.columns; j++)
+        transform.set(i, j, vectors.get(i, j) * scales[j]);
+    }
+  }
   let state = seed === undefined ? 0 : seed | 0;
   const random =
     seed === undefined
@@ -240,10 +261,10 @@ export function modelUncertainty(
   for (let draw = 0; draw < 100; draw++) {
     const noise = Array.from({ length: coefficients.length }, normal);
     const weights = coefficients.map((value, i) => {
-      for (let j = 0; j <= i; j++) value += lower.get(i, j) * noise[j];
+      for (let j = 0; j < coefficients.length; j++) value += transform.get(i, j) * noise[j];
       return value;
     });
-    const model = multiplyColumns(columns, weights, rows);
+    const model = multiplyColumns(columns, weights, rows, sparse);
     model.forEach((value, row) => {
       samples[row].push(value);
     });
@@ -261,11 +282,22 @@ export function multiplyColumns(
   columns: Float64Array[],
   coefficients: ArrayLike<number>,
   rows: number,
+  sparse = false,
+  columnMajor = false,
 ) {
+  if (!sparse) {
+    return columnMajor
+      ? multiplyDenseColumnMajor(columns, coefficients, rows)
+      : multiplyDenseRowMajor(columns, coefficients, rows);
+  }
   const model = new Float64Array(rows);
   columns.forEach((column, index) => {
     const weight = coefficients[index];
-    for (let row = 0; row < rows; row++) model[row] += column[row] * weight;
+    for (let row = 0; row < rows; row++) {
+      // Native CSR matvec traverses sorted nonzeros with contracted updates.
+      // Production sparse designs are constructed in ascending column order.
+      model[row] = fusedMultiplyAdd(column[row], weight, model[row]);
+    }
   });
   return model;
 }
@@ -276,31 +308,66 @@ export function fitCoefficients(
   errors: Float64Array,
   mask: readonly boolean[],
   priors: number[],
+  singlePrecisionFlux = false,
+  singlePrecisionErrors = false,
+  sparse = false,
 ) {
   const count = columns.length;
   const precision = new Matrix(count, count);
   const target = Matrix.zeros(count, 1);
+  const selectedRows = mask.flatMap((selected, row) => (selected ? [row] : []));
+  const weightedFluxVector = new Float64Array(selectedRows.length);
+  let selectedIndex = 0;
   for (let row = 0; row < flux.length; row++) {
     if (!mask[row]) continue;
-    const weight = 1 / (errors[row] * errors[row]);
+    // NumPy computes flux_err**2 in the input uncertainty dtype. The vector
+    // flux/variance is also float32 when both operands are float32; widening
+    // before this division changes the fitted model at observable precision.
+    const variance = singlePrecisionErrors
+      ? Math.fround(errors[row] * errors[row])
+      : errors[row] * errors[row];
+    const ratio = flux[row] / variance;
+    const weightedFlux = singlePrecisionFlux && singlePrecisionErrors ? Math.fround(ratio) : ratio;
+    weightedFluxVector[selectedIndex++] = weightedFlux;
+    // SparseDesignMatrix uses X.multiply(csr_matrix(1 / flux_err**2)).
+    // Unlike the dense X/variance branch, the reciprocal is rounded in the
+    // uncertainty dtype before multiplying the double design matrix.
+    const inverseVariance = singlePrecisionErrors ? Math.fround(1 / variance) : 1 / variance;
     for (let i = 0; i < count; i++) {
-      const weighted = columns[i][row] * weight;
-      target.set(i, 0, target.get(i, 0) + weighted * flux[row]);
-      for (let j = 0; j <= i; j++) {
-        precision.set(i, j, precision.get(i, j) + weighted * columns[j][row]);
+      if (sparse)
+        target.set(i, 0, fusedMultiplyAdd(columns[i][row], weightedFlux, target.get(i, 0)));
+      for (let j = 0; j < count; j++) {
+        const weightedColumn = sparse
+          ? columns[j][row] * inverseVariance
+          : columns[j][row] / variance;
+        precision.set(i, j, fusedMultiplyAdd(columns[i][row], weightedColumn, precision.get(i, j)));
       }
     }
   }
+  if (!sparse) {
+    // Boolean row selection produces C-contiguous X; X.T is F contiguous.
+    const transposedColumns = selectedRows.map((row) =>
+      Float64Array.from(columns, (column) => column[row]),
+    );
+    const denseTarget = multiplyDenseColumnMajor(transposedColumns, weightedFluxVector, count);
+    for (let i = 0; i < count; i++) target.set(i, 0, denseTarget[i]);
+  }
   for (let i = 0; i < count; i++) {
     precision.set(i, i, precision.get(i, i) + 1 / (priors[i] * priors[i]));
-    for (let j = 0; j < i; j++) precision.set(j, i, precision.get(i, j));
   }
-  const cholesky = new CholeskyDecomposition(precision);
-  if (!cholesky.isPositiveDefinite()) throw new Error("PLD fit is numerically singular.");
-  const coefficients = cholesky.solve(target).to1DArray();
+  // RegressionCorrector uses np.linalg.solve (pivoted LU), not a Cholesky solve.
+  const coefficients = Array.from(
+    solveDenseLinearSystem(precision.to2DArray(), target.to1DArray()),
+  );
   if (coefficients.some((value) => !Number.isFinite(value)))
     throw new Error("PLD fit is not finite.");
-  return { coefficients, cholesky };
+  const factor = precision.isSymmetric() ? new CholeskyDecomposition(precision) : null;
+  return {
+    coefficients,
+    precision,
+    target,
+    cholesky: factor?.isPositiveDefinite() ? factor : null,
+  };
 }
 
 /** Astropy sigma_clip defaults: median, population standard deviation, maxiters=5. */

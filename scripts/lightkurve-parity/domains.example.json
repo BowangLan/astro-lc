@@ -1,0 +1,24 @@
+{
+  "sap": {
+    "apertureMask": ["default", "pipeline", "threshold", "all", "background", "empty"],
+    "fluxMethod": ["sum", "mean", "median"],
+    "centroidMethod": ["moments", "quadratic"],
+    "threshold": [1, 3, 5],
+    "referencePixelMode": ["center", "all"]
+  },
+  "pld": {
+    "pldOrder": [1, 2, 3],
+    "pcaComponents": [3, 8],
+    "restoreTrend": [false, true],
+    "sparse": [false, true],
+    "randomSeed": [42]
+  },
+  "sff": {
+    "windows": [1, 4, 20],
+    "bins": [3, 5],
+    "timescale": [0.5, 1.5],
+    "restoreTrend": [false, true],
+    "sparse": [false, true],
+    "randomSeed": [42]
+  }
+}

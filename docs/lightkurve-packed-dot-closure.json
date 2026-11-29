@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "comparison": "Exact numerical equality; no tolerance; signed zeros numerically equal",
+  "sourceHashes": {
+    "apps/web/src/lib/numerics/blas/blas-packed-dot.ts": "2d08e406dfd513a6b0f1704a62de7c0cdeae9626432202d51fd7459adc0ca30c",
+    "apps/web/src/lib/numerics/ieee754/ieee754-arithmetic.ts": "26cde313652ca92aa899f88e4420d7df5bd01b67fd48b84d963b9dbb041a75bd",
+    "scripts/lightkurve-parity/centroid-closure-packed-dot.ts": "0e963c264b1cdb70c63029b34fc843394be0941070116954c0b1261a856d8912",
+    "scripts/lightkurve-parity/centroid-closure-packed-dot-reference.py": "fb9792de56bb8bd4a9fb0231b028f0063d3c5bf034ce88cbde303a874403d56a",
+    "scripts/lightkurve-parity/centroid-closure-ddot-disassemble.py": "b3cc1964c363a3b5c37bc6c2ed755a7b29ddf9e9e2a8cc725287fd53803318bf",
+    "scripts/lightkurve-parity/packed-dot64-fixtures.py": "6c8222d6344ffa0a0e36cd8c9bade87a13f13a1a9ce90d88f4af3b4334d51b2a",
+    "scripts/lightkurve-parity/packed-dot64-validate.ts": "3dc9ac1d3f184c76d1551e55a18ea8fbf6a3415b3b3e6450c168d294de25530a"
+  },
+  "nativeReferenceHashes": {
+    ".cache/lightkurve-parity/contiguous-dot-native.json": "2c7ef5de407803cdcd3908f6732d4b3ecabde2a8c4980be6cde4960e218147df",
+    ".cache/lightkurve-parity/packed-dot-alignment-native.json": "9b2c2e5e174d5c3359f3257099c4cbd480fdf30eceb1636c32e813f5fb73f8ac"
+  },
+  "nativeMetadata": {
+    "seed": 4922245557168720000,
+    "generatorSha256": "fb9792de56bb8bd4a9fb0231b028f0063d3c5bf034ce88cbde303a874403d56a",
+    "numpy": "2.5.5",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "library": "/System/Library/Frameworks/Accelerate.framework/Accelerate"
+  },
+  "nativeInspection": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "nativeImage": "/System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libBLAS.dylib",
+    "symbol": "cblas_ddot; private contiguous fallback identified by followed branches",
+    "kernelOffsetRelativeToCblas": -888888,
+    "observedKernelByteLength": 700,
+    "observedKernelBytesSha256": "659c61138b0d2ee12fcc4a68bcee651e17a7e159cc5cb4465de3edd8f282e0cc",
+    "inspectionTool": "Capstone 5.0.9 installed only under /tmp/astro-lc-ddot-capstone; read-only process memory",
+    "scope": "Native fallback selected for measured64/128-element contiguous increments1. Byte offset is diagnostic environment provenance, not production arithmetic."
+  },
+  "counts": {
+    "productionCanonical64Cases": 1536,
+    "productionCanonical64Exact": 1536,
+    "productionUniqueValuePairs": 544,
+    "originalDiagnosticCases": 1024,
+    "originalDiagnosticExact": 1024,
+    "sameValueOffsetDiagnosticCases": 4096,
+    "sameValueOffsetDiagnosticExact": 4096,
+    "sameValuePairs": 64,
+    "pairsWhoseResultChangesWithRhsAlignment16": 27
+  },
+  "productionScope": "Exactly64 values per operand, interpreted as independently packed native buffers whose RHS starts on a16-byte boundary. JavaScript physical memory addresses do not select the arithmetic.",
+  "diagnosticScope": "Independent native64/128 dots, plus identical values at all8 left and8 right double offsets. Diagnostic prefix1 is selected only for RHS native pointer8mod16; prefix2 for pointer0mod16. No extra measured variation within an alignment16 class, despite all64-byte positions being exercised.",
+  "arithmeticOrigin": "Read-only inspection of cblas_ddot's native contiguous-increment1 path. Separate prefix/tail products seed four SIMD register pairs;8-wide FMA groups, intermediate merge, final4/2-term updates, then horizontal reduction. Implementation contains no native code bytes, target values, or fitted corrections.",
+  "failures": []
+}

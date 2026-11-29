@@ -93,7 +93,9 @@ test("layer-extraction.worker executes SAP, PLD, and SFF with all options", asyn
       ...sffBase,
       windows: 4,
       bins: 5,
-      timescale: 1.5,
+      // The four-day synthetic input needs >=4 time-spline basis terms.
+      // Lightkurve rejects the old 1.5-day setting (only two terms).
+      timescale: 0.5,
       restoreTrend: true,
     });
     expect(sffRes.type).toBe("result");

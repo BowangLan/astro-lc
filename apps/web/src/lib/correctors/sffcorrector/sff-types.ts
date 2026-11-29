@@ -7,8 +7,9 @@
 /** Minimal light-curve and centroid data needed by SFF; independent of FITS and UI state. */
 export interface SffInput {
   time: Float64Array;
-  flux: Float64Array;
-  fluxError?: Float64Array | null;
+  /** Preserve the source scalar dtype: Lightkurve normalizes in that dtype. */
+  flux: Float32Array | Float64Array;
+  fluxError?: Float32Array | Float64Array | null;
   centroidCol: Float64Array;
   centroidRow: Float64Array;
   unit?: string | null;

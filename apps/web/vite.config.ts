@@ -6,18 +6,21 @@ import { fileURLToPath, URL } from "node:url";
 import { defineConfig, loadEnv } from "vite";
 import type { Plugin } from "vite";
 
-function pldLicenseNotices(): Plugin {
+function numericalLicenseNotices(): Plugin {
   return {
-    name: "pld-license-notices",
+    name: "numerical-license-notices",
     apply: "build",
     generateBundle() {
-      const directory = "./src/lib/correctors/pldcorrector/";
       const notices = [
-        ["Lightkurve — MIT License", "LICENSE"],
-        ["NumPy — BSD License", "NUMPY_LICENSE"],
+        ["Lightkurve — MIT License", "correctors/pldcorrector/LICENSE"],
+        ["NumPy — BSD License", "correctors/pldcorrector/NUMPY_LICENSE"],
+        ["fbpca — BSD License", "correctors/pldcorrector/FBPCA_LICENSE"],
+        ["LAPACK — BSD License", "correctors/pldcorrector/LAPACK_LICENSE"],
+        ["SciPy / MINPACK — BSD License", "correctors/sffcorrector/SCIPY_LICENSE"],
+        ["Astropy — BSD License", "correctors/sffcorrector/ASTROPY_LICENSE"],
       ].map(
         ([title, filename]) =>
-          `${title}\n\n${readFileSync(new URL(directory + filename, import.meta.url), "utf8")}`,
+          `${title}\n\n${readFileSync(new URL("./src/lib/" + filename, import.meta.url), "utf8")}`,
       );
       this.emitFile({
         type: "asset",
@@ -41,7 +44,7 @@ export default defineConfig(({ mode }) => {
       tanstackRouter({ target: "react", autoCodeSplitting: true }),
       react(),
       tailwindcss(),
-      pldLicenseNotices(),
+      numericalLicenseNotices(),
     ],
     resolve: {
       alias: {

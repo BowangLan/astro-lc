@@ -41,8 +41,10 @@ export interface PldOptions {
   sigma?: number;
   niters?: number;
   propagate_errors?: boolean;
-  /** Optional reproducibility seed for the reference's stochastic 100-draw uncertainty estimate. */
+  /** Reproducibility seed for randomized PCA and the stochastic uncertainty estimate. */
   random_seed?: number;
+  /** Optional numerical-stage instrumentation; vectors remain owned by the corrector. */
+  pca_trace?: (stage: string, vectors: readonly Float64Array[]) => void;
 }
 
 export interface PldDiagnostics {

@@ -1,0 +1,79 @@
+{
+  "native": "ctypes.CDLL(None).fma",
+  "seed": 765913,
+  "corpusSha256": "78b22a513ec360ad044e6d2cce96850a57acd871ec43f311fcd2ce52fc24f8f8",
+  "cases": [
+    {
+      "index": 0,
+      "bits": ["55304b05d15d11d4", "2bb4d546caf3d9f7", "c0f536f61a0c6c0e", "3d7c0761924e78c0"]
+    },
+    {
+      "index": 1,
+      "bits": ["4f9d8ce52776c21c", "3e533014b0f58051", "ce01b80e82a28fa0", "ca881bc0ec94a920"]
+    },
+    {
+      "index": 2,
+      "bits": ["cd0383ad94c694bd", "cb45477483192b90", "d859f3fa40181b1f", "d4f740e6df6e5ac0"]
+    },
+    {
+      "index": 7,
+      "bits": ["4b1cbad4f3e2a30b", "5173d7512b0e76a9", "dca1d03e97283f49", "593ae908ed7ad10c"]
+    },
+    {
+      "index": 13,
+      "bits": ["2716562e1319772a", "a602e3e906707273", "0d2a5f1fd327e1cd", "096da2f61ec42200"]
+    },
+    {
+      "index": 9999,
+      "bits": ["4e12f3fc4027a253", "28a6d6cacc7fff54", "b6cb0dea609faa8a", "b356668e69087e20"]
+    },
+    {
+      "index": 333332,
+      "bits": ["b889ad86631c868a", "c463673eee5be119", "bcff23c1a5c14aa3", "399bab7f7c59b5e8"]
+    },
+    {
+      "index": 333333,
+      "bits": ["da31d715e29cff06", "c7ab2bb0e5286df4", "e1ee4bac36ae2e92", "de67edef2d760480"]
+    },
+    {
+      "index": 333334,
+      "bits": ["5a1e34116bd733ce", "c4073eec618364ce", "5e35f0d0834df2a0", "5af176194c16ec1e"]
+    },
+    {
+      "index": 333350,
+      "bits": ["d0d7a2b8913cd3d4", "cef2e0f5a1a4dfd8", "dfdbe36095c8e19c", "dc6b3d6b82bcc900"]
+    },
+    {
+      "index": 333355,
+      "bits": ["a8cabde70e56d3c4", "4b3ac068c52909f6", "34165b16b3eee5b2", "b0d5600349a2b12c"]
+    },
+    {
+      "index": 499999,
+      "bits": ["d368fb15e3b1813f", "2632018dfc51caa4", "39ac1ce600291f4e", "b63aa636b50c12e0"]
+    },
+    {
+      "index": 666665,
+      "bits": ["d624ba90fe9ed786", "c4218d45a6b3964a", "da56bd4068d63112", "5716d10a42e4d0bc"]
+    },
+    {
+      "index": 666666,
+      "bits": ["52cbb4d5c64db64a", "b2e3eb86c16ae3ab", "154d02fdedb9a8d3", "c5c13f4b9c5cd2cb"]
+    },
+    {
+      "index": 666667,
+      "bits": ["d8909169eb0f1be8", "2f848c2e5403556e", "0a4965455747ae18", "c82546ecbdab0aae"]
+    },
+    {
+      "index": 700000,
+      "bits": ["389dda5792734de3", "5beda665b0dfa5da", "432a1621af95e7de", "549ba91ae12620e7"]
+    },
+    {
+      "index": 999998,
+      "bits": ["38d415c4ed9b8426", "c31b1c19e9bd8d22", "e314409809877a5c", "e314409809877a5c"]
+    },
+    {
+      "index": 999999,
+      "bits": ["2d40c599cb018bfe", "a7615177dbac002d", "df87ef8ad7031b08", "df87ef8ad7031b08"]
+    }
+  ]
+}

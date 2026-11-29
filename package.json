@@ -12,7 +12,8 @@
     "typecheck": "turbo run typecheck",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "doctor": "turbo run doctor"
+    "doctor": "turbo run doctor",
+    "parity:lightkurve": "uv run --locked --project apps/api python scripts/lightkurve-parity/check.py"
   },
   "devDependencies": {
     "oxfmt": "^0.80.0",

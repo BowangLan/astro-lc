@@ -1,0 +1,2451 @@
+{
+  "schema": 1,
+  "applicationSourceHashes": {
+    "apps/web/src/features/studio/fits-file.ts": "f8433a9848565983e53568b71e47e5b2a0545926f8c8b789bd2ccf5240ae7e18",
+    "apps/web/src/features/studio/fits.ts": "28cb606063b5d51ae532bd063993192001bf1f7dfa4b6eff72642a85237a6eca",
+    "apps/web/src/features/studio/layer-constraints.ts": "6f6609b62485c6de8046d1974cff8613c959acc77968fda93b7b892b3715ea71",
+    "apps/web/src/features/studio/layer-extraction.worker.ts": "68e44258112968c50f94081a29ac0e3779c84bb540d35cfcce541b320cfb0f10",
+    "apps/web/src/features/studio/light-curve-layer.ts": "e78cb55bcc6dfc6ce42e4a689c312993ec8a1ff6319ea34ba075a6bd0adcec49",
+    "apps/web/src/lib/correctors/pldcorrector/pld-numerics.ts": "da9cc00dcd74d0aac656c57ba6030c98eb7a399f89008034f86de810eb50aca8",
+    "apps/web/src/lib/correctors/pldcorrector/pld-pca-bidiagonal-factorization.ts": "5361e51315307b8f78f15a44f2aa73652137628afd123272c319c785b1f32052",
+    "apps/web/src/lib/correctors/pldcorrector/pld-pca-bidiagonal-svd.ts": "fbbe13990f84f88210c2b6aac2e8431f6db0c1e51b479cd50fad88be8e125919",
+    "apps/web/src/lib/correctors/pldcorrector/pld-pca-general-svd.ts": "04096236760d1eb53b99945d16e2d840bf17c1701a08891f4540cce8c38bb150",
+    "apps/web/src/lib/correctors/pldcorrector/pld-pca-lq.ts": "1f0d4996ab0303a79aff5456c922e10d0f79c3208b4d397a4d276992a9324ef6",
+    "apps/web/src/lib/correctors/pldcorrector/pld-pca-qr.ts": "3a11262d1e91495dffb64d1efc3223a75d3a87d4cfbb2885f3aeae068a9bb2d7",
+    "apps/web/src/lib/correctors/pldcorrector/pld-pca-svd.ts": "8eec2c22ab2b244a8a01bb87d9d05b420b9123ef49513d35965a17a7cdd5f832",
+    "apps/web/src/lib/correctors/pldcorrector/pld-pca.ts": "08f78b28c241204b95d9ade6f1dc5b0edd59f103ba2ddeea77bda75002edcc96",
+    "apps/web/src/lib/correctors/pldcorrector/pld-types.ts": "1803c624fbcd0709eca009244613009cd06e3124739ead5227c82d07698dafef",
+    "apps/web/src/lib/correctors/pldcorrector/pldcorrector.ts": "1be54f71ed2a8637fc37c39c1c6bb4954103e85f72b41bc45a5207843e224280",
+    "apps/web/src/lib/correctors/sffcorrector/sff-gaussian-fit.ts": "d3a73b8bdcf0b122462659de680e2ec2e840ac9fa983e36e7d6dfe2a38cdff78",
+    "apps/web/src/lib/correctors/sffcorrector/sff-numerics.ts": "a725a01d62819548580fbc03d1296a78492537fe17874d39e8922779f1d214b6",
+    "apps/web/src/lib/correctors/sffcorrector/sff-types.ts": "3da9bd2023ef10a7afa9f71ce7da02dffc27bba9a71aca19c9be46c07a3f66c7",
+    "apps/web/src/lib/correctors/sffcorrector/sffcorrector.ts": "e11a5534baff8f2ce5495184fa0ebc55b3a8ffdc857b7c0f1f84208d6cdce95b",
+    "apps/web/src/lib/numerics/blas/blas-dense-column-major.ts": "0ef5782b7129b912db25f68cc0eefbf023c6be9d712e05cc4125e5158f6771bd",
+    "apps/web/src/lib/numerics/blas/blas-dense-matrix-product.ts": "e519b741fb41c1308639ec48180aaa82797816f455ee9827d8398b5b292383ff",
+    "apps/web/src/lib/numerics/blas/blas-dense-row-major.ts": "42df290b408d570ff9bb6fe7fc9861980a6af7c3806ce7a6ecc9641a5f09f3fe",
+    "apps/web/src/lib/numerics/blas/blas-fortran-matrix-product.ts": "2353bb55be6e1a8a92ec6a5f71df2d4d3b628f91e670906ffd1c42fcb0dd83b2",
+    "apps/web/src/lib/numerics/blas/blas-packed-dot.ts": "2d08e406dfd513a6b0f1704a62de7c0cdeae9626432202d51fd7459adc0ca30c",
+    "apps/web/src/lib/numerics/blas/blas-schur-complement.ts": "bd3beb6df5c5d4fd807f00bde4fc0a2181b80673a585f3126829b20602042acd",
+    "apps/web/src/lib/numerics/ieee754/ieee754-arithmetic.ts": "26cde313652ca92aa899f88e4420d7df5bd01b67fd48b84d963b9dbb041a75bd",
+    "apps/web/src/lib/numerics/lapack/lapack-linear-solve.ts": "ef525349a22fd123c16aca201d9a496893793d6f5cb646c734089606cfc9ccc7",
+    "apps/web/src/lib/numerics/lapack/lapack-lu-factorization.ts": "1e3b6a70f779e3d59818f9918002262640b19e242c37544bc7f13c772978d91d",
+    "apps/web/src/lib/numerics/lapack/lapack-lu-types.ts": "09bf7ea9342bb9ca7d1f5a7729d72c0c833c0780fbf6e1629b3613fceb51051e",
+    "apps/web/src/lib/numerics/lapack/lapack-panel-trsm.ts": "69e775a5c4d09799b7ac385a94d1bc2428b3d9eb3f8c8d4707d0e0568d587c27",
+    "apps/web/src/lib/numerics/lapack/lapack-triangular-solves.ts": "9a65579753f94dfb7ef45b9270c6f24590b321f35148d3f33c3cd66f261f354b",
+    "apps/web/src/lib/photometry/sap/sap-centroids.ts": "6738214bb9ffcffc46a5f924824228e75a003e97317e8cc54934925c9763af02",
+    "apps/web/src/lib/photometry/sap/sap-numerics.ts": "9917be1c665adc7dda14a7d25f752b5a21b9ac21866837cdfceda136edbbf48e",
+    "apps/web/src/lib/photometry/sap/sap-photometry.ts": "2dc3880a9e410aa4764be32f43d3d81bd1337bc6d032e1bf69503ef7c9377773",
+    "apps/web/src/lib/photometry/sap/sap-types.ts": "0ac2ee72b86f7e2b66734f6ccb88d2e366a5e72627968727cb2d29d40d7307c7"
+  },
+  "metadata": {
+    "portableDependencies": {
+      "ml-matrix": {
+        "version": "6.15.1",
+        "packagePath": "apps/web/node_modules/ml-matrix/package.json",
+        "packageSha256": "e49411bae5aca4fa655a727544fe647b88a9718e31dd092e24a320f303f6cf4f",
+        "entrypointPath": "apps/web/node_modules/ml-matrix/matrix.mjs",
+        "entrypointSha256": "d2fb25926e8be4aa7c1878d82030a23c369f6b79d2377da4b11ab5a7756e662c"
+      }
+    },
+    "inputs": [
+      {
+        "path": ".cache/lightkurve-parity/pca-general-svd/2c8cb6796832f9c807767a36cf120215847d393a0b041ec23c3d182695412b84.json",
+        "sha256": "2b3c347812ae1707641034a932ae13a4c1aacce9046a66b2ef21ce27a283ee86"
+      },
+      {
+        "path": ".cache/lightkurve-parity/pca-general-svd/3ca2af1ffa0265462a471cf957d4d680c99c61d5ddcee381f817274b03bf4112.json",
+        "sha256": "a560e1e77dececa93df2f61a61ed2065bb3a2459c2dcd2064b55edff5e6fb65d"
+      },
+      {
+        "path": ".cache/lightkurve-parity/pca-general-svd/8dab954455f8b1d0124c8ac47fcae30f6380d42b7a320ef4128f0efd72a465b4.json",
+        "sha256": "3ae7f667567ca5d4e04145695968dab57bf7f2d49c43a92c319ca36b8a39f544"
+      },
+      {
+        "path": ".cache/lightkurve-parity/pca-general-svd/006c11f540a0b900740befcc1edc10b8068b04bf62a9f431d8f6199aaf8ebe3c.json",
+        "sha256": "fcab441c21da0cf9a6d835c814dcaeea4ca86ae628f16b42524063a8d2eee7f5"
+      },
+      {
+        "path": ".cache/lightkurve-parity/pca-general-svd/f3db1d7cdd3e58b35d724cacf57d84ed7b1a677d74ed2c58e5daf596ef9f9d95.json",
+        "sha256": "1af9c8544ef4372086f89168f564d1a3cec91c4ff60bf01a25bee50cc4e71cf4"
+      },
+      {
+        "path": ".cache/lightkurve-parity/pca-general-svd/d56ef4222c3d1b1123f89b17371f29dc226ffa5e17eaa567f2a365f58098e39b.json",
+        "sha256": "0a3f2a076c7a02894564274ec902a75e2170a1d4d8e39d3171ee0a024dffe22f"
+      },
+      {
+        "path": ".cache/lightkurve-parity/pca-general-svd/c1ea5140652a5b275cdcb9f4c0de65617e082464d02ce43424a2bfbfbad45cb9.json",
+        "sha256": "c6d2f17219c90aca0ef47c0bbb60c1170ed7b6e595e02b46fbbb5f0fd9f07552"
+      },
+      {
+        "path": ".cache/lightkurve-parity/pca-general-svd/7b1a1897f432eb2dd1e946d35a3bbe4a45cc246cc9c5bd66f138e20c47b92a27.json",
+        "sha256": "df958586dc0fd4379592d8ee8c9d6fce216eca1729a5d975bd7dd91233c6ce25"
+      },
+      {
+        "path": ".cache/lightkurve-parity/pca-general-svd/independent.json",
+        "sha256": "8bf14348c04e3c2a760f4622f4bce224fdb09bae15e05b5d8039c6a80c7d9d8e"
+      }
+    ],
+    "generatorSha256": "d22bb6b2008c1470ea28c3b0c0e63799251ce7e9fd5be50ffb949b2d64c1a7d8"
+  },
+  "summary": {
+    "cases": 157,
+    "exact": 157
+  },
+  "results": [
+    {
+      "id": "2c8cb6796832f9c807767a36cf120215847d393a0b041ec23c3d182695412b84",
+      "independent": false,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3ca2af1ffa0265462a471cf957d4d680c99c61d5ddcee381f817274b03bf4112",
+      "independent": false,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "8dab954455f8b1d0124c8ac47fcae30f6380d42b7a320ef4128f0efd72a465b4",
+      "independent": false,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "006c11f540a0b900740befcc1edc10b8068b04bf62a9f431d8f6199aaf8ebe3c",
+      "independent": false,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "f3db1d7cdd3e58b35d724cacf57d84ed7b1a677d74ed2c58e5daf596ef9f9d95",
+      "independent": false,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "d56ef4222c3d1b1123f89b17371f29dc226ffa5e17eaa567f2a365f58098e39b",
+      "independent": false,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "c1ea5140652a5b275cdcb9f4c0de65617e082464d02ce43424a2bfbfbad45cb9",
+      "independent": false,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "7b1a1897f432eb2dd1e946d35a3bbe4a45cc246cc9c5bd66f138e20c47b92a27",
+      "independent": false,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-6-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-6-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-6-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-6-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-6-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-6-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-6-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-6-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-7-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-7-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-7-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-7-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-7-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-7-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-7-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-7-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "4-8-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "4-8-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "4-8-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "4-8-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "4-8-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "4-8-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "4-8-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "4-8-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-9-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-9-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-9-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-9-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-9-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-9-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-9-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-9-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-12-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-12-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-12-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-12-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-12-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-12-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-12-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-12-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-29-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-29-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-29-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-29-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-29-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-29-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-29-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-29-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-60-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-60-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-60-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-60-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-60-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-60-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-60-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5-60-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "6-12-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "6-12-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "6-12-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "6-12-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "6-12-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "6-12-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "6-12-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "6-12-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "7-13-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "7-13-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "7-13-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "7-13-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "7-13-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "7-13-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "7-13-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "7-13-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "8-16-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "8-16-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "8-16-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "8-16-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "8-16-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "8-16-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "8-16-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "8-16-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "12-24-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "12-24-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "12-24-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "12-24-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "12-24-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "12-24-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "12-24-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "12-24-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "16-32-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "16-32-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "16-32-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "16-32-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "16-32-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "16-32-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "16-32-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "16-32-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-37-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-37-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-37-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-37-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-37-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-37-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-37-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-37-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-60-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-60-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-60-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-60-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-60-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-60-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-60-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-60-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-136-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-136-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-136-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-136-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-136-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-136-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-136-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-136-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "24-48-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "24-48-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "24-48-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "24-48-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "24-48-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "24-48-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "24-48-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "24-48-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "25-50-normal-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "25-50-normal-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "25-50-positive-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "25-50-positive-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "25-50-cancellation-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "25-50-cancellation-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "25-50-binary-scaled-0",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "25-50-binary-scaled-1",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-7-zero",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-7-rank-one",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-7-repeated",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-7-global-small",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "3-7-global-large",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-37-zero",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-37-repeated",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-37-global-small",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "18-37-global-large",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "25-50-zero",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "25-50-repeated",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "25-50-global-small",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "25-50-global-large",
+      "independent": true,
+      "comparisons": {
+        "packed": {
+          "exact": true
+        },
+        "tau": {
+          "exact": true
+        },
+        "orthogonal": {
+          "exact": true
+        }
+      }
+    }
+  ]
+}

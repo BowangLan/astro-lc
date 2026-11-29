@@ -5,6 +5,8 @@
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/targetpixelfile.py
  */
 import { estimateCentroids } from "./sap-centroids";
+import { sourceRound } from "./sap-numerics";
+import type { SourceRound } from "./sap-numerics";
 import type {
   ResolvedSapApertureMask,
   SapCentroidMethod,
@@ -19,7 +21,11 @@ import type {
 const reference =
   "lightkurve/TargetPixelFile.extract_aperture_photometry@f762d52b09f0e928b691e4a5700dcb849fcbcb27";
 
-function nanMedian(values: ArrayLike<number>, length = values.length): number {
+function nanMedian(
+  values: ArrayLike<number>,
+  length = values.length,
+  round: SourceRound = (value) => value,
+): number {
   const nonNaN: number[] = [];
   for (let i = 0; i < length; i++) {
     const value = values[i];
@@ -28,7 +34,7 @@ function nanMedian(values: ArrayLike<number>, length = values.length): number {
   if (nonNaN.length === 0) return NaN;
   nonNaN.sort((a, b) => a - b);
   const mid = Math.floor(nonNaN.length / 2);
-  return nonNaN.length % 2 === 1 ? nonNaN[mid] : (nonNaN[mid - 1] + nonNaN[mid]) / 2;
+  return nonNaN.length % 2 === 1 ? nonNaN[mid] : round(round(nonNaN[mid - 1] + nonNaN[mid]) / 2);
 }
 
 function validateFrameGeometry(frames: SapPixelFrames, cadenceRows: Uint32Array): number {
@@ -67,7 +73,7 @@ export function computeMedianImage(
     for (let i = 0; i < count; i++) {
       column[i] = values[cadenceRows[i] * frameSize + pixel];
     }
-    image[pixel] = nanMedian(column, count);
+    image[pixel] = nanMedian(column, count, sourceRound(values));
   }
 
   return image;
@@ -85,6 +91,7 @@ export function createThresholdMask(
   height: number,
   threshold = 3,
   referencePixel: "center" | readonly [number, number] | null = "center",
+  float32 = false,
 ): boolean[] {
   if (!Number.isInteger(width) || width <= 0 || !Number.isInteger(height) || height <= 0) {
     throw new Error("Pixel frame dimensions must be positive integers.");
@@ -105,11 +112,12 @@ export function createThresholdMask(
     if (Number.isFinite(value)) finiteVals.push(value);
   }
 
-  const finiteMedian = nanMedian(finiteVals);
-  const absDeviations = finiteVals.map((value) => Math.abs(value - finiteMedian));
-  const mad = nanMedian(absDeviations);
-  const overallMedian = nanMedian(medianImage);
-  const madCut = 1.4826 * mad * threshold + overallMedian;
+  const round = float32 ? Math.fround : (value: number) => value;
+  const finiteMedian = nanMedian(finiteVals, finiteVals.length, round);
+  const absDeviations = finiteVals.map((value) => Math.abs(round(value - finiteMedian)));
+  const mad = nanMedian(absDeviations, absDeviations.length, round);
+  const overallMedian = nanMedian(medianImage, medianImage.length, round);
+  const madCut = round(round(round(1.4826 * mad) * threshold) + overallMedian);
 
   const selected = new Array<boolean>(size);
   let anySelected = false;
@@ -248,10 +256,18 @@ export function resolveSapApertureMask(
         height,
         options.threshold ?? 3,
         options.reference_pixel === undefined ? "center" : options.reference_pixel,
+        frames.values instanceof Float32Array,
       );
     } else if (kind === "background") {
       const medianImage = options.medianImage ?? computeMedianImage(frames);
-      const sourceMask = createThresholdMask(medianImage, width, height, 0, null);
+      const sourceMask = createThresholdMask(
+        medianImage,
+        width,
+        height,
+        0,
+        null,
+        frames.values instanceof Float32Array,
+      );
       resolvedMaskKind = "background";
       mask = sourceMask.map((on) => !on);
     } else if (kind === "empty") {
@@ -334,6 +350,8 @@ export function extractSapLightCurve(input: SapInput, options: SapOptions = {}):
   const flux = new Float64Array(n);
   const fluxError = new Float64Array(n);
   const { values, errors, cadenceRows } = frames;
+  const roundFlux = sourceRound(values);
+  const roundError = errors == null ? (value: number) => value : sourceRound(errors);
   const apLen = aperturePixels.length;
   const fluxScratch = fluxMethod === "median" ? new Float64Array(apLen) : null;
   const errorSqScratch = fluxMethod === "median" && errors != null ? new Float64Array(apLen) : null;
@@ -359,7 +377,7 @@ export function extractSapLightCurve(input: SapInput, options: SapOptions = {}):
       for (let k = 0; k < apLen; k++) {
         const value = values[frameOffset + aperturePixels[k]];
         if (!Number.isNaN(value)) {
-          sum += value;
+          sum = roundFlux(sum + value);
           if (Number.isFinite(value)) hasFinite = true;
         }
       }
@@ -371,12 +389,12 @@ export function extractSapLightCurve(input: SapInput, options: SapOptions = {}):
       for (let k = 0; k < apLen; k++) {
         const value = values[frameOffset + aperturePixels[k]];
         if (!Number.isNaN(value)) {
-          sum += value;
+          sum = roundFlux(sum + value);
           count++;
           if (Number.isFinite(value)) hasFinite = true;
         }
       }
-      flux[i] = hasFinite && count > 0 ? sum / count : NaN;
+      flux[i] = hasFinite && count > 0 ? roundFlux(sum / count) : NaN;
     } else {
       let hasFinite = false;
       for (let k = 0; k < apLen; k++) {
@@ -384,7 +402,7 @@ export function extractSapLightCurve(input: SapInput, options: SapOptions = {}):
         fluxScratch![k] = value;
         if (Number.isFinite(value)) hasFinite = true;
       }
-      flux[i] = hasFinite ? nanMedian(fluxScratch!, apLen) : NaN;
+      flux[i] = hasFinite ? nanMedian(fluxScratch!, apLen, roundFlux) : NaN;
     }
 
     if (errors == null || apLen === 0) {
@@ -395,11 +413,11 @@ export function extractSapLightCurve(input: SapInput, options: SapOptions = {}):
       for (let k = 0; k < apLen; k++) {
         const err = errors[frameOffset + aperturePixels[k]];
         if (!Number.isNaN(err)) {
-          sumSq += err * err;
+          sumSq = roundError(sumSq + roundError(err * err));
           if (Number.isFinite(err)) hasFinite = true;
         }
       }
-      fluxError[i] = hasFinite ? Math.sqrt(sumSq) : NaN;
+      fluxError[i] = hasFinite ? roundError(Math.sqrt(sumSq)) : NaN;
     } else if (fluxMethod === "mean") {
       let sumSq = 0;
       let count = 0;
@@ -407,20 +425,23 @@ export function extractSapLightCurve(input: SapInput, options: SapOptions = {}):
       for (let k = 0; k < apLen; k++) {
         const err = errors[frameOffset + aperturePixels[k]];
         if (!Number.isNaN(err)) {
-          sumSq += err * err;
+          sumSq = roundError(sumSq + roundError(err * err));
           count++;
           if (Number.isFinite(err)) hasFinite = true;
         }
       }
-      fluxError[i] = hasFinite && count > 0 ? Math.sqrt(sumSq / count) : NaN;
+      fluxError[i] =
+        hasFinite && count > 0 ? roundError(Math.sqrt(roundError(sumSq / count))) : NaN;
     } else {
       let hasFinite = false;
       for (let k = 0; k < apLen; k++) {
         const err = errors[frameOffset + aperturePixels[k]];
-        errorSqScratch![k] = Number.isNaN(err) ? NaN : err * err;
+        errorSqScratch![k] = Number.isNaN(err) ? NaN : roundError(err * err);
         if (Number.isFinite(err)) hasFinite = true;
       }
-      fluxError[i] = hasFinite ? Math.sqrt(nanMedian(errorSqScratch!, apLen)) : NaN;
+      fluxError[i] = hasFinite
+        ? roundError(Math.sqrt(nanMedian(errorSqScratch!, apLen, roundError)))
+        : NaN;
     }
   }
 

@@ -7,6 +7,25 @@
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/targetpixelfile.py#L783-L866
  */
 import type { SapCentroidMethod, SapCentroids, SapPixelFrames } from "./sap-types";
+import { pairwiseSum, sourceRound } from "./sap-numerics";
+import { fusedMultiplyAdd } from "../../numerics/ieee754/ieee754-arithmetic";
+
+/** Reproduce the native 6x9 row-major matrix/vector reduction used for the
+ * fixed quadratic inverse. Its two SIMD lanes fuse their first eight products;
+ * the scalar ninth product is added to the high lane before horizontal addition.
+ * Fusing that tail, or adding it after the lanes are combined, changes fitted
+ * coefficients under cancellation. This is a fixed-size numerical kernel, not
+ * a correction based on any target's measured output.
+ */
+function quadraticDot(row: readonly number[], patch: Float64Array): number {
+  let low = 0;
+  let high = 0;
+  for (let i = 0; i < 8; i += 2) {
+    low = fusedMultiplyAdd(row[i], patch[i], low);
+    high = fusedMultiplyAdd(row[i + 1], patch[i + 1], high);
+  }
+  return low + (high + row[8] * patch[8]);
+}
 
 /**
  * Fits a 2D second-order polynomial P(x, y) = a + b*x + c*y + d*x^2 + e*x*y + f*y^2
@@ -54,7 +73,6 @@ export function centroidQuadratic(
   if (xx > width - 2) xx = width - 2;
 
   const z = new Float64Array(9);
-  let validSum = 0;
   let validCount = 0;
   let hasNaN = false;
   let patchIndex = 0;
@@ -67,7 +85,6 @@ export function centroidQuadratic(
       if (Number.isNaN(value)) {
         hasNaN = true;
       } else {
-        validSum += value;
         validCount++;
       }
     }
@@ -75,24 +92,50 @@ export function centroidQuadratic(
 
   if (hasNaN) {
     if (validCount === 0) return [NaN, NaN];
-    const patchMean = validSum / validCount;
+    const round = sourceRound(data);
+    const patchMean = round(
+      pairwiseSum(
+        Float64Array.from(z, (value) => (Number.isNaN(value) ? 0 : value)),
+        0,
+        9,
+        round,
+      ) / validCount,
+    );
     for (let i = 0; i < 9; i++) {
       if (Number.isNaN(z[i])) z[i] = patchMean;
     }
   }
 
-  // Exact pseudoinverse (A^T A)^-1 A^T for the fixed 3x3 design matrix A
-  // from Vakili & Hogg (2016), Equations 20-21:
-  //   b = (-z0 + z2 - z3 + z5 - z6 + z8) / 6
-  //   c = (-z0 - z1 - z2 + z6 + z7 + z8) / 6
-  //   d = (z0 - 2*z1 + z2 + z3 - 2*z4 + z5 + z6 - 2*z7 + z8) / 6
-  //   e = (z0 - z2 - z6 + z8) / 4
-  //   f = (z0 + z1 + z2 - 2*z3 - 2*z4 - 2*z5 + z6 + z7 + z8) / 6
-  const b = (-z[0] + z[2] - z[3] + z[5] - z[6] + z[8]) / 6;
-  const c = (-z[0] - z[1] - z[2] + z[6] + z[7] + z[8]) / 6;
-  const d = (z[0] - 2 * z[1] + z[2] + z[3] - 2 * z[4] + z[5] + z[6] - 2 * z[7] + z[8]) / 6;
-  const e = (z[0] - z[2] - z[6] + z[8]) / 4;
-  const f = (z[0] + z[1] + z[2] - 2 * z[3] - 2 * z[4] - 2 * z[5] + z[6] + z[7] + z[8]) / 6;
+  // Use the computed upstream inverse, rather than algebraically simplifying
+  // it to rational expressions: cancellation can change a degenerate fit.
+  const coefficients = [
+    [-1 / 6, 0, 1 / 6, -1 / 6, 0, 1 / 6, -1 / 6, 0, 1 / 6],
+    [-1 / 6, -1 / 6, -1 / 6, 0, 0, 0, 1 / 6, 1 / 6, 1 / 6],
+    [
+      0.16666666666666669,
+      -1 / 3,
+      0.16666666666666669,
+      0.16666666666666669,
+      -1 / 3,
+      0.16666666666666669,
+      0.16666666666666669,
+      -1 / 3,
+      0.16666666666666669,
+    ],
+    [0.25, 0, -0.25, 0, 0, 0, -0.25, 0, 0.25],
+    [
+      0.16666666666666669,
+      0.16666666666666669,
+      0.16666666666666669,
+      -1 / 3,
+      -1 / 3,
+      -1 / 3,
+      0.16666666666666669,
+      0.16666666666666669,
+      0.16666666666666669,
+    ],
+  ].map((row) => quadraticDot(row, z));
+  const [b, c, d, e, f] = coefficients;
 
   const det = 4 * d * f - e * e;
   if (!Number.isFinite(det) || Math.abs(det) < 1e-6) {
@@ -122,31 +165,35 @@ export function estimateCentroidsMoments(
   const rowOffset = frames.row ?? 0;
 
   const selectedIndices: number[] = [];
-  const selectedCols: number[] = [];
-  const selectedRows: number[] = [];
   for (let pixel = 0; pixel < frameSize; pixel++) {
     if (!apertureMask[pixel]) continue;
     selectedIndices.push(pixel);
-    selectedCols.push(colOffset + (pixel % width));
-    selectedRows.push(rowOffset + Math.floor(pixel / width));
   }
 
   const n = cadenceRows.length;
   const centroidCol = new Float64Array(n);
   const centroidRow = new Float64Array(n);
+  const roundFlux = sourceRound(values);
+  const weightedCols = new Float64Array(frameSize);
+  const weightedRows = new Float64Array(frameSize);
 
   for (let i = 0; i < n; i++) {
     const frameOffset = cadenceRows[i] * frameSize;
     let totalFlux = 0;
-    let colSum = 0;
-    let rowSum = 0;
     for (let k = 0; k < selectedIndices.length; k++) {
       const value = values[frameOffset + selectedIndices[k]];
       if (Number.isNaN(value)) continue;
-      totalFlux += value;
-      colSum += selectedCols[k] * value;
-      rowSum += selectedRows[k] * value;
+      totalFlux = roundFlux(totalFlux + value);
     }
+    for (let pixel = 0; pixel < frameSize; pixel++) {
+      const value = values[frameOffset + pixel];
+      const col = (colOffset + (pixel % width)) * Number(apertureMask[pixel]) * value;
+      const row = (rowOffset + Math.floor(pixel / width)) * Number(apertureMask[pixel]) * value;
+      weightedCols[pixel] = Number.isNaN(col) ? 0 : col;
+      weightedRows[pixel] = Number.isNaN(row) ? 0 : row;
+    }
+    const colSum = pairwiseSum(weightedCols);
+    const rowSum = pairwiseSum(weightedRows);
     centroidCol[i] = colSum / totalFlux;
     centroidRow[i] = rowSum / totalFlux;
   }
@@ -177,6 +224,17 @@ export function estimateCentroidsQuadratic(
   const centroidRow = new Float64Array(n);
 
   for (let i = 0; i < n; i++) {
+    let hasUnmaskedValue = false;
+    for (let pixel = 0; pixel < frameSize; pixel++) {
+      if (apertureMask[pixel] && !Number.isNaN(values[cadenceRows[i] * frameSize + pixel])) {
+        hasUnmaskedValue = true;
+        break;
+      }
+    }
+    // Native np.nanargmax raises before fitting when the masked image is all
+    // NaN. Keep the standalone helper's defensive return contract, while the
+    // Lightkurve extraction entry point preserves native failure semantics.
+    if (!hasUnmaskedValue) throw new Error("All-NaN slice encountered");
     const [col, row] = centroidQuadratic(
       values,
       width,

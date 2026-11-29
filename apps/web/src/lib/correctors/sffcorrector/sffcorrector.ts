@@ -35,7 +35,7 @@ function expand(values: Float64Array, indices: readonly number[], length: number
   return output;
 }
 
-function arraySplitMeans(values: Float64Array, sections: number): number[] {
+function arraySplitMeans(values: Float32Array | Float64Array, sections: number): number[] {
   const n = values.length;
   const quotient = Math.floor(n / sections);
   const remainder = n % sections;
@@ -43,11 +43,7 @@ function arraySplitMeans(values: Float64Array, sections: number): number[] {
   let start = 0;
   for (let i = 0; i < sections; i++) {
     const size = quotient + (i < remainder ? 1 : 0);
-    let sum = 0;
-    for (let j = start; j < start + size; j++) {
-      sum += values[j];
-    }
-    means[i] = size > 0 ? sum / size : 0;
+    means[i] = mean(values.subarray(start, start + size));
     start += size;
   }
   return means;
@@ -204,17 +200,25 @@ export function correctSffLightCurve(input: SffInput, options: SffOptions = {}):
     for (let i = 0; i < n; i++) {
       if (Number.isFinite(input.fluxError[i])) {
         hasFluxError = true;
-        break;
+        // Upstream validates the whole raw light curve before centroid rows
+        // are removed. A bad uncertainty must not disappear with a centroid.
+        if (input.fluxError[i] <= 0) {
+          throw new Error(
+            "Input light curve contains flux uncertainties smaller than or equal to zero.",
+          );
+        }
       }
     }
   }
 
   const retainedIndices: number[] = [];
+  const normalizationValues: number[] = [];
   let hadValidFluxCadence = false;
   for (let i = 0; i < n; i++) {
     if (!Number.isFinite(input.time[i]) || !Number.isFinite(input.flux[i])) continue;
     if (hasFluxError && !Number.isFinite(input.fluxError![i])) continue;
     hadValidFluxCadence = true;
+    normalizationValues.push(input.flux[i]);
     if (!Number.isFinite(centroidColSource[i]) || !Number.isFinite(centroidRowSource[i])) continue;
     retainedIndices.push(i);
   }
@@ -231,8 +235,10 @@ export function correctSffLightCurve(input: SffInput, options: SffOptions = {}):
 
   const m = retainedIndices.length;
   const time = new Float64Array(m);
-  const rawFlux = new Float64Array(m);
-  const rawErr = new Float64Array(m);
+  const FluxStorage = input.flux instanceof Float32Array ? Float32Array : Float64Array;
+  const ErrorStorage = input.fluxError instanceof Float32Array ? Float32Array : Float64Array;
+  const rawFlux = new FluxStorage(m);
+  const rawErr = new ErrorStorage(m);
   const col = new Float64Array(m);
   const row = new Float64Array(m);
 
@@ -264,20 +270,41 @@ export function correctSffLightCurve(input: SffInput, options: SffOptions = {}):
   }
 
   // Normalize flux if unit is non-empty (matching SFFCorrector.__init__).
-  const rawMean = mean(rawFlux);
-  const rawMedian = median(rawFlux);
+  // SFFCorrector normalizes its raw LC in __init__, before correct() removes
+  // missing centroid rows. Those rows still contribute to both normalizers.
+  const normalizationFlux =
+    input.flux instanceof Float32Array
+      ? Float32Array.from(normalizationValues)
+      : Float64Array.from(normalizationValues);
+  const rawMean = mean(normalizationFlux);
+  const rawMedian = median(normalizationFlux);
   const hasUnit = Boolean(input.unit && input.unit.trim().length > 0);
+  if (hasUnit && rawMedian === 0) {
+    throw new Error(
+      "Input light curve has NaNs in time or flux. Please remove NaNs before correction.",
+    );
+  }
   const shouldNormalize = hasUnit && Number.isFinite(rawMedian) && rawMedian !== 0;
   if (hasUnit && !shouldNormalize) {
     warn("SFF skipped flux normalization because the median flux is zero.");
   }
   const normDivisor = shouldNormalize ? rawMedian : 1;
-  const rescale = shouldNormalize ? rawMean : 1;
+  const rescale = rawMean;
 
-  const workingFlux = Float64Array.from(rawFlux, (value) => value / normDivisor);
-  const workingErr = hasFluxError
-    ? Float64Array.from(rawErr, (value) => value / Math.abs(normDivisor))
-    : new Float64Array(m).fill(1);
+  const workingFlux = new FluxStorage(m);
+  const workingErr = hasFluxError ? new ErrorStorage(m) : new Float64Array(m).fill(1);
+  for (let i = 0; i < m; i++) {
+    workingFlux[i] = rawFlux[i] / normDivisor;
+    if (hasFluxError) workingErr[i] = rawErr[i] / normDivisor;
+    if (hasFluxError && workingErr[i] <= 0) {
+      // SFFCorrector constructs RegressionCorrector after normalization. A
+      // negative median flips uncertainty signs; squaring those errors in the
+      // fit must not hide the invalid normalized light curve.
+      throw new Error(
+        "Input light curve contains flux uncertainties smaller than or equal to zero.",
+      );
+    }
+  }
 
   const mappedBreakIndex = mapBreakIndexToRetained(options.breakindex, n, retainedIndices);
   const arclength = estimateArclength(col, row);
@@ -299,7 +326,7 @@ export function correctSffLightCurve(input: SffInput, options: SffOptions = {}):
     const windowArc = arclength.subarray(a, b);
     const knots: number[] = [];
     for (let k = 1; k < bins; k++) {
-      knots.push(percentile(windowArc, (k / bins) * 100));
+      knots.push(percentile(windowArc, k * (100 / bins)));
     }
 
     const windowValues = new Set<number>();
@@ -320,10 +347,9 @@ export function correctSffLightCurve(input: SffInput, options: SffOptions = {}):
 
   // Long-term time spline design matrix.
   const baseline = time[m - 1] - time[0] > 0 ? time[m - 1] - time[0] : maxTime - minTime;
-  const nKnots = Math.min(m, Math.max(1, Math.floor(baseline / timescale)));
-  const timeSplineDegree = Math.min(3, Math.max(0, nKnots - 1));
-  const splineColumns = buildSpline(time, { nKnots, degree: timeSplineDegree });
-  const splinePriorMu = arraySplitMeans(workingFlux, splineColumns.length);
+  const nKnots = Math.floor(baseline / timescale);
+  const splineColumns = buildSpline(time, { nKnots, degree: 3 });
+  const splinePriorMu = arraySplitMeans(workingFlux, nKnots);
   const fluxStd = populationStd(workingFlux);
   const splinePriorSigma = splineColumns.map(() => 1000 * fluxStd + 1e-6);
 
@@ -374,25 +400,37 @@ export function correctSffLightCurve(input: SffInput, options: SffOptions = {}):
       tmpMask,
       priorMu,
       priorSigma,
+      sparse,
     );
-    const iterModel = multiplyColumns(allColumns, fit.coefficients, m);
+    const iterModel = multiplyColumns(allColumns, fit.coefficients, m, sparse);
     const residuals = Float64Array.from(workingFlux, (value, i) => value - iterModel[i]);
-    const clipped = sigmaClip(residuals, tmpMask, sigma);
+    // The reference runtime's Astropy Quantity conversion discards the mask
+    // on RegressionCorrector's temporary masked model. Consequently its
+    // sigma_clip statistics see every residual, including cadences excluded
+    // from fitting. Keep that clipping population separate from tmpMask.
+    const clipped = sigmaClip(residuals, new Array<boolean>(m).fill(true), sigma);
     outlierMask = outlierMask.map((on, i) => on || clipped[i]);
   }
 
   const coefficients = fit!.coefficients;
-  const rawModel = multiplyColumns(allColumns, coefficients, m);
+  const rawModel = multiplyColumns(allColumns, coefficients, m, sparse);
   const modelMedian = median(rawModel);
   const workingModel = Float64Array.from(rawModel, (value) => value - modelMedian);
 
   const splineCount = splineColumns.length;
   const sffCount = sffColumns.length;
-  const workingSplineModel = multiplyColumns(splineColumns, coefficients.slice(0, splineCount), m);
+  const workingSplineModel = multiplyColumns(
+    splineColumns,
+    coefficients.slice(0, splineCount),
+    m,
+    sparse,
+  );
   const workingSffModel = multiplyColumns(
     sffColumns,
     coefficients.slice(splineCount, splineCount + sffCount),
     m,
+    sparse,
+    true,
   );
 
   const trendMedian = median(workingSplineModel);
@@ -410,6 +448,7 @@ export function correctSffLightCurve(input: SffInput, options: SffOptions = {}):
         fit!.cholesky,
         m,
         options.random_seed,
+        sparse,
       )
     : new Float64Array(m);
 

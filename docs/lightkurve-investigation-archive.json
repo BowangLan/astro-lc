@@ -1,0 +1,907 @@
+{
+  "schemaVersion": 1,
+  "meaning": "Local recovery index for superseded investigation artifacts. Archive payloads are ignored, not required for current tests or final verification, and are not distributed with a clean checkout. Raw scientific inputs, references, and final worker arrays are untouched.",
+  "files": [
+    {
+      "originalPath": "docs/lightkurve-algorithm-fixes.md",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-algorithm-fixes.md",
+      "sha256": "44a405ea4201ae702409f9112e4f255be1f0a3b4e5b41440dd6bd13ca253a6c9",
+      "bytes": 25256,
+      "action": "replaced-by-summary",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-lu-hybrid-challenge.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-lu-hybrid-challenge.json",
+      "sha256": "063ed83a80577653bd3ca78973fb3606da06f06783fa5cdaf34ff3445260054f",
+      "bytes": 515999,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-lu-hybrid-exact-structure.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-lu-hybrid-exact-structure.json",
+      "sha256": "f6b98e3f555c4d864fd966ebd3f491cada7a9154723ae368f60d73190bc1f20b",
+      "bytes": 21900,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-lu-hybrid-native-challenge.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-lu-hybrid-native-challenge.json",
+      "sha256": "ac02c723152d457b7229b8fd6fd1944c0355bad774747887068f76beaed4e6ca",
+      "bytes": 250190,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-lu-independent-challenge.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-lu-independent-challenge.json",
+      "sha256": "546c4854f52b80ed03ac283c9c12d554b8d0b58a937c1795dee2244b79ecd5c7",
+      "bytes": 36322,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-lu-portable-hybrid.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-lu-portable-hybrid.json",
+      "sha256": "301a0d1adc23ca87bb34f3ab8e4c45c74b9498baac87d517e5106fc98ce8d9a2",
+      "bytes": 638042,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-parity-diagnostics.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-parity-diagnostics.json",
+      "sha256": "f8b4d5f6ae96e99514046429834353df7c4fadec9f32368188a5232dad0704ec",
+      "bytes": 5489,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-pca-gemm-exploratory-shapes.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-pca-gemm-exploratory-shapes.json",
+      "sha256": "5d1cbd257befb4553cd2cf6666d34781c46ec4263e309a6f21c84f1483dc865e",
+      "bytes": 814559,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-pca-svd-driver-controls.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-pca-svd-driver-controls.json",
+      "sha256": "5e517d829d818ecf2e040098cdfb91dc6ff627ad76e201ff6df522d5dd7c8e1a",
+      "bytes": 3558891,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-pca-svd-driver-controls.md",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-pca-svd-driver-controls.md",
+      "sha256": "b5d1d6217f336b9ebb914ecbf11111478e88c73f38220417d2c960630b6c5059",
+      "bytes": 2639,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-pld-orientation.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-pld-orientation.json",
+      "sha256": "0a5eb08dd2491bed143117b345cc5022c1ac79fe4aaec559d2b2305881b0f8c2",
+      "bytes": 1481637,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-pld-pca-evidence.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-pld-pca-evidence.json",
+      "sha256": "734476cd33969d270f91588230700a20a83bec6364d4fe5c176a1989228244e7",
+      "bytes": 4632,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-pld-small-solve-controls.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-pld-small-solve-controls.json",
+      "sha256": "64b142f13e59e5312e1ff6a97bf1a7eef8b7c62f16331189bfb34e8285f0ed10",
+      "bytes": 750208,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-pld-stage-audit.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-pld-stage-audit.json",
+      "sha256": "1928704626f4c486a17008357596c377f328ace6473b01b3816b5abf51d1a2b7",
+      "bytes": 1189735,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-pld-svd-closure.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-pld-svd-closure.json",
+      "sha256": "5ef336dc05ee3bdc5a99eb2f3373de33eb6523c4460506d29d812535218711a5",
+      "bytes": 12908,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-reference-repeatability.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-reference-repeatability.json",
+      "sha256": "9c7c9b6f12be3353a24f84e911f9b65004091f082c30b86d45493569aebf5802",
+      "bytes": 4230,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-regression-lu-inputs.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-regression-lu-inputs.json",
+      "sha256": "8bf2d84b5e38845d0acbbb778b8b8be094d94ce16f44b1524d81b1eef03a100a",
+      "bytes": 2435,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-sap-centroid-evidence.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-sap-centroid-evidence.json",
+      "sha256": "3e6d096bd0a2108531ce678a3a5175e959098649c34a989989242100c592bd51",
+      "bytes": 89841,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-sff-case-evidence.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-sff-case-evidence.json",
+      "sha256": "867b9ae69496b8b35231b084f6d4a854ba124689e67026d029d6c7b0d9feb931",
+      "bytes": 13297,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-sff-stage-audit.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-sff-stage-audit.json",
+      "sha256": "7daf84c663c9f9b72b01423d661ddb47de4b8390042f5e2153b3243058400403",
+      "bytes": 842113,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "docs/lightkurve-sff-stage-evidence.json",
+      "archivePath": ".cache/lightkurve-parity/history/docs/lightkurve-sff-stage-evidence.json",
+      "sha256": "d4516bd0115bb3552beabe3c05e31e3177e4a4db67913421a682c3e7f9f2162d",
+      "bytes": 28768,
+      "action": "archived",
+      "reason": "Superseded investigation snapshot; current workflow and primitive receipts are retained.",
+      "replacement": "docs/lightkurve-parity-closure.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-bidiagonal.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-bidiagonal.ts",
+      "sha256": "c356700a13f1f755fec584b4af01e1d44bad436dffa9f980bd4037abee194762",
+      "bytes": 13026,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-first-update.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-first-update.ts",
+      "sha256": "442766eb2d4dcaa9c2fb7e54e4b997c1d6863e4fc64fb3f520cbe1df6eb21a9d",
+      "bytes": 1552,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-hybrid-capture.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-hybrid-capture.py",
+      "sha256": "fa2532966a04b22d8c54de30a477ba2331aac9ce0bbb43b6ddba5d98fedf4fba",
+      "bytes": 2839,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-hybrid-inputs.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-hybrid-inputs.py",
+      "sha256": "4fad4064612db5bd324467d47ef6c80f9129dac1ff682ad3d4b91e810dc2600a",
+      "bytes": 2290,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-hybrid-native.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-hybrid-native.py",
+      "sha256": "0edf6459eab70f6ab8274b80212f873be0eb3a0f981fa6c61d6e4d76c3d87edb",
+      "bytes": 6539,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-hybrid.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-hybrid.ts",
+      "sha256": "8f5f369c3512804ecbb74909fe7cc0b4fe5a1e0121166eee8ec8f4087d453d74",
+      "bytes": 11155,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-layout.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-layout.ts",
+      "sha256": "334ebe687a8a9ddfdcc4d1bd57b8402dcc9a3719a153d79e1b96394e7608adcd",
+      "bytes": 1143,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-native-layout.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-native-layout.py",
+      "sha256": "76cef026ea7dce50fec07b401cc944c0ee15b8fab68562c754ce9285601672a7",
+      "bytes": 705,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-portable-hybrid.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-portable-hybrid.ts",
+      "sha256": "1118baf4e694cf0985d1d76649bbc7e8a39fb41d4d02a97fb2c60c2be6ddf0a3",
+      "bytes": 5068,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-prefix-controls.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-prefix-controls.ts",
+      "sha256": "82207ccb01b050ebb0532c5ebe3b94cd5b0c7649ef3a1411c839d952ce994f19",
+      "bytes": 1950,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-recursive.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-recursive.ts",
+      "sha256": "457095beb90a476446d0af398a1d4316428edda7231d7d7ff513a1255d7ec627",
+      "bytes": 3919,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-trsm-blocked.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-trsm-blocked.ts",
+      "sha256": "518e8eb9a7447aa907f337b6eba3b4ba1179e58840092fb977f75b5b5561199a",
+      "bytes": 4131,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-trsm-kernel.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-trsm-kernel.ts",
+      "sha256": "387c1b124db2c0856b13593378549e667de4609d0f76b6d42eb0345904f99985",
+      "bytes": 2346,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-trsm-native.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-trsm-native.py",
+      "sha256": "122b1b96d0756d6ea0767ac625ab0babb71939c607aeae120d9577aeacfee9de",
+      "bytes": 1650,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-trsm-outer-native.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-trsm-outer-native.py",
+      "sha256": "f40862d3f2a878fb1deb6aa79507b56a568c76faa75bd4bd810d23887c27a894",
+      "bytes": 1872,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-trsm-prefix-native.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-trsm-prefix-native.py",
+      "sha256": "14a8fb4ba3b8c0e05e466a8de756e0ee77775dcba3968552d98b8918890906c2",
+      "bytes": 1174,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-trsm-prefix.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-trsm-prefix.ts",
+      "sha256": "d7a4b5603809f969aa8a46f863a1eef3f90959fe352a9b7cfa390f35c62a688d",
+      "bytes": 3043,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-trsm-split-native.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-trsm-split-native.py",
+      "sha256": "9cb0faf4fbbf4f6888ac1d4ea348b2136478d027361570a48c539ec1f94bb411",
+      "bytes": 1693,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-trsm-tiled-native.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-trsm-tiled-native.py",
+      "sha256": "23028c895ac4ee5177cb37dd992801804cb3a868af6673fb04ba9e23980d24e9",
+      "bytes": 1836,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-lu-trsm.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-lu-trsm.ts",
+      "sha256": "6e644f951ae77087e4ca8e99bcb6906bb122fcdac2db72515d531fe9a176f860",
+      "bytes": 2664,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-packed-dot-validate.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-packed-dot-validate.ts",
+      "sha256": "e9753eb486c9addeb36e8131004335159e8cfb829bd59e1761ed23a52df07947",
+      "bytes": 1619,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-pca-factor.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-pca-factor.ts",
+      "sha256": "781d15cd6ef8096537f726d6414f8037c735a775b0a50d446ba90ab9ce5a7f01",
+      "bytes": 3287,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-pca-internal.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-pca-internal.ts",
+      "sha256": "8cef47749a71e42baa46bbe3f1b25a93633f837552cfd42886d6fbf337ce0324",
+      "bytes": 2941,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-pca-norm-simd-tail.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-pca-norm-simd-tail.ts",
+      "sha256": "be92ed27355457140a200c3e3e687b9d3a7e9c5dab0c6eccb5116be7fa0a406c",
+      "bytes": 2327,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-pca-norm-tail.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-pca-norm-tail.ts",
+      "sha256": "9aa69156bb0e833d108d2384667d4d53d95b5562308a057bec321615e316d1af",
+      "bytes": 2627,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-pca-norm.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-pca-norm.ts",
+      "sha256": "3d4f8bcfe76b2ef861aadd5b675cf6cd16cca46b533666595048123f85126202",
+      "bytes": 1480,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-pca-qr-first.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-pca-qr-first.ts",
+      "sha256": "165fa2a0f5b1c24b5db8c46d0bd5cd4be995e8fa7e3d2d38175b98f7f6fe6324",
+      "bytes": 1081,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/centroid-closure-pca-qr.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/centroid-closure-pca-qr.ts",
+      "sha256": "b81d3744a61a1266a9571b62fd5019306ac8da18f84f3058c33c02b2ca4e0a02",
+      "bytes": 3614,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/pca-closure-dot-search.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/pca-closure-dot-search.ts",
+      "sha256": "fe42851a55116fa314a4c7bb2acffb1f84420d953d05a4b7380134ce4bf845aa",
+      "bytes": 2243,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/pca-closure-f-candidate.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/pca-closure-f-candidate.ts",
+      "sha256": "cfdd50b1a6b450e8dbec1b1a9b9d6a39ec0d9109f3905172c82758a5a652de26",
+      "bytes": 1531,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/pca-closure-f-gemv.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/pca-closure-f-gemv.ts",
+      "sha256": "fcf8275fdb7645fffa06c4f892bb968eed6db0ca1457b34a591819c80e7842c9",
+      "bytes": 2944,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/pca-closure-orientation.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/pca-closure-orientation.py",
+      "sha256": "3d6f54afc90951b2b44b6f71ac882ae4ff482fbab76dbefbd8b99cf8734dbfd1",
+      "bytes": 5175,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/pca-closure-reduction-tree.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/pca-closure-reduction-tree.py",
+      "sha256": "888ce2c5d8cfb2d61b9bdffd2f32233cc35022cd872ba9d567d67f0f9fc789fd",
+      "bytes": 1820,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/pca-closure-small-solve.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/pca-closure-small-solve.py",
+      "sha256": "1ccdb6060e9c896c0ceaa85eae18fda45afc76c86102c4c4d4f777620b991953",
+      "bytes": 1627,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/pca-closure-small-solve.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/pca-closure-small-solve.ts",
+      "sha256": "a13566d8cd1d2e31acb80e814af44b13d57d911ddaaf64922b84cbee97ff81e9",
+      "bytes": 6232,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/pca-closure-svd.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/pca-closure-svd.ts",
+      "sha256": "2df5ff0e1371aa1912b80990cc446d251432f70f1f6528561eff7f74efe1a10c",
+      "bytes": 3390,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/pca-closure-systems.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/pca-closure-systems.py",
+      "sha256": "bd77978db693d469f069ef2f7a79020028c4e1f397355b62e8aa7422c9087556",
+      "bytes": 2407,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/pca-general-svd-norms.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/pca-general-svd-norms.py",
+      "sha256": "8f5a5b55145bcd1b6cfcc2054fd4c783db95d0f51074016561323c4f4764d3a4",
+      "bytes": 1789,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/pld-pca-probe.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/pld-pca-probe.py",
+      "sha256": "2332e17ddbab367887165cc2d60bdd5409f3461e2e19270ce0c1f66a0aaf4af4",
+      "bytes": 5186,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/pld-pca-probe.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/pld-pca-probe.ts",
+      "sha256": "5abd2ccc246f642065bc5cf6fbc7b8af08d8fa476e396d9d6095e5c8b4dddf4e",
+      "bytes": 1233,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/reference-repeatability.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/reference-repeatability.py",
+      "sha256": "37da1e8da3d6744dc3c1fe28fc3f47b3a0c284b90076b078e4775963ca2daad8",
+      "bytes": 1767,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-check.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-check.ts",
+      "sha256": "730561713d76e9fc8152997f082e611516ab399367189cecbc50d2d7d7f05618",
+      "bytes": 5373,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-dot.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-dot.ts",
+      "sha256": "1a0a475eeb060efb705ae8c5ebc48bb8adb2f2483d4285761ceb96957ddc1fec",
+      "bytes": 4225,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-layouts.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-layouts.py",
+      "sha256": "6bd62a7a0e53ca486f941b81eab998f653a008be60a2a2db7b19604a40b3f67f",
+      "bytes": 2098,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-lower-final-tail.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-lower-final-tail.ts",
+      "sha256": "e990068fcfce6239b0ffc9ec99929e379a6469a0cdc5bc789762942cc964cc56",
+      "bytes": 3395,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-lower-first-row.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-lower-first-row.ts",
+      "sha256": "223b15fa4fb94384174a729b9882fd8118d0fca6a50196ecfaaea44d9789cc45",
+      "bytes": 2528,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-lower-macro64.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-lower-macro64.ts",
+      "sha256": "056b048c7d08dc7a23f78116bc08082b629bddefba90463e6496827efd1356d9",
+      "bytes": 3374,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-lower-native-macro64.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-lower-native-macro64.py",
+      "sha256": "2be731b9b62ec7e0e6af3b306d879f178ce3b3b430aeda4916dc4eb86483c9a0",
+      "bytes": 2490,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-lower-prefix-primitives.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-lower-prefix-primitives.py",
+      "sha256": "254090394bc6594ff6d057ae234579d2965f501c62c31f8cc1bb062712fcba9c",
+      "bytes": 1515,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-lower-private-prefix.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-lower-private-prefix.ts",
+      "sha256": "0407c0351e3040f5d4decb3c0cb1d4e3a6a43d64feda4acd6d641654d9941ab3",
+      "bytes": 2533,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-lu-inputs.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-lu-inputs.py",
+      "sha256": "0a7e7c956c07086a123b447dbb9f5ceef3cd20a66d1aadd1f3907279d06f4d84",
+      "bytes": 3542,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-lu.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-lu.ts",
+      "sha256": "6975dda0bd7e94dd8de43c5872b23f94f1340d612e41d51b0fbbe5d8a6f36637",
+      "bytes": 6300,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-model.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-model.ts",
+      "sha256": "f30237c83d0bcc2617b74247e0dc6f7d98f4738fb0a59aa311264f5126bd6a3b",
+      "bytes": 2614,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-pca-svd-drivers.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-pca-svd-drivers.py",
+      "sha256": "df8551da862894daeb05a0c12dfb13768c3e131ebc9a99356e40661bf7319bc9",
+      "bytes": 9490,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-positive-fortran-kernel.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-positive-fortran-kernel.ts",
+      "sha256": "8ce4a6a56b910d99d61f33989ca94e865b06f2db9309e36eb3603d8cf833d774",
+      "bytes": 2002,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-schur-actual.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-schur-actual.ts",
+      "sha256": "f3e27fa07746a008af393d149dbee897505d8020435d940a0f1195bb11915c49",
+      "bytes": 1458,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-schur-independent.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-schur-independent.ts",
+      "sha256": "389f66bfc450ab9fed0041a181da0c830642b62e9286107b3aa22bccfda946a7",
+      "bytes": 1264,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-schur-kernel.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-schur-kernel.ts",
+      "sha256": "2a570de0f7e0a6ebee949cc023b9ea1fe3529bbb1a5057c9f38a8e73fe9ccd81",
+      "bytes": 2265,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-schur-native.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-schur-native.py",
+      "sha256": "031a208faadc4c9f6a91a63113a1c715e61d73546b64abbf05d4f99f0aa28237",
+      "bytes": 4590,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-schur.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-schur.ts",
+      "sha256": "25c1f9951e5707c1fb0e135aa55234f471399307f7641312602862147fbf253f",
+      "bytes": 4902,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-target.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-target.ts",
+      "sha256": "b26c443136b26bbad928c4d473c7bfa6aa45197e7f275b1facce535de6232c60",
+      "bytes": 2123,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-triangular-blocks.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-triangular-blocks.ts",
+      "sha256": "e3bf2950b510d6aa8b5f9d6e8ffa3f0ca0b8cd370a3f09f49d9d4ae5c32e9c41",
+      "bytes": 4941,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-triangular-left.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-triangular-left.py",
+      "sha256": "c0955c55e3ed8bb142c0739ed0c30cb31383c5cbaf2463f1359d11ac7162f838",
+      "bytes": 3105,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-triangular-lower-macro.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-triangular-lower-macro.ts",
+      "sha256": "59b5d51c5379a57904efe02651ebe519746c0dc8f86c2492af2f59ca0f35da6f",
+      "bytes": 3376,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-triangular-outer.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-triangular-outer.py",
+      "sha256": "4ed8fcef5f88368940aba8c2b468b477f5efc15df22ae6d025573f768be905fa",
+      "bytes": 3437,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-triangular-packed.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-triangular-packed.py",
+      "sha256": "871bc8fc9bd172199a45cc384445d75b63719b1c6f11cfce0f53109d535883c4",
+      "bytes": 3405,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-triangular-prefix.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-triangular-prefix.ts",
+      "sha256": "f0b7c6773b4da5c366e1ec04ac650bd17559726bbe4823205748dbb7bde2133c",
+      "bytes": 1808,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-triangular-singleton.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-triangular-singleton.ts",
+      "sha256": "146f56cc66a85c13f4f9394b2f9a5fd11250defecaf6fdbd3ab60da80a622ce7",
+      "bytes": 2034,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-triangular-upper-kernel.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-triangular-upper-kernel.ts",
+      "sha256": "80eee1ef1532317f4278e113b6984db7ba37070c1d97831694355cce7bcfd9ec",
+      "bytes": 1210,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-triangular-upper-large.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-triangular-upper-large.ts",
+      "sha256": "fc1df82903247dd68214af3eeced74d4f1fc7533c8add15d3ec61a0c5792ec4b",
+      "bytes": 3393,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-triangular-upper-local.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-triangular-upper-local.ts",
+      "sha256": "aa3283afe01e4db48319b1b90412e8da4dbe87f6ea3c97e79fb064f51ab3c8de",
+      "bytes": 1969,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-triangular-upper-prefix.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-triangular-upper-prefix.ts",
+      "sha256": "e9880546524705d47f62fe1781d6df0090dc28a4a2d29d22a36e28845c92ab3d",
+      "bytes": 1977,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-triangular-upper-work.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-triangular-upper-work.ts",
+      "sha256": "bb4098798e96f0372f8e2fbe82bf4e29cebdce8215c04f3bdf3d9e6c2c77950b",
+      "bytes": 3027,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-triangular.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-triangular.py",
+      "sha256": "066f323f1727e9988a628fbf8da75ca986b4259f6c93a31739a5df66089e145f",
+      "bytes": 2749,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-triangular.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-triangular.ts",
+      "sha256": "4efb608b07ab6a4985b4e945102130ad6ca00af8a595d769623f95748fd15da5",
+      "bytes": 4002,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/regression-closure-upper-vector.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/regression-closure-upper-vector.ts",
+      "sha256": "17514ee5be6078139d32d1faa35fe355c3b4228f61474414ef66670a5a90ef6e",
+      "bytes": 3254,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/sff-stage-check.ts",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/sff-stage-check.ts",
+      "sha256": "b91f002c3071aea7a1a662e5ba147a7554a9a27c4ab6639ef7857b53827164c8",
+      "bytes": 5801,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/sff-stage-reference.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/sff-stage-reference.py",
+      "sha256": "a37e3c64457a812793037b7294489be1d151b47f346bdb78a668e6117bd6fab5",
+      "bytes": 5802,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    },
+    {
+      "originalPath": "scripts/lightkurve-parity/summarize-stage-audit.py",
+      "archivePath": ".cache/lightkurve-parity/history/scripts/lightkurve-parity/summarize-stage-audit.py",
+      "sha256": "39229081418cd426dbccce1f781a5602d1c35f84a988b53497c2ee7d14ec6ff4",
+      "bytes": 1727,
+      "action": "archived",
+      "reason": "Superseded schedule search or intermediate diagnostic; no retained current receipt, test, or tool depends on it.",
+      "replacement": "scripts/lightkurve-parity/README.md"
+    }
+  ],
+  "restoration": "Historical scripts assume their original repository-relative locations. Restore them to originalPath before rerunning an experiment; do not execute them directly from history/."
+}
