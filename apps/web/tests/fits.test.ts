@@ -7,7 +7,7 @@ import {
   readTable,
 } from "../src/features/studio/fits-file";
 import { describeFits, previewFits } from "../src/features/studio/fits-inspection";
-import { extractObservation } from "../src/features/studio/fits";
+import { applyDefaultPld, extractObservation } from "../src/features/studio/fits";
 
 const encoder = new TextEncoder();
 const blockSize = 2880;
@@ -274,12 +274,175 @@ test("keeps full rectangular pixel frames aligned to sorted times and computes a
   );
   const observation = extractObservation(file);
   expect(Array.from(observation?.time ?? [])).toEqual([10, 20, 30]);
-  expect(Array.from(observation?.series[0].flux ?? [])).toEqual([44, 66, 7]);
+  expect(observation?.series[0].name).toBe("PLD Flux");
+  expect(Array.from(observation?.series[0].flux ?? [])).toEqual([NaN, NaN, NaN]);
   const frames = observation?.pixelFrames;
   expect(frames).toMatchObject({ width: 2, height: 3, unit: "e-/s", min: 3, max: 201 });
   expect(Array.from(frames?.cadenceRows ?? [])).toEqual([1, 3, 0]);
   expect(Array.from(frames?.median ?? [])).toEqual([6, 25, 41, 17, 21, NaN]);
   expect(Array.from(frames?.values.subarray(6, 12) ?? [])).toEqual([3, 9, 41, NaN, 25, NaN]);
+  expect(frames?.pipelineMask).toEqual([true, false, true, false, false, false]);
+  expect(frames?.errors).toBeNull();
+  const processed = applyDefaultPld(observation!);
+  expect(processed.pixelFrames).toBe(frames);
+  expect(processed.series[0].processing?.status).toBe("unavailable");
+  expect(Array.from(processed.series[0].flux)).toEqual([NaN, NaN, NaN]);
+});
+
+test("decodes pixel errors with independent scaling and preserves FITS-row alignment and an empty pipeline mask", async () => {
+  const data = new ArrayBuffer(2 * 24);
+  const bytes = new DataView(data);
+  [
+    [20, 3, 4, 1, 2],
+    [10, 5, 6, 3, NaN],
+  ].forEach(([time, ...values], row) => {
+    bytes.setFloat64(row * 24, time);
+    values.forEach((value, i) => bytes.setFloat32(row * 24 + 8 + i * 4, value));
+  });
+  const file = await openFits(
+    new Blob([
+      hdu([...emptyPrimary, "MISSION = 'K2'"]),
+      hdu(
+        [
+          ...tablePrefix,
+          "EXTNAME = 'PIXELS'",
+          "NAXIS1  = 24",
+          "NAXIS2  = 2",
+          "PCOUNT  = 0",
+          "TFIELDS = 3",
+          "TTYPE1  = 'TIME'",
+          "TFORM1  = 'D'",
+          "TTYPE2  = 'FLUX'",
+          "TFORM2  = '2E'",
+          "TDIM2   = '(2, 1)'",
+          "TUNIT2  = 'e-/s'",
+          "TTYPE3  = 'FLUX_ERR'",
+          "TFORM3  = '2E'",
+          "TDIM3   = '(2, 1)'",
+          "TSCAL3  = 2",
+          "TZERO3  = 1",
+        ],
+        data,
+      ),
+      hdu(
+        [
+          "XTENSION= 'IMAGE'",
+          "EXTNAME = 'APERTURE'",
+          "BITPIX  = 8",
+          "NAXIS   = 2",
+          "NAXIS1  = 2",
+          "NAXIS2  = 1",
+          "GCOUNT  = 1",
+          "PCOUNT  = 0",
+        ],
+        Uint8Array.of(0, 0).buffer,
+      ),
+    ]),
+  );
+  const observation = extractObservation(file)!;
+  expect(observation.mission).toBe("K2");
+  expect(Array.from(observation.time)).toEqual([10, 20]);
+  expect(Array.from(observation.pixelFrames!.cadenceRows)).toEqual([1, 0]);
+  expect(Array.from(observation.pixelFrames!.errors!)).toEqual([3, 5, 7, NaN]);
+  expect(observation.pixelFrames!.pipelineMask).toEqual([false, false]);
+  expect(observation.aperture).toBeNull();
+});
+
+test("pre-extracted light curves retain scaled error columns and bypass pixel correction", async () => {
+  const data = new ArrayBuffer(2 * 16);
+  const bytes = new DataView(data);
+  [
+    [20, 100, 2],
+    [10, 80, 3],
+  ].forEach(([time, flux, error], row) => {
+    bytes.setFloat64(row * 16, time);
+    bytes.setFloat32(row * 16 + 8, flux);
+    bytes.setFloat32(row * 16 + 12, error);
+  });
+  const file = await openFits(
+    new Blob([
+      hdu(emptyPrimary),
+      hdu(
+        [
+          ...tablePrefix,
+          "NAXIS1  = 16",
+          "NAXIS2  = 2",
+          "PCOUNT  = 0",
+          "TFIELDS = 3",
+          "TTYPE1  = 'TIME'",
+          "TFORM1  = 'D'",
+          "TTYPE2  = 'SAP_FLUX'",
+          "TFORM2  = 'E'",
+          "TTYPE3  = 'SAP_FLUX_ERR'",
+          "TFORM3  = 'E'",
+          "TSCAL3  = 2",
+        ],
+        data,
+      ),
+    ]),
+  );
+  const observation = extractObservation(file)!;
+  expect(Array.from(observation.series[0].flux)).toEqual([80, 100]);
+  expect(Array.from(observation.series[0].fluxError!)).toEqual([6, 4]);
+  expect(applyDefaultPld(observation)).toBe(observation);
+});
+
+test("the FITS worker processing entry replaces the default pixel source with a PLD result", async () => {
+  const count = 400;
+  const data = new ArrayBuffer(count * 80);
+  const bytes = new DataView(data);
+  const background = [1, 2, 3, 4, 100, 5, 6, 7, 8];
+  for (let row = 0; row < count; row++) {
+    bytes.setFloat64(row * 80, row / 48);
+    for (let pixel = 0; pixel < 9; pixel++) {
+      bytes.setFloat32(
+        row * 80 + 8 + pixel * 4,
+        background[pixel] +
+          0.01 * Math.sin(row / (5 + pixel)) +
+          (pixel === 4 ? Math.sin(row / 30) : 0),
+      );
+      bytes.setFloat32(row * 80 + 44 + pixel * 4, 0.1);
+    }
+  }
+  const file = await openFits(
+    new Blob([
+      hdu([...emptyPrimary, "TELESCOP= 'TESS'"]),
+      hdu(
+        [
+          ...tablePrefix,
+          "EXTNAME = 'PIXELS'",
+          "NAXIS1  = 80",
+          "NAXIS2  = 400",
+          "PCOUNT  = 0",
+          "TFIELDS = 3",
+          "TTYPE1  = 'TIME'",
+          "TFORM1  = 'D'",
+          "TTYPE2  = 'FLUX'",
+          "TFORM2  = '9E'",
+          "TDIM2   = '(3, 3)'",
+          "TUNIT2  = 'e-/s'",
+          "TTYPE3  = 'FLUX_ERR'",
+          "TFORM3  = '9E'",
+          "TDIM3   = '(3, 3)'",
+        ],
+        data,
+      ),
+    ]),
+  );
+  const decoded = extractObservation(file)!;
+  expect(decoded.mission).toBe("TESS");
+  expect(decoded.series[0].flux.every(Number.isNaN)).toBe(true);
+  const processed = applyDefaultPld(decoded);
+  expect(processed.series[0].processing).toMatchObject({
+    method: "pld",
+    status: "ready",
+    weighting: "weighted",
+  });
+  expect(processed.series[0].flux.length).toBe(count);
+  expect(processed.series[0].flux.every(Number.isFinite)).toBe(true);
+  expect(processed.aperture).toEqual({ kind: "threshold", pixels: [4], pixelCount: 1 });
+  expect(processed.pixelFrames).toBe(decoded.pixelFrames);
+  expect(decoded.series[0].flux.every(Number.isNaN)).toBe(true);
 });
 
 test("indexes unknown extensions and supports exact bytes without interpreting their data", async () => {

@@ -1,5 +1,3 @@
-import type { FitsPixelFrames } from "./fits";
-
 /** Select from the median image, using population standard deviation across finite pixels. */
 export function selectBrightPixels(image: Float64Array, sigma: number) {
   const finite = Array.from(image)
@@ -26,25 +24,4 @@ export function selectBrightPixels(image: Float64Array, sigma: number) {
     if (Number.isFinite(image[index]) && image[index] > cutoff) indices.push(index);
   }
   return { indices, median, standardDeviation, cutoff };
-}
-
-/** Sum the aperture at each observation cadence, preserving its FITS row mapping. */
-export function sumApertureFlux(frames: FitsPixelFrames, indices: readonly number[]) {
-  const frameSize = frames.width * frames.height;
-  const unique = [...new Set(indices)];
-  if (unique.some((index) => !Number.isInteger(index) || index < 0 || index >= frameSize)) {
-    throw new RangeError("Aperture contains an invalid pixel index.");
-  }
-  return Float64Array.from(frames.cadenceRows, (row) => {
-    let sum = 0;
-    let count = 0;
-    for (const index of unique) {
-      const value = frames.values[row * frameSize + index];
-      if (Number.isFinite(value)) {
-        sum += value;
-        count++;
-      }
-    }
-    return count ? sum : NaN;
-  });
 }

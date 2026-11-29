@@ -17,7 +17,7 @@ export function useActiveLayer(
   // Multiple visible curves share the original image; its source is independent of
   // whether that curve itself is enabled in the flux chart.
   const defaultSource =
-    observation.series.find((item) => item.name === "Summed FLUX") ?? observation.series[0];
+    observation.series.find((item) => item.processing?.method === "pld") ?? observation.series[0];
   const id = visible.length > 1 && defaultSource ? `source:${defaultSource.name}` : visible[0];
   const aperture = apertures.find((item) => id === `aperture:${item.id}`);
   if (aperture)

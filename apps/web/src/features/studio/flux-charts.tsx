@@ -8,7 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { FitsObservation } from "./fits";
 import type { ApertureLayer } from "./aperture-layer";
 import { formatPlotNumber } from "./chart-format";
-import { sumApertureFlux } from "./aperture-photometry";
+import { apertureKey } from "./pld-worker-protocol";
+import { usePldApertures } from "./use-pld-apertures";
 import { apertureColor, fluxColor } from "./layer-colors";
 import { CurveLayers } from "./curve-layers";
 import type { CurveLayerControl } from "./curve-layers";
@@ -80,16 +81,65 @@ export function FluxCharts({
   const chartView =
     chartSelection.apertureId === latestApertureId ? chartSelection.view : "light-curve";
   const qualityFilter = unflaggedOnly ? quality?.flags : undefined;
-  const apertureFluxes = useMemo(
-    () =>
-      pixelFrames ? apertures.map((aperture) => sumApertureFlux(pixelFrames, aperture.pixels)) : [],
-    [pixelFrames, apertures],
-  );
-  const previewFlux = useMemo(
-    () =>
-      pixelFrames && aperturePreview?.length ? sumApertureFlux(pixelFrames, aperturePreview) : null,
-    [pixelFrames, aperturePreview],
-  );
+  const pldCurves = usePldApertures(observation, apertures, aperturePreview);
+  const pldMessages: {
+    id: string;
+    label: string;
+    pending: boolean;
+    warning?: boolean;
+    message: string;
+  }[] = [];
+  for (const item of series) {
+    if (
+      !hidden.has(`source:${item.name}`) &&
+      item.processing &&
+      (item.processing.status === "unavailable" || item.processing.message)
+    )
+      pldMessages.push({
+        id: `source:${item.name}`,
+        label: item.name,
+        pending: false,
+        warning: item.processing.status === "ready",
+        message: item.processing.message ?? "PLD correction is unavailable for this observation.",
+      });
+  }
+  for (const aperture of apertures) {
+    if (hidden.has(`aperture:${aperture.id}`)) continue;
+    const state = pldCurves.get(apertureKey(aperture.pixels));
+    if (!state || state.status !== "ready")
+      pldMessages.push({
+        id: `aperture:${aperture.id}`,
+        label: aperture.name,
+        pending: !state || state.status === "pending",
+        message: state?.status === "unavailable" ? state.message : "Calculating PLD correction…",
+      });
+    else if (state.warnings?.length)
+      pldMessages.push({
+        id: `aperture:${aperture.id}`,
+        label: aperture.name,
+        pending: false,
+        warning: true,
+        message: state.warnings.join(" "),
+      });
+  }
+  if (aperturePreview?.length) {
+    const state = pldCurves.get(apertureKey(aperturePreview));
+    if (!state || state.status !== "ready")
+      pldMessages.push({
+        id: "preview",
+        label: "PLD Preview",
+        pending: !state || state.status === "pending",
+        message: state?.status === "unavailable" ? state.message : "Calculating PLD correction…",
+      });
+    else if (state.warnings?.length)
+      pldMessages.push({
+        id: "preview",
+        label: "PLD Preview",
+        pending: false,
+        warning: true,
+        message: state.warnings.join(" "),
+      });
+  }
 
   const { layers, curves, omitted, units, cadenceCount } = useMemo(() => {
     const layers: CurveLayerControl[] = [];
@@ -166,13 +216,14 @@ export function FluxCharts({
           </Button>,
         );
       });
-      apertures.forEach((aperture, index) =>
+      apertures.forEach((aperture) => {
+        const state = pldCurves.get(apertureKey(aperture.pixels));
         add(
           `aperture:${aperture.id}`,
-          aperture.name,
+          `${aperture.name} · PLD`,
           apertureColor(aperture.id),
           pixelFrames.unit,
-          (i) => apertureFluxes[index][i],
+          (i) => (state?.status === "ready" ? state.flux[i] : NaN),
           false,
           <ApertureActions
             aperture={aperture}
@@ -180,17 +231,19 @@ export function FluxCharts({
             onRemove={onRemoveAperture}
             onInspect={onIsolateAperture}
           />,
-        ),
-      );
-      if (aperturePreview !== null)
+        );
+      });
+      if (aperturePreview !== null) {
+        const state = pldCurves.get(apertureKey(aperturePreview));
         add(
           "preview",
-          `Aperture preview · ${aperturePreview.length} pixels`,
+          `PLD Preview · ${aperturePreview.length} Pixels`,
           "var(--color-sky-400)",
           pixelFrames.unit,
-          (i) => previewFlux?.[i] ?? NaN,
+          (i) => (state?.status === "ready" ? state.flux[i] : NaN),
           false,
         );
+      }
     }
     const indices = new Set<number>();
     for (const curve of curves) for (const point of curve.points) indices.add(point.index);
@@ -204,9 +257,8 @@ export function FluxCharts({
     hidden,
     selectedPixels,
     apertures,
-    apertureFluxes,
+    pldCurves,
     aperturePreview,
-    previewFlux,
     onRenameAperture,
     onRemoveAperture,
     onIsolateAperture,
@@ -281,6 +333,18 @@ export function FluxCharts({
               </Button>
             ) : null}
           </div>
+          {pldMessages.length ? (
+            <div
+              role="status"
+              className="max-h-24 shrink-0 space-y-1 overflow-y-auto text-xs text-muted-foreground"
+            >
+              {pldMessages.map(({ id, label, pending, warning, message }) => (
+                <p key={id}>
+                  {label}: {pending || warning ? message : `PLD unavailable. ${message}`}
+                </p>
+              ))}
+            </div>
+          ) : null}
           {omitted.length ? (
             <p role="status" className="text-xs text-muted-foreground">
               {omitted.join(", ")} requires a positive median for normalization.
@@ -356,7 +420,9 @@ function ApertureActions({
           </Button>
         </div>
       </form>
-      <span className="px-1 py-1 text-muted-foreground">{aperture.pixels.length} pixels</span>
+      <span className="px-1 py-1 text-muted-foreground">
+        PLD Corrected · {aperture.pixels.length} Pixels
+      </span>
       <Button
         type="button"
         variant="ghost"
@@ -397,7 +463,7 @@ function DistributionPanel({
   onSelect: (index: number) => void;
 }) {
   const { time, series } = observation;
-  const { flux, unit, name } = series[seriesIndex];
+  const { flux, unit, name, processing } = series[seriesIndex];
   const { bins, count } = useMemo(() => {
     const points = readCadences(time, (cadence) => flux[cadence], qualityFilter);
     return { bins: histogram(points), count: points.length };
@@ -425,6 +491,12 @@ function DistributionPanel({
       ) : (
         <span className="block text-xs text-muted-foreground">{name}</span>
       )}
+      {processing && (processing.status === "unavailable" || processing.message) ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          {processing.status === "unavailable" ? "PLD unavailable. " : ""}
+          {processing.message}
+        </p>
+      ) : null}
       {count ? (
         <ChartContainer
           config={distributionConfig}
@@ -509,8 +581,12 @@ function CadenceSummary({
       <span>{countFormat.format(count)} usable cadences</span>
       {showAperture && aperture ? (
         <span>
-          {aperture.kind === "pipeline" ? "Pipeline aperture" : "Full pixel stamp"} ·{" "}
-          {aperture.pixelCount} pixels
+          {aperture.kind === "pipeline"
+            ? "Pipeline Aperture"
+            : aperture.kind === "threshold"
+              ? "Threshold Aperture"
+              : "Full Pixel Stamp"}{" "}
+          · {aperture.pixelCount} pixels
         </span>
       ) : null}
       {filtered && quality ? <span>{quality.name} = 0</span> : null}

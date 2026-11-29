@@ -429,7 +429,7 @@ export function StudioPage() {
                     <StudioWindow label="Operations">
                       {dataset?.apertures?.map((aperture) => (
                         <p key={aperture.id} className="px-3 py-1 text-xs">
-                          {aperture.name} · {aperture.pixels.length} pixels
+                          {aperture.name} · PLD · {aperture.pixels.length} Pixels
                         </p>
                       ))}
                     </StudioWindow>

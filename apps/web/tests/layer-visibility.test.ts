@@ -64,28 +64,33 @@ test("image aperture follows the only visible layer regardless of visibility cha
   ).toEqual(["aperture:1"]);
 });
 
-test("image layer defaults to Summed FLUX for multiple visible layers, including when it is hidden", () => {
+test("image layer defaults to PLD Flux for multiple visible layers, including when it is hidden", () => {
   const observation = {
     target: null,
     time: Float64Array.of(0),
     timeLabel: "days",
     series: [
       { name: "Other", unit: null, flux: Float64Array.of(1) },
-      { name: "Summed FLUX", unit: null, flux: Float64Array.of(2) },
+      {
+        name: "PLD Flux",
+        unit: null,
+        flux: Float64Array.of(2),
+        processing: { method: "pld" as const, status: "ready" as const },
+      },
     ],
     quality: null,
     aperture: null,
     pixelFrames: null,
   };
-  const multi = useActiveLayer(observation, apertures, noPixels, new Set(["source:Summed FLUX"]));
+  const multi = useActiveLayer(observation, apertures, noPixels, new Set(["source:PLD Flux"]));
   expect(multi.count).toBe(3);
-  expect(multi.layer?.id).toBe("source:Summed FLUX");
+  expect(multi.layer?.id).toBe("source:PLD Flux");
   expect(multi.layer?.aperture).toBeNull();
   const single = useActiveLayer(
     observation,
     apertures,
     noPixels,
-    new Set(["source:Other", "source:Summed FLUX", "aperture:2"]),
+    new Set(["source:Other", "source:PLD Flux", "aperture:2"]),
   );
   expect(single.layer?.id).toBe("aperture:1");
   expect(single.layer?.aperture?.pixels).toEqual([0]);
@@ -93,7 +98,7 @@ test("image layer defaults to Summed FLUX for multiple visible layers, including
     observation,
     apertures,
     noPixels,
-    new Set(["source:Other", "source:Summed FLUX", "aperture:1", "aperture:2"]),
+    new Set(["source:Other", "source:PLD Flux", "aperture:1", "aperture:2"]),
   );
   expect(none.layer).toBeNull();
 });

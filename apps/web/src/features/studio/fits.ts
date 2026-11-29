@@ -1,10 +1,18 @@
 import { keyword, readImageValue, readNumericColumn, readTable } from "./fits-file";
 import type { FitsFile, FitsHdu, FitsHeader } from "./fits-file";
+import { extractPldFlux } from "../../lib/correctors/pldcorrector/pldcorrector";
 
 export interface FluxSeries {
   name: string;
   unit: string | null;
   flux: Float64Array;
+  fluxError?: Float64Array;
+  processing?: {
+    method: "pld";
+    status: "ready" | "unavailable";
+    message?: string;
+    weighting?: "weighted" | "unweighted";
+  };
 }
 
 export interface FitsPixelFrames {
@@ -13,6 +21,9 @@ export interface FitsPixelFrames {
   unit: string | null;
   // FITS table row order, with the first spatial axis varying fastest.
   values: Float32Array | Float64Array;
+  errors?: Float32Array | Float64Array | null;
+  // null means no valid APERTURE extension; an all-false mask is retained as such.
+  pipelineMask?: readonly boolean[] | null;
   cadenceRows: Uint32Array;
   median: Float64Array;
   min: number;
@@ -21,11 +32,16 @@ export interface FitsPixelFrames {
 
 export interface FitsObservation {
   target: string | null;
+  mission?: string | null;
   time: Float64Array;
   timeLabel: string;
   series: FluxSeries[];
   quality: { name: string; flags: Float64Array } | null;
-  aperture: { kind: "pipeline" | "full stamp"; pixelCount: number } | null;
+  aperture: {
+    kind: "pipeline" | "full stamp" | "threshold";
+    pixelCount: number;
+    pixels?: readonly number[];
+  } | null;
   pixelFrames: FitsPixelFrames | null;
 }
 
@@ -42,7 +58,7 @@ function pipelinePixels(view: DataView, aperture: FitsHdu | undefined, pixelCoun
     aperture.elements !== pixelCount ||
     ![8, 16, 32, 64].includes(aperture.bitpix)
   )
-    return [];
+    return null;
 
   const pixels: number[] = [];
   for (let pixel = 0; pixel < pixelCount; pixel++) {
@@ -66,6 +82,7 @@ function pixelShape(column: PixelColumn, aperture: FitsHdu | undefined) {
 
 function readPixelFrames(
   column: PixelColumn,
+  errorColumn: PixelColumn | null,
   header: FitsHeader,
   rowCount: number,
   cadenceRows: Uint32Array,
@@ -79,6 +96,8 @@ function readPixelFrames(
       ? Float32Array
       : Float64Array;
   const values = new storage(rowCount * pixelCount);
+  // Errors use their own FITS scaling and precision, independently of FLUX.
+  const errors = errorColumn ? new Float64Array(rowCount * pixelCount) : null;
   const median = new Float64Array(pixelCount);
   const samples = new Float64Array(rowCount);
   let min = Infinity;
@@ -87,6 +106,7 @@ function readPixelFrames(
     for (let pixel = 0; pixel < pixelCount; pixel++) {
       const value = column.value(row, pixel);
       values[row * pixelCount + pixel] = value;
+      if (errors && errorColumn) errors[row * pixelCount + pixel] = errorColumn.value(row, pixel);
       if (!Number.isFinite(value)) continue;
       min = Math.min(min, value);
       max = Math.max(max, value);
@@ -102,7 +122,7 @@ function readPixelFrames(
     const middle = Math.floor(count / 2);
     median[pixel] = count % 2 ? sorted[middle] : sorted[middle - 1] / 2 + sorted[middle] / 2;
   }
-  return { width, height, unit: column.unit, values, cadenceRows, median, min, max };
+  return { width, height, unit: column.unit, values, errors, cadenceRows, median, min, max };
 }
 
 const timeColumns = ["TIME", "TMID_BJD", "BJD", "BTJD", "BKJD", "MJD", "T"];
@@ -177,6 +197,7 @@ export function extractObservation({ view, hdus }: FitsFile): FitsObservation | 
       .filter(({ name, repeat }) => repeat === 1 && isFlux(name))
       .sort((a, b) => fluxRank(a.name) - fluxRank(b.name));
     const pixelFlux = columns.get("FLUX");
+    const pixelErrors = columns.get("FLUX_ERR");
     if (!timeColumn || (!fluxColumns.length && !pixelFlux)) continue;
     const extension = header.get("EXTNAME")?.toUpperCase();
     const isPixelFile =
@@ -194,7 +215,6 @@ export function extractObservation({ view, hdus }: FitsFile): FitsObservation | 
     }
     rows.sort((a, b) => a.time - b.time);
 
-    let aperture: FitsObservation["aperture"] = null;
     let pixelFrames: FitsPixelFrames | null = null;
     let series: FluxSeries[];
     if (isPixelFile) {
@@ -202,38 +222,58 @@ export function extractObservation({ view, hdus }: FitsFile): FitsObservation | 
       const shape = pixelShape(pixelFlux, image);
       if (shape) {
         const cadenceRows = Uint32Array.from(rows, ({ index }) => index);
-        pixelFrames = readPixelFrames(pixelFlux, header, table.rowCount, cadenceRows, shape);
+        pixelFrames = readPixelFrames(
+          pixelFlux,
+          pixelErrors?.repeat === pixelFlux.repeat ? pixelErrors : null,
+          header,
+          table.rowCount,
+          cadenceRows,
+          shape,
+        );
       }
-      const values = pixelFrames?.values;
       const mask = pipelinePixels(view, image, pixelFlux.repeat);
-      const pixels = mask.length ? mask : Array.from({ length: pixelFlux.repeat }, (_, i) => i);
-      aperture = { kind: mask.length ? "pipeline" : "full stamp", pixelCount: pixels.length };
-      const flux = Float64Array.from(rows, (row) => {
-        let sum = 0;
-        let finite = false;
-        for (const pixel of pixels) {
-          const value = values
-            ? values[row.index * pixelFlux.repeat + pixel]
-            : pixelFlux.value(row.index, pixel);
-          if (!Number.isFinite(value)) continue;
-          sum += value;
-          finite = true;
-        }
-        return finite ? sum : NaN;
-      });
-      series = [{ name: "Summed FLUX", unit: pixelFlux.unit, flux }];
+      if (pixelFrames) {
+        const indices = mask === null ? null : new Set(mask);
+        pixelFrames.pipelineMask = indices
+          ? Array.from({ length: pixelFlux.repeat }, (_, i) => indices.has(i))
+          : null;
+      }
+      // Parsing never substitutes an uncorrected sum for the PLD layer.
+      // applyDefaultPld runs after decoding, inside the FITS worker.
+      series = [
+        {
+          name: "PLD Flux",
+          unit: pixelFlux.unit,
+          flux: new Float64Array(rows.length).fill(NaN),
+          processing: {
+            method: "pld",
+            status: "unavailable",
+            message: "PLD extraction has not run.",
+          },
+        },
+      ];
     } else {
-      series = fluxColumns.map((column) => ({
-        name: column.name,
-        unit: column.unit,
-        flux: Float64Array.from(rows, (row) => column.value(row.index)),
-      }));
+      series = fluxColumns.map((column) => {
+        const errors = columns.get(`${column.name}_ERR`);
+        return {
+          name: column.name,
+          unit: column.unit,
+          flux: Float64Array.from(rows, (row) => column.value(row.index)),
+          ...(errors?.repeat === 1
+            ? { fluxError: Float64Array.from(rows, (row) => errors.value(row.index)) }
+            : {}),
+        };
+      });
     }
 
-    if (!pixelFrames) series = series.filter(({ flux }) => flux.some(Number.isFinite));
+    if (!isPixelFile) series = series.filter(({ flux }) => flux.some(Number.isFinite));
     if (!series.length) continue;
     return {
       target: primary.get("OBJECT") || header.get("OBJECT") || null,
+      mission:
+        primary.get("MISSION") ||
+        header.get("MISSION") ||
+        (primary.get("TELESCOP")?.toUpperCase() === "TESS" ? "TESS" : null),
       time: Float64Array.from(rows, (row) => row.time),
       timeLabel: timeAxisLabel(timeColumn.name, timeColumn.unit, header, primary),
       series,
@@ -243,9 +283,58 @@ export function extractObservation({ view, hdus }: FitsFile): FitsObservation | 
             flags: Float64Array.from(rows, (row) => qualityColumn.value(row.index)),
           }
         : null,
-      aperture,
+      aperture: null,
       pixelFrames,
     };
   }
   return null;
+}
+
+/** Replace the pixel-file source layer using the reference PLD defaults. */
+export function applyDefaultPld(observation: FitsObservation): FitsObservation {
+  if (!observation.series.some((series) => series.processing?.method === "pld")) return observation;
+  const source = observation.series[0];
+  try {
+    const result = extractPldFlux(observation);
+    return {
+      ...observation,
+      series: [
+        {
+          name: "PLD Flux",
+          unit: source.unit,
+          flux: result.flux,
+          fluxError: result.fluxError,
+          processing: {
+            method: "pld",
+            status: "ready",
+            weighting: result.diagnostics.weighting,
+            message: result.diagnostics.warnings.length
+              ? result.diagnostics.warnings.join(" ")
+              : undefined,
+          },
+        },
+      ],
+      aperture: {
+        kind: "threshold",
+        pixels: result.diagnostics.aperturePixels,
+        pixelCount: result.diagnostics.aperturePixels.length,
+      },
+    };
+  } catch (error) {
+    return {
+      ...observation,
+      series: [
+        {
+          name: "PLD Flux",
+          unit: source.unit,
+          flux: new Float64Array(observation.time.length).fill(NaN),
+          processing: {
+            method: "pld",
+            status: "unavailable",
+            message: error instanceof Error ? error.message : "PLD extraction failed.",
+          },
+        },
+      ],
+    };
+  }
 }

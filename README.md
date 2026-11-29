@@ -27,6 +27,19 @@ Vite proxies `/api/search/*`, `/hello`, `/docs`, and `/openapi.json` to FastAPI 
 
 - [Studio guide](docs/studio-guide.md): open observations, inspect charts and FITS files, and create apertures.
 - [Technical overview](docs/architecture.md): archive API, FITS decoding, state ownership, and calculations.
+- [Agent instructions](AGENTS.md): repository conventions for coding agents.
+
+## Frontend library organization
+
+Place reusable processing algorithms, numerical helpers, and their input/output types in `apps/web/src/lib/<category>/<module>/`. For example, PLD correction belongs in `apps/web/src/lib/correctors/pldcorrector/`, with its implementation, numerical helpers, types, and upstream license together.
+
+Use descriptive, domain-specific filenames such as `pldcorrector.ts`, `pld-numerics.ts`, and `pld-types.ts`. Avoid generic filenames such as `index.ts`, `utils.ts`, `helpers.ts`, `math.ts`, or `types.ts`. Import concrete modules directly rather than creating index/barrel entry points.
+
+For code ported or adapted from an upstream library, link the original source files in the corresponding file headers using commit-pinned URLs, and preserve the upstream attribution and license.
+
+Library modules must be independent of feature code: they must not import from `src/features`, React, or UI/state modules. Define the minimal data contracts in the library and adapt feature data at the integration boundary.
+
+Keep components, hooks, application state, caches, and browser-worker orchestration in `apps/web/src/features/<feature>/`. Apply this structure to new or currently changed processing features; migrate unrelated existing code in a separate refactor.
 
 ## Commands
 
