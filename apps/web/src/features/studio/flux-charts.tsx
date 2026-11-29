@@ -1,3 +1,4 @@
+import { readLayerCadences } from "./layer-cadences";
 import { Plus } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Label as AxisLabel, XAxis, YAxis } from "recharts";
@@ -34,19 +35,6 @@ const axisTick = { fill: "var(--muted-foreground)", fontFamily: "var(--font-mono
 function isComparisonFlux(name: string) {
   return name === "PDCSAP_FLUX" || name === "SAP_FLUX";
 }
-function readCadences(
-  time: Float64Array,
-  fluxAt: (index: number) => number,
-  quality?: Float64Array,
-) {
-  const points: Cadence[] = [];
-  for (let index = 0; index < time.length; index++) {
-    if (quality && quality[index] !== 0) continue;
-    const flux = fluxAt(index);
-    if (Number.isFinite(flux)) points.push({ index, time: time[index], flux });
-  }
-  return points;
-}
 
 export function FluxCharts({
   observation,
@@ -62,6 +50,8 @@ export function FluxCharts({
   onRemoveLayer,
   hidden,
   onToggleLayer,
+  outlierLayers,
+  onToggleOutliers,
   onIsolateLayer,
   onRemovePixel,
 }: {
@@ -78,6 +68,8 @@ export function FluxCharts({
   onRemoveLayer: (id: number) => void;
   hidden: ReadonlySet<string>;
   onToggleLayer: (id: string) => void;
+  outlierLayers?: ReadonlySet<string>;
+  onToggleOutliers: (id: string) => void;
   onIsolateLayer: (id: number) => void;
   onRemovePixel: (index: number) => void;
 }) {
@@ -208,11 +200,30 @@ export function FluxCharts({
         label,
         color,
         visible,
-        title: unit ? `${label} (${unit})` : label,
-        actions,
+        title: `${unit ? `${label} (${unit})` : label}${outlierLayers?.has(id) ? " · Outliers removed (5σ)" : ""}`,
+        actions:
+          id === "preview" ? (
+            actions
+          ) : (
+            <div className="flex flex-col gap-2">
+              <Label className="cursor-pointer gap-2 px-1 py-1 text-xs">
+                <input
+                  type="checkbox"
+                  checked={outlierLayers?.has(id) ?? false}
+                  onChange={() => onToggleOutliers(id)}
+                  className="size-3.5 accent-primary"
+                />
+                Remove Outliers
+              </Label>
+              <p className="px-1 text-xs text-muted-foreground">
+                Iterative 5σ flux clipping, up to 5 iterations. Applies to this layer only.
+              </p>
+              {actions}
+            </div>
+          ),
       });
       if (!visible) return;
-      let points = readCadences(time, fluxAt, qualityFilter);
+      let points = readLayerCadences(time, fluxAt, qualityFilter, outlierLayers?.has(id));
       if (normalize && points.length) {
         const median = medianFlux(points);
         if (!(median > 0)) {
@@ -315,6 +326,8 @@ export function FluxCharts({
     onRemoveLayer,
     onIsolateLayer,
     onRemovePixel,
+    outlierLayers,
+    onToggleOutliers,
   ]);
   const unit = units.values().next().value;
   const yLabel = normalize
@@ -448,6 +461,7 @@ export function FluxCharts({
           <DistributionPanel
             observation={observation}
             qualityFilter={qualityFilter}
+            removeOutliers={outlierLayers?.has(`source:${series[seriesIndex].name}`) ?? false}
             seriesIndex={seriesIndex}
             onSelect={setSeriesIndex}
           />
@@ -553,20 +567,27 @@ function medianFlux(points: Cadence[]) {
 function DistributionPanel({
   observation,
   qualityFilter,
+  removeOutliers,
   seriesIndex,
   onSelect,
 }: {
   observation: FitsObservation;
   qualityFilter?: Float64Array;
+  removeOutliers: boolean;
   seriesIndex: number;
   onSelect: (index: number) => void;
 }) {
   const { time, series } = observation;
   const { flux, unit, name, processing } = series[seriesIndex];
   const { bins, count } = useMemo(() => {
-    const points = readCadences(time, (cadence) => flux[cadence], qualityFilter);
+    const points = readLayerCadences(
+      time,
+      (cadence) => flux[cadence],
+      qualityFilter,
+      removeOutliers,
+    );
     return { bins: histogram(points), count: points.length };
-  }, [time, flux, qualityFilter]);
+  }, [time, flux, qualityFilter, removeOutliers]);
   const fluxLabel = unit ? `Flux (${unit})` : "Flux";
   const step = bins.length > 1 ? bins[1].center - bins[0].center : 0;
 

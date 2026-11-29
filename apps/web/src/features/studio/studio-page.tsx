@@ -58,6 +58,7 @@ interface Dataset {
   layers?: readonly LightCurveLayer[];
   nextLayerId?: number;
   hiddenLayers: ReadonlySet<string>;
+  outlierLayers?: ReadonlySet<string>;
 }
 
 interface Workspace {
@@ -262,7 +263,21 @@ export function StudioPage() {
         ...item,
         layers: item.layers?.filter((layer) => layer.id !== id),
         hiddenLayers: new Set([...item.hiddenLayers].filter((layer) => layer !== `aperture:${id}`)),
+        outlierLayers: new Set(
+          [...(item.outlierLayers ?? [])].filter((layer) => layer !== `aperture:${id}`),
+        ),
       }));
+    },
+    [updateLayers],
+  );
+
+  const toggleOutliers = useCallback(
+    (id: string) => {
+      updateLayers((item) => {
+        const outlierLayers = new Set(item.outlierLayers);
+        if (!outlierLayers.delete(id)) outlierLayers.add(id);
+        return { ...item, outlierLayers };
+      });
     },
     [updateLayers],
   );
@@ -402,6 +417,7 @@ export function StudioPage() {
                   onCreateLayer={createLayer}
                   onRenameLayer={renameLayer}
                   onRemoveLayer={removeLayer}
+                  onToggleOutliers={toggleOutliers}
                   onToggleLayer={toggleLayer}
                   onIsolateLayer={isolateLayer}
                   onRemovePixel={removePixel}
@@ -634,6 +650,7 @@ function MainContent({
   onRenameLayer,
   onRemoveLayer,
   onToggleLayer,
+  onToggleOutliers,
   onIsolateLayer,
   onRemovePixel,
 }: {
@@ -647,6 +664,7 @@ function MainContent({
   onRenameLayer: (id: number, name: string) => void;
   onRemoveLayer: (id: number) => void;
   onToggleLayer: (id: string) => void;
+  onToggleOutliers: (id: string) => void;
   onIsolateLayer: (id: number) => void;
   onRemovePixel: (index: number) => void;
 }) {
@@ -679,6 +697,8 @@ function MainContent({
             onCreateLayer={onCreateLayer}
             onRenameLayer={onRenameLayer}
             onRemoveLayer={onRemoveLayer}
+            outlierLayers={dataset.outlierLayers}
+            onToggleOutliers={onToggleOutliers}
             hidden={dataset.hiddenLayers}
             onToggleLayer={onToggleLayer}
             onIsolateLayer={onIsolateLayer}
