@@ -1,21 +1,29 @@
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { thresholdPldPixels } from "@/lib/correctors/pldcorrector/pldcorrector";
 import type { FitsPixelFrames } from "./fits";
 import { canonicalPixels } from "./light-curve-layer";
+import { resolveMaskPresetPixels } from "./saved-aperture";
 
-/** Compact median-frame pixel grid for choosing custom aperture masks inside the layer dialog. */
+/** Compact median-frame pixel grid for previewing and editing aperture masks inside the layer dialog. */
 export function InlineMaskPicker({
   frames,
   pixels,
   selectedStudioPixels,
   minPixels = 1,
+  modeLabel,
+  isPresetPreview = false,
+  onOpenApertureBuilder,
   onChange,
 }: {
   frames: FitsPixelFrames;
   pixels: readonly number[];
   selectedStudioPixels?: readonly number[];
   minPixels?: number;
+  /** Optional label describing what is currently shown (e.g., "Pipeline", "Snapshot: Aperture 1", or "Custom"). */
+  modeLabel?: string;
+  /** When true, clicking a pixel still works — it toggles against `pixels` and emits the new custom pixel array so the parent promotes the mask to `"custom"`. */
+  isPresetPreview?: boolean;
+  onOpenApertureBuilder?: () => void;
   onChange: (next: number[]) => void;
 }) {
   const active = useMemo(() => new Set(pixels), [pixels]);
@@ -31,16 +39,9 @@ export function InlineMaskPicker({
     return { min: Number.isFinite(low) ? low : 0, span: high > low ? high - low : 1 };
   }, [frames.median]);
 
-  const pipelineIndices = useMemo(
-    () =>
-      frames.pipelineMask ? frames.pipelineMask.flatMap((on, index) => (on ? [index] : [])) : [],
-    [frames.pipelineMask],
-  );
+  const pipelineIndices = useMemo(() => resolveMaskPresetPixels(frames, "pipeline"), [frames]);
 
-  const thresholdIndices = useMemo(
-    () => thresholdPldPixels(frames.median, frames.width, frames.height),
-    [frames.median, frames.width, frames.height],
-  );
+  const thresholdIndices = useMemo(() => resolveMaskPresetPixels(frames, "threshold"), [frames]);
 
   function togglePixel(index: number) {
     const next = new Set(active);
@@ -56,10 +57,24 @@ export function InlineMaskPicker({
   return (
     <div className="space-y-2 rounded-lg border bg-muted/30 p-2.5">
       <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
-        <span className="text-muted-foreground">
-          {active.size} {active.size === 1 ? "pixel" : "pixels"} selected
-          {minPixels > 1 ? ` (min ${minPixels})` : ""}
-        </span>
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-muted-foreground">
+          <span>
+            {active.size} {active.size === 1 ? "pixel" : "pixels"}
+            {minPixels > 1 ? ` (min ${minPixels})` : ""}
+          </span>
+          {modeLabel ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="font-medium text-foreground">{modeLabel}</span>
+            </>
+          ) : null}
+          {isPresetPreview ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>Click pixels to customize</span>
+            </>
+          ) : null}
+        </div>
         <div className="flex flex-wrap gap-1">
           {selectedStudioPixels?.length ? (
             <Button
@@ -91,7 +106,12 @@ export function InlineMaskPicker({
               Threshold
             </Button>
           ) : null}
-          {active.size > 0 ? (
+          {onOpenApertureBuilder ? (
+            <Button type="button" size="xs" variant="outline" onClick={onOpenApertureBuilder}>
+              Define in Pixel Window
+            </Button>
+          ) : null}
+          {active.size > 0 && !isPresetPreview ? (
             <Button type="button" size="xs" variant="ghost" onClick={() => onChange([])}>
               Clear
             </Button>
@@ -101,7 +121,9 @@ export function InlineMaskPicker({
       <div className="flex justify-center overflow-x-auto py-0.5">
         <div
           role="group"
-          aria-label="Custom aperture pixel grid"
+          aria-label={
+            isPresetPreview ? "Aperture mask pixel preview" : "Custom aperture pixel grid"
+          }
           className="grid gap-0.5"
           style={{
             gridTemplateColumns: `repeat(${frames.width}, minmax(14px, 22px))`,

@@ -1,29 +1,38 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { FitsObservation } from "./fits";
-import { pldPreviewConfig } from "./light-curve-layer";
 import type { ActiveLayerConfig, LightCurveLayer } from "./light-curve-layer";
 import { emptyLayerCurves, LayerExtractionStore } from "./layer-extraction-store";
 
 const emptySnapshot = () => emptyLayerCurves;
+const noopSubscribe = () => () => {};
 
 export function useLayerExtractions(
-  observation: FitsObservation,
+  observation: FitsObservation | null | undefined,
   layers: readonly LightCurveLayer[],
-  aperturePreview: readonly number[] | null,
+  previewConfig: ActiveLayerConfig | null,
 ) {
-  const store = useMemo(() => new LayerExtractionStore(observation), [observation]);
+  const store = useMemo(
+    () => (observation ? new LayerExtractionStore(observation) : null),
+    [observation],
+  );
 
   useEffect(() => {
+    if (!store) return;
     const configs: ActiveLayerConfig[] = layers.map((layer) => layer.config);
-    if (!aperturePreview?.length) {
+    if (!previewConfig) {
       store.request(configs);
       return;
     }
-    configs.unshift(pldPreviewConfig(aperturePreview));
-    const timer = window.setTimeout(() => store.request(configs), 120);
+    configs.unshift(previewConfig);
+    const delayMs = previewConfig.method === "sap" ? 60 : 120;
+    const timer = window.setTimeout(() => store.request(configs), delayMs);
     return () => window.clearTimeout(timer);
-  }, [store, layers, aperturePreview]);
+  }, [store, layers, previewConfig]);
 
-  useEffect(() => () => store.close(), [store]);
-  return useSyncExternalStore(store.subscribe, store.getSnapshot, emptySnapshot);
+  useEffect(() => () => store?.close(), [store]);
+  return useSyncExternalStore(
+    store ? store.subscribe : noopSubscribe,
+    store ? store.getSnapshot : emptySnapshot,
+    emptySnapshot,
+  );
 }

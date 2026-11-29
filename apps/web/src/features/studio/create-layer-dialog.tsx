@@ -24,6 +24,8 @@ import {
   methodShortLabel,
 } from "./light-curve-layer";
 import type { ActiveLayerConfig, LightCurveMethod } from "./light-curve-layer";
+import { snapshotApertureIntoConfig } from "./saved-aperture";
+import type { SavedAperture } from "./saved-aperture";
 
 const ACTIVE_METHODS: readonly ("sap" | "pld" | "sff")[] = ["sap", "pld", "sff"];
 
@@ -51,20 +53,26 @@ export function CreateLayerDialog({
   open,
   observation,
   nextLayerNumber,
+  savedApertures,
   selectedPixels,
   initialConfig,
   initialName,
+  initialAperture,
   onOpenChange,
+  onOpenApertureBuilder,
   onCreate,
 }: {
   open: boolean;
   observation: FitsObservation;
   nextLayerNumber: number;
+  savedApertures: readonly SavedAperture[];
   selectedPixels?: readonly number[];
   initialConfig?: ActiveLayerConfig | null;
   initialName?: string;
+  initialAperture?: SavedAperture | null;
   onOpenChange: (open: boolean) => void;
-  onCreate: (name: string, config: ActiveLayerConfig) => void;
+  onOpenApertureBuilder?: () => void;
+  onCreate: (name: string, config: ActiveLayerConfig, apertureLabel?: string) => void;
 }) {
   const capabilities = useMemo(() => evaluateObservationCapabilities(observation), [observation]);
   const initialMethod: "sap" | "pld" | "sff" = useMemo(() => {
@@ -78,15 +86,18 @@ export function CreateLayerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       {open ? (
         <CreateLayerDialogBody
-          key={`${initialMethod}-${initialName ?? ""}-${nextLayerNumber}`}
+          key={`${initialMethod}-${initialName ?? ""}-${initialAperture?.id ?? ""}-${nextLayerNumber}`}
           observation={observation}
           capabilities={capabilities}
           nextLayerNumber={nextLayerNumber}
+          savedApertures={savedApertures}
           selectedPixels={selectedPixels}
           initialMethod={initialMethod}
           initialConfig={initialConfig}
           initialName={initialName}
+          initialAperture={initialAperture}
           onClose={() => onOpenChange(false)}
+          onOpenApertureBuilder={onOpenApertureBuilder}
           onCreate={onCreate}
         />
       ) : null}
@@ -98,39 +109,65 @@ function CreateLayerDialogBody({
   observation,
   capabilities,
   nextLayerNumber,
+  savedApertures,
   selectedPixels,
   initialMethod,
   initialConfig,
   initialName,
+  initialAperture,
   onClose,
+  onOpenApertureBuilder,
   onCreate,
 }: {
   observation: FitsObservation;
   capabilities: ReturnType<typeof evaluateObservationCapabilities>;
   nextLayerNumber: number;
+  savedApertures: readonly SavedAperture[];
   selectedPixels?: readonly number[];
   initialMethod: "sap" | "pld" | "sff";
   initialConfig?: ActiveLayerConfig | null;
   initialName?: string;
+  initialAperture?: SavedAperture | null;
   onClose: () => void;
-  onCreate: (name: string, config: ActiveLayerConfig) => void;
+  onOpenApertureBuilder?: () => void;
+  onCreate: (name: string, config: ActiveLayerConfig, apertureLabel?: string) => void;
 }) {
   const fieldId = useId();
   const [selectedMethod, setSelectedMethod] = useState<LightCurveMethod>(initialMethod);
-  const [configs, setConfigs] = useState<Record<"sap" | "pld" | "sff", ActiveLayerConfig>>(() => ({
-    sap:
-      initialConfig?.method === "sap"
-        ? initialConfig
-        : defaultLayerConfig("sap", observation, selectedPixels),
-    pld:
-      initialConfig?.method === "pld"
-        ? initialConfig
-        : defaultLayerConfig("pld", observation, selectedPixels),
-    sff:
-      initialConfig?.method === "sff"
-        ? initialConfig
-        : defaultLayerConfig("sff", observation, selectedPixels),
-  }));
+  const [configs, setConfigs] = useState<Record<"sap" | "pld" | "sff", ActiveLayerConfig>>(() => {
+    if (initialAperture && !initialConfig) {
+      return {
+        sap: snapshotApertureIntoConfig(defaultLayerConfig("sap", observation), initialAperture),
+        pld: snapshotApertureIntoConfig(defaultLayerConfig("pld", observation), initialAperture),
+        sff: snapshotApertureIntoConfig(defaultLayerConfig("sff", observation), initialAperture),
+      };
+    }
+    return {
+      sap:
+        initialConfig?.method === "sap"
+          ? initialConfig
+          : defaultLayerConfig("sap", observation, selectedPixels),
+      pld:
+        initialConfig?.method === "pld"
+          ? initialConfig
+          : defaultLayerConfig("pld", observation, selectedPixels),
+      sff:
+        initialConfig?.method === "sff"
+          ? initialConfig
+          : defaultLayerConfig("sff", observation, selectedPixels),
+    };
+  });
+  const [apertureLabels, setApertureLabels] = useState<
+    Record<"sap" | "pld" | "sff", string | undefined>
+  >(() =>
+    initialAperture && !initialConfig
+      ? {
+          sap: initialAperture.name,
+          pld: initialAperture.name,
+          sff: observation.pixelFrames ? initialAperture.name : undefined,
+        }
+      : { sap: undefined, pld: undefined, sff: undefined },
+  );
   const [name, setName] = useState(
     () => initialName ?? defaultLayerName(initialMethod, nextLayerNumber),
   );
@@ -165,7 +202,8 @@ function CreateLayerDialogBody({
     event.preventDefault();
     if (!activeConfig || validationErrors.length > 0) return;
     const trimmed = name.trim() || defaultLayerName(activeConfig.method, nextLayerNumber);
-    onCreate(trimmed, activeConfig);
+    const activeApertureLabel = apertureLabels[activeConfig.method];
+    onCreate(trimmed, activeConfig, activeApertureLabel);
     onClose();
   }
 
@@ -292,9 +330,25 @@ function CreateLayerDialogBody({
                   config={activeConfig}
                   observation={observation}
                   capabilities={capabilities}
+                  savedApertures={savedApertures}
+                  apertureLabel={apertureLabels[activeConfig.method]}
+                  onApertureLabelChange={(label) =>
+                    setApertureLabels((prev) => ({
+                      ...prev,
+                      [activeConfig.method]: label,
+                    }))
+                  }
                   selectedStudioPixels={selectedPixels}
                   breakIndexText={breakIndexText}
                   onBreakIndexTextChange={setBreakIndexText}
+                  onOpenApertureBuilder={
+                    onOpenApertureBuilder
+                      ? () => {
+                          onClose();
+                          onOpenApertureBuilder();
+                        }
+                      : undefined
+                  }
                   onChange={(next) =>
                     setConfigs((prev) => ({
                       ...prev,

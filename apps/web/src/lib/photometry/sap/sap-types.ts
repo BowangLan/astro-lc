@@ -73,6 +73,15 @@ export interface ResolvedSapApertureMask {
   aperturePixels: number[];
 }
 
+export interface ThresholdMaskStats {
+  indices: number[];
+  mask: boolean[];
+  median: number;
+  mad: number;
+  sigmaScale: number;
+  cutoff: number;
+}
+
 export interface SapResult {
   flux: Float64Array;
   fluxError: Float64Array;

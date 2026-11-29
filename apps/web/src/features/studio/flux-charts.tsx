@@ -1,6 +1,6 @@
 import { readLayerCadences } from "./layer-cadences";
 import { Plus } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Label as AxisLabel, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
@@ -10,15 +10,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { FitsObservation } from "./fits";
 import { formatPlotNumber } from "./chart-format";
-import { CreateLayerDialog } from "./create-layer-dialog";
-import {
-  layerConfigCacheKey,
-  methodShortLabel,
-  pldPreviewConfig,
-  summarizeLayerConfig,
-} from "./light-curve-layer";
+import { layerConfigCacheKey, methodShortLabel, summarizeLayerConfig } from "./light-curve-layer";
 import type { ActiveLayerConfig, LightCurveLayer } from "./light-curve-layer";
-import { useLayerExtractions } from "./use-layer-extractions";
+import type { LayerCurveState } from "./layer-extraction-store";
 import { apertureColor, fluxColor } from "./layer-colors";
 import { CurveLayers } from "./curve-layers";
 import type { CurveLayerControl } from "./curve-layers";
@@ -43,9 +37,11 @@ export function FluxCharts({
   selectedPixels,
   onClearPixels,
   customLayers,
-  nextLayerNumber,
+  extractedCurves,
   aperturePreview,
-  onCreateLayer,
+  previewConfig,
+  onOpenCreateLayer,
+  onDuplicateLayer,
   onRenameLayer,
   onRemoveLayer,
   hidden,
@@ -61,9 +57,11 @@ export function FluxCharts({
   selectedPixels: PixelSelection;
   onClearPixels: () => void;
   customLayers: readonly LightCurveLayer[];
-  nextLayerNumber: number;
+  extractedCurves: ReadonlyMap<string, LayerCurveState>;
   aperturePreview: readonly number[] | null;
-  onCreateLayer: (name: string, config: ActiveLayerConfig) => void;
+  previewConfig: ActiveLayerConfig | null;
+  onOpenCreateLayer: () => void;
+  onDuplicateLayer: (layer: LightCurveLayer) => void;
   onRenameLayer: (id: number, name: string) => void;
   onRemoveLayer: (id: number) => void;
   hidden: ReadonlySet<string>;
@@ -78,31 +76,16 @@ export function FluxCharts({
   const [unflaggedOnly, setUnflaggedOnly] = useState(false);
   const [normalize, setNormalize] = useState(comparison.length === 2);
   const [seriesIndex, setSeriesIndex] = useState(0);
-  const [dialogState, setDialogState] = useState<{
-    open: boolean;
-    initialConfig?: ActiveLayerConfig | null;
-    initialName?: string;
-  }>({ open: false });
   const latestLayerId = customLayers.at(-1)?.id ?? null;
   const [chartSelection, setChartSelection] = useState<{ view: string; layerId: number | null }>(
     () => ({ view: "light-curve", layerId: latestLayerId }),
   );
   const chartView = chartSelection.layerId === latestLayerId ? chartSelection.view : "light-curve";
   const qualityFilter = unflaggedOnly ? quality?.flags : undefined;
-  const extractedCurves = useLayerExtractions(observation, customLayers, aperturePreview);
   const previewKey = useMemo(
-    () => (aperturePreview?.length ? layerConfigCacheKey(pldPreviewConfig(aperturePreview)) : null),
-    [aperturePreview],
+    () => (previewConfig ? layerConfigCacheKey(previewConfig) : null),
+    [previewConfig],
   );
-  const selectedPixelList = useMemo(() => [...selectedPixels.keys()], [selectedPixels]);
-
-  const openDuplicateDialog = useCallback((layer: LightCurveLayer) => {
-    setDialogState({
-      open: true,
-      initialConfig: layer.config,
-      initialName: `${layer.name} Copy`,
-    });
-  }, []);
 
   const statusMessages: {
     id: string;
@@ -152,21 +135,23 @@ export function FluxCharts({
         message: state.warnings.join(" "),
       });
   }
-  if (aperturePreview?.length && previewKey) {
+  if (aperturePreview?.length && previewConfig && previewKey) {
     const state = extractedCurves.get(previewKey);
+    const methodLabel = methodShortLabel(previewConfig.method);
     if (!state || state.status !== "ready")
       statusMessages.push({
         id: "preview",
-        label: "PLD Preview",
-        methodLabel: "PLD",
+        label: `Aperture Preview (${methodLabel})`,
+        methodLabel,
         pending: !state || state.status === "pending",
-        message: state?.status === "unavailable" ? state.message : "Calculating PLD correction…",
+        message:
+          state?.status === "unavailable" ? state.message : `Calculating ${methodLabel} preview…`,
       });
     else if (state.warnings?.length)
       statusMessages.push({
         id: "preview",
-        label: "PLD Preview",
-        methodLabel: "PLD",
+        label: `Aperture Preview (${methodLabel})`,
+        methodLabel,
         pending: false,
         warning: true,
         message: state.warnings.join(" "),
@@ -289,17 +274,18 @@ export function FluxCharts({
           layer={layer}
           resolvedPixelCount={resolvedPixelCount}
           onRename={onRenameLayer}
-          onDuplicate={openDuplicateDialog}
+          onDuplicate={onDuplicateLayer}
           onRemove={onRemoveLayer}
           onInspect={onIsolateLayer}
         />,
       );
     });
-    if (pixelFrames && aperturePreview !== null && previewKey) {
+    if (pixelFrames && aperturePreview?.length && previewConfig && previewKey) {
       const state = extractedCurves.get(previewKey);
+      const methodLabel = methodShortLabel(previewConfig.method);
       add(
         "preview",
-        `PLD Preview · ${aperturePreview.length} Pixels`,
+        `Aperture Preview (${methodLabel}) · ${aperturePreview.length} Pixels`,
         "var(--color-sky-400)",
         pixelFrames.unit,
         (i) => (state?.status === "ready" ? state.flux[i] : NaN),
@@ -320,9 +306,10 @@ export function FluxCharts({
     customLayers,
     extractedCurves,
     aperturePreview,
+    previewConfig,
     previewKey,
     onRenameLayer,
-    openDuplicateDialog,
+    onDuplicateLayer,
     onRemoveLayer,
     onIsolateLayer,
     onRemovePixel,
@@ -338,148 +325,129 @@ export function FluxCharts({
         ? `Flux (${unit})`
         : "Flux";
   return (
-    <>
-      <Tabs
-        value={aperturePreview !== null ? "light-curve" : chartView}
-        onValueChange={(view) => setChartSelection({ view, layerId: latestLayerId })}
-        activationMode="manual"
-        className="@container min-h-0 flex-1 gap-0"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-x-2 border-b px-3 @lg:gap-x-4">
-          <TabsList
-            variant="line"
-            aria-label="Chart view"
-            className="gap-1 group-data-horizontal/tabs:h-9 @lg:gap-3"
+    <Tabs
+      value={aperturePreview !== null ? "light-curve" : chartView}
+      onValueChange={(view) => setChartSelection({ view, layerId: latestLayerId })}
+      activationMode="manual"
+      className="@container min-h-0 flex-1 gap-0"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-2 border-b px-3 @lg:gap-x-4">
+        <TabsList
+          variant="line"
+          aria-label="Chart view"
+          className="gap-1 group-data-horizontal/tabs:h-9 @lg:gap-3"
+        >
+          <TabsTrigger value="light-curve" className="text-xs @lg:text-sm">
+            Light Curve
+          </TabsTrigger>
+          <TabsTrigger
+            value="distribution"
+            disabled={aperturePreview !== null}
+            className="text-xs @lg:text-sm"
           >
-            <TabsTrigger value="light-curve" className="text-xs @lg:text-sm">
-              Light Curve
-            </TabsTrigger>
-            <TabsTrigger
-              value="distribution"
-              disabled={aperturePreview !== null}
-              className="text-xs @lg:text-sm"
-            >
-              Flux Distribution
-            </TabsTrigger>
-          </TabsList>
-          {quality ? (
-            <Label className="gap-1.5 py-1.5 text-xs @lg:gap-2 @lg:py-2 @lg:text-sm">
+            Flux Distribution
+          </TabsTrigger>
+        </TabsList>
+        {quality ? (
+          <Label className="gap-1.5 py-1.5 text-xs @lg:gap-2 @lg:py-2 @lg:text-sm">
+            <input
+              type="checkbox"
+              aria-label="Hide Flagged Cadences"
+              checked={unflaggedOnly}
+              onChange={(event) => setUnflaggedOnly(event.target.checked)}
+              className="size-3.5 accent-primary @lg:size-4"
+            />
+            <span>
+              Hide Flagged<span className="hidden @lg:inline"> Cadences</span>
+            </span>
+          </Label>
+        ) : null}
+      </div>
+      <TabsContent
+        value="light-curve"
+        className="flex min-h-0 flex-col p-2 @lg:p-3 data-[state=inactive]:hidden"
+      >
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+            <CurveLayers
+              layers={layers}
+              onToggle={onToggleLayer}
+              trailingAction={
+                <Button type="button" variant="outline" size="xs" onClick={onOpenCreateLayer}>
+                  <Plus aria-hidden="true" />
+                  New Layer
+                </Button>
+              }
+            />
+            <Label className="gap-1.5 text-xs @lg:gap-2 @lg:text-sm">
               <input
                 type="checkbox"
-                aria-label="Hide Flagged Cadences"
-                checked={unflaggedOnly}
-                onChange={(event) => setUnflaggedOnly(event.target.checked)}
+                checked={normalize}
+                onChange={(event) => setNormalize(event.target.checked)}
                 className="size-3.5 accent-primary @lg:size-4"
               />
-              <span>
-                Hide Flagged<span className="hidden @lg:inline"> Cadences</span>
-              </span>
+              Normalize Flux
             </Label>
-          ) : null}
-        </div>
-        <TabsContent
-          value="light-curve"
-          className="flex min-h-0 flex-col p-2 @lg:p-3 data-[state=inactive]:hidden"
-        >
-          <div className="flex min-h-0 flex-1 flex-col gap-2">
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-              <CurveLayers
-                layers={layers}
-                onToggle={onToggleLayer}
-                trailingAction={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={() => setDialogState({ open: true })}
-                  >
-                    <Plus aria-hidden="true" />
-                    New Layer
-                  </Button>
-                }
-              />
-              <Label className="gap-1.5 text-xs @lg:gap-2 @lg:text-sm">
-                <input
-                  type="checkbox"
-                  checked={normalize}
-                  onChange={(event) => setNormalize(event.target.checked)}
-                  className="size-3.5 accent-primary @lg:size-4"
-                />
-                Normalize Flux
-              </Label>
-              {selectedPixels.size ? (
-                <Button type="button" size="xs" variant="ghost" onClick={onClearPixels}>
-                  Clear Selected Pixels
-                </Button>
-              ) : null}
-            </div>
-            {statusMessages.length ? (
-              <div
-                role="status"
-                className="max-h-24 shrink-0 space-y-1 overflow-y-auto text-xs text-muted-foreground"
-              >
-                {statusMessages.map(({ id, label, methodLabel, pending, warning, message }) => (
-                  <p key={id} className="flex items-start gap-1.5">
-                    {pending ? (
-                      <Spinner aria-hidden="true" className="mt-0.5 size-3 shrink-0" />
-                    ) : null}
-                    <span>
-                      {label}:{" "}
-                      {pending || warning ? message : `${methodLabel} unavailable. ${message}`}
-                    </span>
-                  </p>
-                ))}
-              </div>
+            {selectedPixels.size ? (
+              <Button type="button" size="xs" variant="ghost" onClick={onClearPixels}>
+                Clear Selected Pixels
+              </Button>
             ) : null}
-            {omitted.length ? (
-              <p role="status" className="text-xs text-muted-foreground">
-                {omitted.join(", ")} requires a positive median for normalization.
-              </p>
-            ) : null}
-            <LightCurveChart
-              series={curves}
-              xLabel={timeLabel}
-              yLabel={yLabel}
-              timeline={{
-                times: time,
-                index: cadenceIndex,
-                onSelect: onSelectCadence,
-                idleLabel: pixelFrames ? "Median frame" : "No time selected",
-              }}
-            />
-            <CadenceSummary
-              observation={observation}
-              count={cadenceCount}
-              filtered={Boolean(qualityFilter)}
-            />
           </div>
-        </TabsContent>
-        <TabsContent
-          value="distribution"
-          className="flex min-h-0 flex-col p-2 @lg:p-3 data-[state=inactive]:hidden"
-        >
-          <DistributionPanel
-            observation={observation}
-            qualityFilter={qualityFilter}
-            removeOutliers={outlierLayers?.has(`source:${series[seriesIndex].name}`) ?? false}
-            seriesIndex={seriesIndex}
-            onSelect={setSeriesIndex}
+          {statusMessages.length ? (
+            <div
+              role="status"
+              className="max-h-24 shrink-0 space-y-1 overflow-y-auto text-xs text-muted-foreground"
+            >
+              {statusMessages.map(({ id, label, methodLabel, pending, warning, message }) => (
+                <p key={id} className="flex items-start gap-1.5">
+                  {pending ? (
+                    <Spinner aria-hidden="true" className="mt-0.5 size-3 shrink-0" />
+                  ) : null}
+                  <span>
+                    {label}:{" "}
+                    {pending || warning ? message : `${methodLabel} unavailable. ${message}`}
+                  </span>
+                </p>
+              ))}
+            </div>
+          ) : null}
+          {omitted.length ? (
+            <p role="status" className="text-xs text-muted-foreground">
+              {omitted.join(", ")} requires a positive median for normalization.
+            </p>
+          ) : null}
+          <LightCurveChart
+            series={curves}
+            xLabel={timeLabel}
+            yLabel={yLabel}
+            timeline={{
+              times: time,
+              index: cadenceIndex,
+              onSelect: onSelectCadence,
+              idleLabel: pixelFrames ? "Median frame" : "No time selected",
+            }}
           />
-        </TabsContent>
-      </Tabs>
-      <CreateLayerDialog
-        open={dialogState.open}
-        observation={observation}
-        nextLayerNumber={nextLayerNumber}
-        selectedPixels={selectedPixelList}
-        initialConfig={dialogState.initialConfig}
-        initialName={dialogState.initialName}
-        onOpenChange={(open) =>
-          setDialogState((prev) => (open ? { ...prev, open } : { open: false }))
-        }
-        onCreate={onCreateLayer}
-      />
-    </>
+          <CadenceSummary
+            observation={observation}
+            count={cadenceCount}
+            filtered={Boolean(qualityFilter)}
+          />
+        </div>
+      </TabsContent>
+      <TabsContent
+        value="distribution"
+        className="flex min-h-0 flex-col p-2 @lg:p-3 data-[state=inactive]:hidden"
+      >
+        <DistributionPanel
+          observation={observation}
+          qualityFilter={qualityFilter}
+          removeOutliers={outlierLayers?.has(`source:${series[seriesIndex].name}`) ?? false}
+          seriesIndex={seriesIndex}
+          onSelect={setSeriesIndex}
+        />
+      </TabsContent>
+    </Tabs>
   );
 }
 
@@ -525,7 +493,7 @@ function LayerActions({
         </div>
       </form>
       <span className="px-1 py-1 text-muted-foreground">
-        {summarizeLayerConfig(layer.config, resolvedPixelCount)}
+        {summarizeLayerConfig(layer.config, resolvedPixelCount, layer.apertureLabel)}
       </span>
       <Button
         type="button"

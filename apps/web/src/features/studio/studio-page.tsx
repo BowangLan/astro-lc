@@ -4,6 +4,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -15,22 +16,36 @@ import { saveFitsFile } from "@/features/archive-search/api";
 import type { LoadArchiveProduct, SearchProduct } from "@/features/archive-search/api";
 import { ArchiveSearch } from "@/features/archive-search/archive-search";
 import { DownloadHistory } from "@/features/archive-search/download-history";
+import { evaluateThresholdMask } from "@/lib/photometry/sap/sap-photometry";
+import { CreateLayerDialog } from "./create-layer-dialog";
 import type { FitsObservation } from "./fits";
 import { FitsInspector } from "./fits-inspector";
 import { loadFits } from "./load-fits";
-import { pldPreviewConfig, summarizeLayerConfig } from "./light-curve-layer";
+import {
+  canonicalPixels,
+  layerAperturePixels,
+  layerConfigCacheKey,
+  sapPreviewConfig,
+  summarizeLayerConfig,
+} from "./light-curve-layer";
 import type { ActiveLayerConfig, LightCurveLayer } from "./light-curve-layer";
+import type { LayerCurveState } from "./layer-extraction-store";
 import { initialHiddenLayers, visibleLayerIds } from "./layer-visibility";
 import { useActiveLayer } from "./use-active-layer";
+import { useLayerExtractions } from "./use-layer-extractions";
 import { emptyPixelSelection, selectPixels } from "./pixel-selection";
 import type { PixelSelection, PixelSelectionMode } from "./pixel-selection";
 import { PixelWindow } from "./pixel-window";
+import type { ApertureDraft } from "./pixel-window";
+import { summarizeAperture } from "./saved-aperture";
+import type { SavedAperture } from "./saved-aperture";
 import { StudioWindow } from "./studio-window";
 
 const FluxCharts = lazy(() =>
   import("./flux-charts").then((module) => ({ default: module.FluxCharts })),
 );
 const emptyLayers: readonly LightCurveLayer[] = [];
+const emptyApertures: readonly SavedAperture[] = [];
 const wideWorkspace = "(min-width: 48rem)";
 const panelClass = "flex min-h-0 min-w-0 flex-col [&>section]:flex-1";
 // Keep vertical page scrolling available over the chart on short touch screens.
@@ -57,6 +72,8 @@ interface Dataset {
   historyId?: string;
   layers?: readonly LightCurveLayer[];
   nextLayerId?: number;
+  apertures?: readonly SavedAperture[];
+  nextApertureId?: number;
   hiddenLayers: ReadonlySet<string>;
   outlierLayers?: ReadonlySet<string>;
 }
@@ -68,6 +85,10 @@ interface Workspace {
   isPlaying: boolean;
   selectedPixels: PixelSelection;
   aperturePreview: readonly number[] | null;
+  apertureBuilder: {
+    editingAperture: SavedAperture | null;
+    previousCadence: number | null;
+  } | null;
 }
 
 export function StudioPage() {
@@ -78,7 +99,14 @@ export function StudioPage() {
     isPlaying: false,
     selectedPixels: emptyPixelSelection,
     aperturePreview: null,
+    apertureBuilder: null,
   });
+  const [layerDialog, setLayerDialog] = useState<{
+    open: boolean;
+    initialConfig?: ActiveLayerConfig | null;
+    initialName?: string;
+    initialAperture?: SavedAperture | null;
+  }>({ open: false });
   const [localImport, setLocalImport] = useState<{ pending: boolean; error?: string }>({
     pending: false,
   });
@@ -86,13 +114,43 @@ export function StudioPage() {
 
   const importController = useRef<AbortController | null>(null);
   const nextId = useRef(0);
-  const { datasets, activeId, cadenceIndex, isPlaying, selectedPixels, aperturePreview } =
-    workspace;
+  const {
+    datasets,
+    activeId,
+    cadenceIndex,
+    isPlaying,
+    selectedPixels,
+    aperturePreview,
+    apertureBuilder,
+  } = workspace;
   const dataset = datasets.find(({ id }) => id === activeId);
   const frameCount = dataset?.observation?.pixelFrames?.cadenceRows.length ?? 0;
-  const { layer: activeLayer, count: visibleLayerCount } = useActiveLayer(
+  const previewConfig = useMemo(
+    () => (aperturePreview?.length ? sapPreviewConfig(aperturePreview) : null),
+    [aperturePreview],
+  );
+  const extractedCurves = useLayerExtractions(
     dataset?.observation,
     dataset?.layers ?? emptyLayers,
+    previewConfig,
+  );
+  const focusableLayers = useMemo(
+    () =>
+      (dataset?.layers ?? emptyLayers).map((layer) => {
+        const state = extractedCurves.get(layerConfigCacheKey(layer.config));
+        const resolved = state?.status === "ready" ? state.aperturePixels : undefined;
+        return {
+          id: layer.id,
+          name: layer.name,
+          pixels: layerAperturePixels(layer, resolved) ?? undefined,
+        };
+      }),
+    [dataset?.layers, extractedCurves],
+  );
+  const selectedPixelList = useMemo(() => [...selectedPixels.keys()], [selectedPixels]);
+  const { layer: activeLayer, count: visibleLayerCount } = useActiveLayer(
+    dataset?.observation,
+    focusableLayers,
     selectedPixels,
     dataset?.hiddenLayers,
   );
@@ -167,35 +225,95 @@ export function StudioPage() {
     );
   }
 
-  function applyAperture(indices: readonly number[]) {
-    if (!indices.length) return;
-    const pixels = [...indices];
+  function openApertureBuilder(editingAperture: SavedAperture | null = null) {
+    const frames = dataset?.observation?.pixelFrames;
+    if (!frames) return;
+    const initialPixels = editingAperture
+      ? [...editingAperture.pixels]
+      : evaluateThresholdMask(
+          frames.median,
+          frames.width,
+          frames.height,
+          3,
+          "center",
+          frames.values instanceof Float32Array,
+        ).indices;
+    setWorkspace((previous) =>
+      previous.activeId === activeId
+        ? {
+            ...previous,
+            cadenceIndex: null,
+            isPlaying: false,
+            aperturePreview: initialPixels,
+            apertureBuilder: {
+              editingAperture,
+              previousCadence: previous.apertureBuilder
+                ? previous.apertureBuilder.previousCadence
+                : previous.cadenceIndex,
+            },
+          }
+        : previous,
+    );
+  }
+
+  function cancelApertureBuilder() {
+    setWorkspace((previous) =>
+      previous.activeId === activeId
+        ? {
+            ...previous,
+            cadenceIndex: previous.apertureBuilder?.previousCadence ?? previous.cadenceIndex,
+            isPlaying: false,
+            aperturePreview: null,
+            apertureBuilder: null,
+          }
+        : previous,
+    );
+  }
+
+  function saveAperture(draft: ApertureDraft, options?: { createLayer?: boolean }) {
+    const pixels = canonicalPixels(draft.pixels);
+    if (!pixels.length || !dataset) return;
+    const existingApertures = dataset.apertures ?? emptyApertures;
+    const existing =
+      draft.id != null ? existingApertures.find((item) => item.id === draft.id) : undefined;
+    const nextApertureId = dataset.nextApertureId ?? 1;
+    const id = existing ? existing.id : nextApertureId;
+    const savedAperture: SavedAperture = {
+      id,
+      name: draft.name.trim() || `Aperture ${id}`,
+      pixels,
+      origin: draft.origin,
+    };
+
     setWorkspace((previous) =>
       previous.activeId === activeId
         ? {
             ...previous,
             datasets: previous.datasets.map((item) => {
               if (item.id !== activeId) return item;
-              const nextLayerId = item.nextLayerId ?? 1;
+              const current = item.apertures ?? [];
+              const hasExisting = draft.id != null && current.some((ap) => ap.id === draft.id);
               return {
                 ...item,
-                layers: [
-                  ...(item.layers ?? []),
-                  {
-                    id: nextLayerId,
-                    name: `Aperture ${nextLayerId}`,
-                    config: pldPreviewConfig(pixels),
-                    pixels,
-                  },
-                ],
-                nextLayerId: nextLayerId + 1,
+                apertures: hasExisting
+                  ? current.map((ap) => (ap.id === savedAperture.id ? savedAperture : ap))
+                  : [...current, savedAperture],
+                nextApertureId: hasExisting
+                  ? item.nextApertureId
+                  : Math.max(item.nextApertureId ?? 1, savedAperture.id + 1),
               };
             }),
+            cadenceIndex: previous.apertureBuilder?.previousCadence ?? previous.cadenceIndex,
+            isPlaying: false,
             aperturePreview: null,
-            selectedPixels: emptyPixelSelection,
+            apertureBuilder: null,
           }
         : previous,
     );
+
+    if (options?.createLayer) {
+      setLayerDialog({ open: true, initialAperture: savedAperture });
+    }
   }
 
   const updateLayers = useCallback(
@@ -214,9 +332,40 @@ export function StudioPage() {
     [activeId],
   );
 
+  const removeAperture = useCallback(
+    (id: number) => {
+      updateLayers((item) => ({
+        ...item,
+        apertures: item.apertures?.filter((aperture) => aperture.id !== id),
+      }));
+    },
+    [updateLayers],
+  );
+
+  const openCreateLayer = useCallback(() => {
+    setLayerDialog({ open: true });
+  }, []);
+
+  const openDuplicateLayer = useCallback((layer: LightCurveLayer) => {
+    setLayerDialog({
+      open: true,
+      initialConfig: layer.config,
+      initialName: `${layer.name} Copy`,
+    });
+  }, []);
+
+  const openCreateLayerFromAperture = useCallback((aperture: SavedAperture) => {
+    setLayerDialog({ open: true, initialAperture: aperture });
+  }, []);
+
+  const openCreateLayerFromSelection = useCallback(() => {
+    setLayerDialog({ open: true });
+  }, []);
+
   const createLayer = useCallback(
-    (name: string, config: ActiveLayerConfig) => {
+    (name: string, config: ActiveLayerConfig, apertureLabel?: string) => {
       const trimmed = name.trim();
+      const trimmedApertureLabel = apertureLabel?.trim() || undefined;
       const pixels =
         config.method !== "sff" || config.inputSource === "tpf"
           ? config.apertureMask === "custom" && config.customPixels?.length
@@ -234,6 +383,7 @@ export function StudioPage() {
               name: trimmed || `${config.method.toUpperCase()} ${nextLayerId}`,
               config,
               pixels,
+              apertureLabel: trimmedApertureLabel,
             },
           ],
           nextLayerId: nextLayerId + 1,
@@ -345,8 +495,10 @@ export function StudioPage() {
             isPlaying: false,
             selectedPixels: emptyPixelSelection,
             aperturePreview: null,
+            apertureBuilder: null,
           };
     });
+    setLayerDialog({ open: false });
   }
 
   async function importFile(file: File) {
@@ -367,6 +519,7 @@ export function StudioPage() {
   }
 
   function removeDataset(id: number) {
+    if (id === activeId) setLayerDialog({ open: false });
     setWorkspace((previous) => {
       const remaining = previous.datasets.filter((item) => item.id !== id);
       const remainingActiveId =
@@ -413,8 +566,11 @@ export function StudioPage() {
                   onSelectCadence={selectCadence}
                   selectedPixels={selectedPixels}
                   onClearPixels={clearPixelSelection}
+                  extractedCurves={extractedCurves}
                   aperturePreview={aperturePreview}
-                  onCreateLayer={createLayer}
+                  previewConfig={previewConfig}
+                  onOpenCreateLayer={openCreateLayer}
+                  onDuplicateLayer={openDuplicateLayer}
                   onRenameLayer={renameLayer}
                   onRemoveLayer={removeLayer}
                   onToggleOutliers={toggleOutliers}
@@ -452,7 +608,6 @@ export function StudioPage() {
                       playbackFps={playbackFps}
                       onTogglePlayback={togglePlayback}
                       onChangePlaybackFps={setPlaybackFps}
-                      onShowMedian={() => selectCadence(null)}
                       onRestoreCadence={selectCadence}
                       selectedPixels={selectedPixels}
                       onSelectPixels={onSelectPixels}
@@ -460,8 +615,17 @@ export function StudioPage() {
                       focusedAperture={focusedAperture}
                       visibleLayerCount={visibleLayerCount}
                       previewPixels={aperturePreview}
+                      savedApertures={dataset?.apertures ?? emptyApertures}
+                      nextApertureNumber={dataset?.nextApertureId ?? 1}
+                      builderOpen={apertureBuilder !== null}
+                      editingAperture={apertureBuilder?.editingAperture ?? null}
+                      onOpenBuilder={openApertureBuilder}
+                      onCancelBuilder={cancelApertureBuilder}
                       onPreviewPixelsChange={previewAperture}
-                      onApplyAperture={applyAperture}
+                      onSaveAperture={saveAperture}
+                      onRemoveAperture={removeAperture}
+                      onCreateLayerFromAperture={openCreateLayerFromAperture}
+                      onCreateLayerFromSelection={openCreateLayerFromSelection}
                     />
                   </ResizablePanel>
                   <ResizableHandle
@@ -476,11 +640,46 @@ export function StudioPage() {
                     style={panelStyle}
                   >
                     <StudioWindow label="Operations">
-                      {dataset?.layers?.map((layer) => (
-                        <p key={layer.id} className="px-3 py-1 text-xs">
-                          {layer.name} · {summarizeLayerConfig(layer.config, layer.pixels?.length)}
-                        </p>
-                      ))}
+                      <div className="min-h-0 flex-1 overflow-y-auto py-1">
+                        {dataset?.apertures?.length ? (
+                          <div className="pb-1">
+                            <p className="px-3 py-1 text-[0.6875rem] font-medium text-muted-foreground">
+                              Saved Apertures
+                            </p>
+                            {dataset.apertures.map((aperture) => (
+                              <p key={`aperture-${aperture.id}`} className="px-3 py-1 text-xs">
+                                {aperture.name} · {summarizeAperture(aperture)}
+                              </p>
+                            ))}
+                          </div>
+                        ) : null}
+                        {dataset?.layers?.length ? (
+                          <div>
+                            {dataset.apertures?.length ? (
+                              <p className="px-3 py-1 text-[0.6875rem] font-medium text-muted-foreground">
+                                Layers
+                              </p>
+                            ) : null}
+                            {dataset.layers.map((layer) => {
+                              const state = extractedCurves.get(layerConfigCacheKey(layer.config));
+                              const resolvedPixelCount =
+                                state?.status === "ready"
+                                  ? state.aperturePixels?.length
+                                  : layer.pixels?.length;
+                              return (
+                                <p key={layer.id} className="px-3 py-1 text-xs">
+                                  {layer.name} ·{" "}
+                                  {summarizeLayerConfig(
+                                    layer.config,
+                                    resolvedPixelCount,
+                                    layer.apertureLabel,
+                                  )}
+                                </p>
+                              );
+                            })}
+                          </div>
+                        ) : null}
+                      </div>
                     </StudioWindow>
                   </ResizablePanel>
                 </ResizablePanelGroup>
@@ -526,7 +725,10 @@ export function StudioPage() {
                   <DatasetWindow
                     datasets={datasets}
                     activeId={activeId}
-                    onSelect={(id) => setWorkspace((previous) => activateDataset(previous, id))}
+                    onSelect={(id) => {
+                      setWorkspace((previous) => activateDataset(previous, id));
+                      setLayerDialog({ open: false });
+                    }}
                     onRemove={removeDataset}
                   />
                 </ResizablePanel>
@@ -549,6 +751,23 @@ export function StudioPage() {
           </ResizablePanel>
         </ResizablePanelGroup>
       </div>
+      {dataset?.observation ? (
+        <CreateLayerDialog
+          open={layerDialog.open}
+          observation={dataset.observation}
+          nextLayerNumber={dataset.nextLayerId ?? 1}
+          savedApertures={dataset.apertures ?? emptyApertures}
+          selectedPixels={selectedPixelList}
+          initialConfig={layerDialog.initialConfig}
+          initialName={layerDialog.initialName}
+          initialAperture={layerDialog.initialAperture}
+          onOpenChange={(open) =>
+            setLayerDialog((prev) => (open ? { ...prev, open } : { open: false }))
+          }
+          onOpenApertureBuilder={() => openApertureBuilder(null)}
+          onCreate={createLayer}
+        />
+      ) : null}
     </main>
   );
 }
@@ -563,6 +782,7 @@ function activateDataset(workspace: Workspace, id: number | null): Workspace {
         isPlaying: false,
         selectedPixels: emptyPixelSelection,
         aperturePreview: null,
+        apertureBuilder: null,
       };
 }
 
@@ -645,8 +865,11 @@ function MainContent({
   onSelectCadence,
   selectedPixels,
   onClearPixels,
+  extractedCurves,
   aperturePreview,
-  onCreateLayer,
+  previewConfig,
+  onOpenCreateLayer,
+  onDuplicateLayer,
   onRenameLayer,
   onRemoveLayer,
   onToggleLayer,
@@ -659,8 +882,11 @@ function MainContent({
   onSelectCadence: (index: number | null) => void;
   selectedPixels: PixelSelection;
   onClearPixels: () => void;
+  extractedCurves: ReadonlyMap<string, LayerCurveState>;
   aperturePreview: readonly number[] | null;
-  onCreateLayer: (name: string, config: ActiveLayerConfig) => void;
+  previewConfig: ActiveLayerConfig | null;
+  onOpenCreateLayer: () => void;
+  onDuplicateLayer: (layer: LightCurveLayer) => void;
   onRenameLayer: (id: number, name: string) => void;
   onRemoveLayer: (id: number) => void;
   onToggleLayer: (id: string) => void;
@@ -693,8 +919,9 @@ function MainContent({
             selectedPixels={selectedPixels}
             onClearPixels={onClearPixels}
             customLayers={dataset.layers ?? emptyLayers}
-            nextLayerNumber={dataset.nextLayerId ?? 1}
-            onCreateLayer={onCreateLayer}
+            extractedCurves={extractedCurves}
+            onOpenCreateLayer={onOpenCreateLayer}
+            onDuplicateLayer={onDuplicateLayer}
             onRenameLayer={onRenameLayer}
             onRemoveLayer={onRemoveLayer}
             outlierLayers={dataset.outlierLayers}
@@ -704,6 +931,7 @@ function MainContent({
             onIsolateLayer={onIsolateLayer}
             onRemovePixel={onRemovePixel}
             aperturePreview={aperturePreview}
+            previewConfig={previewConfig}
           />
         </Suspense>
       ) : (

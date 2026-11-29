@@ -16,6 +16,7 @@ import type {
   SapOptions,
   SapPixelFrames,
   SapResult,
+  ThresholdMaskStats,
 } from "./sap-types";
 
 const reference =
@@ -80,19 +81,20 @@ export function computeMedianImage(
 }
 
 /**
- * Creates a boolean threshold mask selecting pixels whose median flux exceeds
- * `median + 1.4826 * MAD * threshold`. When `referencePixel` is non-null, only
- * the 4-connected region closest to `[col, row]` (or frame center) is retained.
+ * Evaluates a boolean threshold mask selecting pixels whose median flux exceeds
+ * `median + 1.4826 * MAD * threshold`, returning both the mask and robust
+ * threshold statistics. When `referencePixel` is non-null, only the 4-connected
+ * region closest to `[col, row]` (or frame center) is retained.
  * Mirrors `TargetPixelFile.create_threshold_mask`.
  */
-export function createThresholdMask(
+export function evaluateThresholdMask(
   medianImage: Float64Array,
   width: number,
   height: number,
   threshold = 3,
   referencePixel: "center" | readonly [number, number] | null = "center",
   float32 = false,
-): boolean[] {
+): ThresholdMaskStats {
   if (!Number.isInteger(width) || width <= 0 || !Number.isInteger(height) || height <= 0) {
     throw new Error("Pixel frame dimensions must be positive integers.");
   }
@@ -117,7 +119,8 @@ export function createThresholdMask(
   const absDeviations = finiteVals.map((value) => Math.abs(round(value - finiteMedian)));
   const mad = nanMedian(absDeviations, absDeviations.length, round);
   const overallMedian = nanMedian(medianImage, medianImage.length, round);
-  const madCut = round(round(round(1.4826 * mad) * threshold) + overallMedian);
+  const sigmaScale = round(1.4826 * mad);
+  const madCut = round(round(sigmaScale * threshold) + overallMedian);
 
   const selected = new Array<boolean>(size);
   let anySelected = false;
@@ -129,66 +132,93 @@ export function createThresholdMask(
     if (on) anySelected = true;
   }
 
-  if (referencePixel === null || !anySelected) {
-    return selected;
-  }
+  let mask = selected;
+  if (referencePixel !== null && anySelected) {
+    let refCol: number;
+    let refRow: number;
+    if (referencePixel === "center") {
+      refCol = width / 2;
+      refRow = height / 2;
+    } else {
+      refCol = referencePixel[0];
+      refRow = referencePixel[1];
+      if (!Number.isFinite(refCol) || !Number.isFinite(refRow)) {
+        throw new Error("reference_pixel coordinates must be finite numbers.");
+      }
+    }
 
-  let refCol: number;
-  let refRow: number;
-  if (referencePixel === "center") {
-    refCol = width / 2;
-    refRow = height / 2;
-  } else {
-    refCol = referencePixel[0];
-    refRow = referencePixel[1];
-    if (!Number.isFinite(refCol) || !Number.isFinite(refRow)) {
-      throw new Error("reference_pixel coordinates must be finite numbers.");
+    let closest = -1;
+    let minDistance = Infinity;
+    for (let i = 0; i < size; i++) {
+      if (!selected[i]) continue;
+      const col = i % width;
+      const row = Math.floor(i / width);
+      const distance = Math.hypot(row - refRow, col - refCol);
+      if (distance < minDistance) {
+        minDistance = distance;
+        closest = i;
+      }
+    }
+
+    if (closest !== -1) {
+      const component = new Array<boolean>(size).fill(false);
+      component[closest] = true;
+      const queue = [closest];
+      for (let cursor = 0; cursor < queue.length; cursor++) {
+        const index = queue[cursor];
+        const col = index % width;
+        const row = Math.floor(index / width);
+        if (col > 0 && selected[index - 1] && !component[index - 1]) {
+          component[index - 1] = true;
+          queue.push(index - 1);
+        }
+        if (col + 1 < width && selected[index + 1] && !component[index + 1]) {
+          component[index + 1] = true;
+          queue.push(index + 1);
+        }
+        if (row > 0 && selected[index - width] && !component[index - width]) {
+          component[index - width] = true;
+          queue.push(index - width);
+        }
+        if (row + 1 < height && selected[index + width] && !component[index + width]) {
+          component[index + width] = true;
+          queue.push(index + width);
+        }
+      }
+      mask = component;
     }
   }
 
-  let closest = -1;
-  let minDistance = Infinity;
+  const indices: number[] = [];
   for (let i = 0; i < size; i++) {
-    if (!selected[i]) continue;
-    const col = i % width;
-    const row = Math.floor(i / width);
-    const distance = Math.hypot(row - refRow, col - refCol);
-    if (distance < minDistance) {
-      minDistance = distance;
-      closest = i;
-    }
+    if (mask[i]) indices.push(i);
   }
 
-  if (closest === -1) {
-    return selected;
-  }
+  return {
+    indices,
+    mask,
+    median: overallMedian,
+    mad,
+    sigmaScale,
+    cutoff: madCut,
+  };
+}
 
-  const component = new Array<boolean>(size).fill(false);
-  component[closest] = true;
-  const queue = [closest];
-  for (let cursor = 0; cursor < queue.length; cursor++) {
-    const index = queue[cursor];
-    const col = index % width;
-    const row = Math.floor(index / width);
-    if (col > 0 && selected[index - 1] && !component[index - 1]) {
-      component[index - 1] = true;
-      queue.push(index - 1);
-    }
-    if (col + 1 < width && selected[index + 1] && !component[index + 1]) {
-      component[index + 1] = true;
-      queue.push(index + 1);
-    }
-    if (row > 0 && selected[index - width] && !component[index - width]) {
-      component[index - width] = true;
-      queue.push(index - width);
-    }
-    if (row + 1 < height && selected[index + width] && !component[index + width]) {
-      component[index + width] = true;
-      queue.push(index + width);
-    }
-  }
-
-  return component;
+/**
+ * Creates a boolean threshold mask selecting pixels whose median flux exceeds
+ * `median + 1.4826 * MAD * threshold`. When `referencePixel` is non-null, only
+ * the 4-connected region closest to `[col, row]` (or frame center) is retained.
+ * Mirrors `TargetPixelFile.create_threshold_mask`.
+ */
+export function createThresholdMask(
+  medianImage: Float64Array,
+  width: number,
+  height: number,
+  threshold = 3,
+  referencePixel: "center" | readonly [number, number] | null = "center",
+  float32 = false,
+): boolean[] {
+  return evaluateThresholdMask(medianImage, width, height, threshold, referencePixel, float32).mask;
 }
 
 function getEffectivePipelineMask(frames: SapPixelFrames, size: number): boolean[] {

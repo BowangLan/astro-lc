@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useMemo, useState } from "react";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -6,6 +6,7 @@ import type { SapCentroidMethod, SapFluxMethod } from "@/lib/photometry/sap/sap-
 import type { FitsObservation } from "./fits";
 import { InlineMaskPicker } from "./inline-mask-picker";
 import type { ObservationCapabilities } from "./layer-constraints";
+import { canonicalPixels } from "./light-curve-layer";
 import type {
   ActiveLayerConfig,
   CadenceMaskPolicy,
@@ -14,6 +15,8 @@ import type {
   SapLayerConfig,
   SffLayerConfig,
 } from "./light-curve-layer";
+import { resolveMaskPresetPixels } from "./saved-aperture";
+import type { SavedAperture } from "./saved-aperture";
 
 const selectClass =
   "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30";
@@ -31,22 +34,74 @@ function parseBreakIndices(value: string): number[] | null {
   return trimmed.split(/[,\s]+/).map((part) => Number(part));
 }
 
-function MaskSelect({
+function pixelsEqual(a: readonly number[], b: readonly number[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function findMatchingSavedApertureId(
+  mask: MaskPreset,
+  customPixels: readonly number[] | undefined,
+  apertureLabel: string | undefined,
+  savedApertures: readonly SavedAperture[],
+): number | null {
+  if (mask !== "custom" || !apertureLabel) return null;
+  const canonical = canonicalPixels(customPixels);
+  const matched = savedApertures.find(
+    (aperture) =>
+      aperture.name === apertureLabel && pixelsEqual(canonicalPixels(aperture.pixels), canonical),
+  );
+  return matched ? matched.id : null;
+}
+
+function maskPreviewLabel(mask: MaskPreset, apertureLabel?: string): string {
+  if (mask === "custom") {
+    return apertureLabel ? `Snapshot: ${apertureLabel}` : "Custom";
+  }
+  switch (mask) {
+    case "default":
+      return "Default";
+    case "pipeline":
+      return "Pipeline";
+    case "threshold":
+      return "Threshold (3σ MAD)";
+    case "all":
+      return "All Pixels";
+    case "background":
+      return "Background";
+    case "empty":
+      return "Empty";
+  }
+}
+
+function MaskSelect<T extends MaskPreset | "auto">({
   id,
   label,
   value,
   options,
   capabilities,
+  savedApertures,
+  selectedSavedApertureId,
+  autoOptionLabel = "Auto",
   onChange,
+  onSelectSavedAperture,
 }: {
   id: string;
   label: string;
-  value: MaskPreset;
-  options: readonly MaskPreset[];
+  value: T;
+  options: readonly T[];
   capabilities: ObservationCapabilities;
-  onChange: (mask: MaskPreset) => void;
+  savedApertures: readonly SavedAperture[];
+  selectedSavedApertureId?: number | null;
+  autoOptionLabel?: string;
+  onChange: (mask: T) => void;
+  onSelectSavedAperture: (aperture: SavedAperture) => void;
 }) {
-  const optionLabels: Record<MaskPreset, string> = {
+  const optionLabels: Record<MaskPreset | "auto", string> = {
+    auto: autoOptionLabel,
     default: capabilities.hasPipelineMask ? "Default (Pipeline)" : "Default (Threshold Fallback)",
     pipeline: capabilities.isPipelineMaskEmpty ? "Pipeline (Empty in FITS)" : "Pipeline",
     threshold: "Threshold (3σ MAD)",
@@ -55,25 +110,72 @@ function MaskSelect({
     empty: "Empty (None)",
     custom: "Custom Pixels",
   };
+
+  const hasSelectedSaved =
+    value === "custom" &&
+    selectedSavedApertureId != null &&
+    savedApertures.some((aperture) => aperture.id === selectedSavedApertureId);
+  const selectValue = hasSelectedSaved ? `saved:${selectedSavedApertureId}` : value;
+
+  const presetOptions = options.filter((option) => option !== "custom");
+  const hasCustomOption = options.includes("custom" as T);
+
   return (
     <Field className="gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <select
         id={id}
         aria-label={label}
-        value={value}
-        onChange={(event) => onChange(event.currentTarget.value as MaskPreset)}
+        value={selectValue}
+        onChange={(event) => {
+          const next = event.currentTarget.value;
+          if (next.startsWith("saved:")) {
+            const apertureId = Number(next.slice("saved:".length));
+            const found = savedApertures.find((aperture) => aperture.id === apertureId);
+            if (found) onSelectSavedAperture(found);
+            return;
+          }
+          onChange(next as T);
+        }}
         className={selectClass}
       >
-        {options.map((option) => (
-          <option
-            key={option}
-            value={option}
-            disabled={option === "pipeline" && capabilities.isPipelineMaskEmpty}
-          >
-            {optionLabels[option]}
-          </option>
-        ))}
+        {savedApertures.length > 0 ? (
+          <>
+            <optgroup label="Built-in Presets">
+              {presetOptions.map((option) => (
+                <option
+                  key={option}
+                  value={option}
+                  disabled={option === "pipeline" && capabilities.isPipelineMaskEmpty}
+                >
+                  {optionLabels[option]}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Saved Apertures">
+              {savedApertures.map((aperture) => (
+                <option key={aperture.id} value={`saved:${aperture.id}`}>
+                  {aperture.name} ({aperture.pixels.length} px)
+                </option>
+              ))}
+            </optgroup>
+            {hasCustomOption ? (
+              <optgroup label="Custom">
+                <option value="custom">{optionLabels.custom}</option>
+              </optgroup>
+            ) : null}
+          </>
+        ) : (
+          options.map((option) => (
+            <option
+              key={option}
+              value={option}
+              disabled={option === "pipeline" && capabilities.isPipelineMaskEmpty}
+            >
+              {optionLabels[option]}
+            </option>
+          ))
+        )}
       </select>
     </Field>
   );
@@ -117,17 +219,25 @@ export function LayerMethodFields({
   config,
   observation,
   capabilities,
+  savedApertures,
+  apertureLabel,
+  onApertureLabelChange,
   selectedStudioPixels,
   breakIndexText,
   onBreakIndexTextChange,
+  onOpenApertureBuilder,
   onChange,
 }: {
   config: ActiveLayerConfig;
   observation: FitsObservation;
   capabilities: ObservationCapabilities;
+  savedApertures: readonly SavedAperture[];
+  apertureLabel?: string;
+  onApertureLabelChange?: (label: string | undefined) => void;
   selectedStudioPixels?: readonly number[];
   breakIndexText: string;
   onBreakIndexTextChange: (text: string) => void;
+  onOpenApertureBuilder?: () => void;
   onChange: (next: ActiveLayerConfig) => void;
 }) {
   if (config.method === "sap") {
@@ -136,7 +246,11 @@ export function LayerMethodFields({
         config={config}
         observation={observation}
         capabilities={capabilities}
+        savedApertures={savedApertures}
+        apertureLabel={apertureLabel}
+        onApertureLabelChange={onApertureLabelChange}
         selectedStudioPixels={selectedStudioPixels}
+        onOpenApertureBuilder={onOpenApertureBuilder}
         onChange={onChange}
       />
     );
@@ -147,7 +261,11 @@ export function LayerMethodFields({
         config={config}
         observation={observation}
         capabilities={capabilities}
+        savedApertures={savedApertures}
+        apertureLabel={apertureLabel}
+        onApertureLabelChange={onApertureLabelChange}
         selectedStudioPixels={selectedStudioPixels}
+        onOpenApertureBuilder={onOpenApertureBuilder}
         onChange={onChange}
       />
     );
@@ -157,9 +275,13 @@ export function LayerMethodFields({
       config={config}
       observation={observation}
       capabilities={capabilities}
+      savedApertures={savedApertures}
+      apertureLabel={apertureLabel}
+      onApertureLabelChange={onApertureLabelChange}
       selectedStudioPixels={selectedStudioPixels}
       breakIndexText={breakIndexText}
       onBreakIndexTextChange={onBreakIndexTextChange}
+      onOpenApertureBuilder={onOpenApertureBuilder}
       onChange={onChange}
     />
   );
@@ -169,18 +291,48 @@ function SapMethodFields({
   config,
   observation,
   capabilities,
+  savedApertures,
+  apertureLabel,
+  onApertureLabelChange,
   selectedStudioPixels,
+  onOpenApertureBuilder,
   onChange,
 }: {
   config: SapLayerConfig;
   observation: FitsObservation;
   capabilities: ObservationCapabilities;
+  savedApertures: readonly SavedAperture[];
+  apertureLabel?: string;
+  onApertureLabelChange?: (label: string | undefined) => void;
   selectedStudioPixels?: readonly number[];
+  onOpenApertureBuilder?: () => void;
   onChange: (next: SapLayerConfig) => void;
 }) {
   const id = useId();
   const frames = observation.pixelFrames;
   const update = (patch: Partial<SapLayerConfig>) => onChange({ ...config, ...patch });
+
+  const matchedSavedApertureId = useMemo(
+    () =>
+      findMatchingSavedApertureId(
+        config.apertureMask,
+        config.customPixels,
+        apertureLabel,
+        savedApertures,
+      ),
+    [config.apertureMask, config.customPixels, apertureLabel, savedApertures],
+  );
+
+  const previewPixels = useMemo(
+    () =>
+      frames
+        ? resolveMaskPresetPixels(frames, config.apertureMask, {
+            customPixels: config.customPixels,
+            threshold: Number.isFinite(config.threshold) ? config.threshold : 3,
+          })
+        : [],
+    [frames, config.apertureMask, config.customPixels, config.threshold],
+  );
 
   return (
     <div className="space-y-3">
@@ -191,7 +343,16 @@ function SapMethodFields({
           value={config.apertureMask}
           options={["default", "pipeline", "threshold", "all", "background", "empty", "custom"]}
           capabilities={capabilities}
-          onChange={(apertureMask) => update({ apertureMask })}
+          savedApertures={savedApertures}
+          selectedSavedApertureId={matchedSavedApertureId}
+          onChange={(apertureMask) => {
+            update({ apertureMask });
+            onApertureLabelChange?.(undefined);
+          }}
+          onSelectSavedAperture={(aperture) => {
+            update({ apertureMask: "custom", customPixels: canonicalPixels(aperture.pixels) });
+            onApertureLabelChange?.(aperture.name);
+          }}
         />
         <Field className="gap-1.5">
           <FieldLabel htmlFor={`${id}-sap-flux`}>Flux Method</FieldLabel>
@@ -224,75 +385,19 @@ function SapMethodFields({
         </Field>
       </div>
 
-      {config.apertureMask === "custom" && frames ? (
+      {frames ? (
         <InlineMaskPicker
           frames={frames}
-          pixels={config.customPixels ?? []}
+          pixels={previewPixels}
           selectedStudioPixels={selectedStudioPixels}
-          onChange={(customPixels) => update({ customPixels })}
+          modeLabel={maskPreviewLabel(config.apertureMask, apertureLabel)}
+          isPresetPreview={config.apertureMask !== "custom" || Boolean(apertureLabel)}
+          onOpenApertureBuilder={onOpenApertureBuilder}
+          onChange={(customPixels) => {
+            update({ apertureMask: "custom", customPixels });
+            onApertureLabelChange?.(undefined);
+          }}
         />
-      ) : null}
-
-      {config.apertureMask === "threshold" ? (
-        <div className="grid grid-cols-1 gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2">
-          <Field className="gap-1.5">
-            <FieldLabel htmlFor={`${id}-sap-thresh`}>Threshold (σ above MAD)</FieldLabel>
-            <Input
-              id={`${id}-sap-thresh`}
-              type="number"
-              min={0}
-              step="any"
-              value={Number.isFinite(config.threshold) ? config.threshold : ""}
-              onChange={(event) => update({ threshold: Number(event.currentTarget.value) })}
-            />
-          </Field>
-          <Field className="gap-1.5">
-            <FieldLabel htmlFor={`${id}-sap-ref`}>Reference Pixel</FieldLabel>
-            <select
-              id={`${id}-sap-ref`}
-              aria-label="Reference Pixel"
-              value={config.referencePixelMode}
-              onChange={(event) =>
-                update({
-                  referencePixelMode: event.currentTarget.value as "center" | "all" | "custom",
-                })
-              }
-              className={selectClass}
-            >
-              <option value="center">Nearest to Center</option>
-              <option value="all">All Contiguous Regions (None)</option>
-              <option value="custom">Custom (Col, Row)</option>
-            </select>
-          </Field>
-          {config.referencePixelMode === "custom" ? (
-            <>
-              <Field className="gap-1.5">
-                <FieldLabel htmlFor={`${id}-sap-ref-col`}>Reference Column</FieldLabel>
-                <Input
-                  id={`${id}-sap-ref-col`}
-                  type="number"
-                  step="any"
-                  value={config.referencePixelCol}
-                  onChange={(event) =>
-                    update({ referencePixelCol: Number(event.currentTarget.value) })
-                  }
-                />
-              </Field>
-              <Field className="gap-1.5">
-                <FieldLabel htmlFor={`${id}-sap-ref-row`}>Reference Row</FieldLabel>
-                <Input
-                  id={`${id}-sap-ref-row`}
-                  type="number"
-                  step="any"
-                  value={config.referencePixelRow}
-                  onChange={(event) =>
-                    update({ referencePixelRow: Number(event.currentTarget.value) })
-                  }
-                />
-              </Field>
-            </>
-          ) : null}
-        </div>
       ) : null}
     </div>
   );
@@ -302,19 +407,67 @@ function PldMethodFields({
   config,
   observation,
   capabilities,
+  savedApertures,
+  apertureLabel,
+  onApertureLabelChange,
   selectedStudioPixels,
+  onOpenApertureBuilder,
   onChange,
 }: {
   config: PldLayerConfig;
   observation: FitsObservation;
   capabilities: ObservationCapabilities;
+  savedApertures: readonly SavedAperture[];
+  apertureLabel?: string;
+  onApertureLabelChange?: (label: string | undefined) => void;
   selectedStudioPixels?: readonly number[];
+  onOpenApertureBuilder?: () => void;
   onChange: (next: PldLayerConfig) => void;
 }) {
   const id = useId();
   const frames = observation.pixelFrames;
   const isK2 = capabilities.mission === "K2";
   const update = (patch: Partial<PldLayerConfig>) => onChange({ ...config, ...patch });
+  const [pldSavedId, setPldSavedId] = useState<number | null>(null);
+  const [bkgSavedId, setBkgSavedId] = useState<number | null>(null);
+
+  const matchedSavedApertureId = useMemo(
+    () =>
+      findMatchingSavedApertureId(
+        config.apertureMask,
+        config.customPixels,
+        apertureLabel,
+        savedApertures,
+      ),
+    [config.apertureMask, config.customPixels, apertureLabel, savedApertures],
+  );
+
+  const previewPixels = useMemo(
+    () =>
+      frames
+        ? resolveMaskPresetPixels(frames, config.apertureMask, {
+            customPixels: config.customPixels,
+            threshold: 3,
+          })
+        : [],
+    [frames, config.apertureMask, config.customPixels],
+  );
+
+  const activePldSaved = useMemo(
+    () =>
+      config.pldApertureMask === "custom" && pldSavedId != null
+        ? (savedApertures.find((aperture) => aperture.id === pldSavedId) ?? null)
+        : null,
+    [config.pldApertureMask, pldSavedId, savedApertures],
+  );
+
+  const activeBkgSaved = useMemo(
+    () =>
+      config.backgroundApertureMask === "custom" && bkgSavedId != null
+        ? (savedApertures.find((aperture) => aperture.id === bkgSavedId) ?? null)
+        : null,
+    [config.backgroundApertureMask, bkgSavedId, savedApertures],
+  );
 
   return (
     <div className="space-y-3">
@@ -325,7 +478,16 @@ function PldMethodFields({
           value={config.apertureMask}
           options={["threshold", "default", "pipeline", "all", "custom"]}
           capabilities={capabilities}
-          onChange={(apertureMask) => update({ apertureMask })}
+          savedApertures={savedApertures}
+          selectedSavedApertureId={matchedSavedApertureId}
+          onChange={(apertureMask) => {
+            update({ apertureMask });
+            onApertureLabelChange?.(undefined);
+          }}
+          onSelectSavedAperture={(aperture) => {
+            update({ apertureMask: "custom", customPixels: canonicalPixels(aperture.pixels) });
+            onApertureLabelChange?.(aperture.name);
+          }}
         />
         <Field className="gap-1.5">
           <FieldLabel htmlFor={`${id}-pld-order`}>PLD Order</FieldLabel>
@@ -355,12 +517,18 @@ function PldMethodFields({
         </Field>
       </div>
 
-      {config.apertureMask === "custom" && frames ? (
+      {frames ? (
         <InlineMaskPicker
           frames={frames}
-          pixels={config.customPixels ?? []}
+          pixels={previewPixels}
           selectedStudioPixels={selectedStudioPixels}
-          onChange={(customPixels) => update({ customPixels })}
+          modeLabel={maskPreviewLabel(config.apertureMask, apertureLabel)}
+          isPresetPreview={config.apertureMask !== "custom" || Boolean(apertureLabel)}
+          onOpenApertureBuilder={onOpenApertureBuilder}
+          onChange={(customPixels) => {
+            update({ apertureMask: "custom", customPixels });
+            onApertureLabelChange?.(undefined);
+          }}
         />
       ) : null}
 
@@ -398,37 +566,46 @@ function PldMethodFields({
         <summary className="cursor-pointer text-xs font-medium">Advanced PLD Parameters</summary>
         <div className="mt-3 space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor={`${id}-pld-reg-mask`}>PLD Regressor Mask</FieldLabel>
-              <select
-                id={`${id}-pld-reg-mask`}
-                aria-label="PLD Regressor Mask"
-                value={config.pldApertureMask}
-                onChange={(event) =>
-                  update({ pldApertureMask: event.currentTarget.value as "auto" | MaskPreset })
-                }
-                className={selectClass}
-              >
-                <option value="auto">
-                  {isK2 ? "Auto (Threshold for K2)" : "Auto (Empty for TESS/Kepler)"}
-                </option>
-                <option value="threshold">Threshold (3σ MAD)</option>
-                <option value="pipeline" disabled={capabilities.isPipelineMaskEmpty}>
-                  {capabilities.isPipelineMaskEmpty ? "Pipeline (Empty in FITS)" : "Pipeline"}
-                </option>
-                <option value="all">All Pixels</option>
-                <option value="background">Background (&lt; Median)</option>
-                <option value="empty">Empty (None)</option>
-                <option value="custom">Custom Pixels</option>
-              </select>
-            </Field>
+            <MaskSelect
+              id={`${id}-pld-reg-mask`}
+              label="PLD Regressor Mask"
+              value={config.pldApertureMask}
+              options={["auto", "threshold", "pipeline", "all", "background", "empty", "custom"]}
+              capabilities={capabilities}
+              savedApertures={savedApertures}
+              selectedSavedApertureId={activePldSaved?.id ?? null}
+              autoOptionLabel={isK2 ? "Auto (Threshold for K2)" : "Auto (Empty for TESS/Kepler)"}
+              onChange={(pldApertureMask) => {
+                setPldSavedId(null);
+                update({ pldApertureMask });
+              }}
+              onSelectSavedAperture={(aperture) => {
+                setPldSavedId(aperture.id);
+                update({
+                  pldApertureMask: "custom",
+                  pldCustomPixels: canonicalPixels(aperture.pixels),
+                });
+              }}
+            />
             <MaskSelect
               id={`${id}-pld-bkg-mask`}
               label="Background Aperture Mask"
               value={config.backgroundApertureMask}
               options={["background", "all", "pipeline", "threshold", "empty", "custom"]}
               capabilities={capabilities}
-              onChange={(backgroundApertureMask) => update({ backgroundApertureMask })}
+              savedApertures={savedApertures}
+              selectedSavedApertureId={activeBkgSaved?.id ?? null}
+              onChange={(backgroundApertureMask) => {
+                setBkgSavedId(null);
+                update({ backgroundApertureMask });
+              }}
+              onSelectSavedAperture={(aperture) => {
+                setBkgSavedId(aperture.id);
+                update({
+                  backgroundApertureMask: "custom",
+                  backgroundCustomPixels: canonicalPixels(aperture.pixels),
+                });
+              }}
             />
           </div>
 
@@ -439,7 +616,12 @@ function PldMethodFields({
                 frames={frames}
                 pixels={config.pldCustomPixels ?? []}
                 selectedStudioPixels={selectedStudioPixels}
-                onChange={(pldCustomPixels) => update({ pldCustomPixels })}
+                modeLabel={activePldSaved ? `Snapshot: ${activePldSaved.name}` : "Custom"}
+                isPresetPreview={Boolean(activePldSaved)}
+                onChange={(pldCustomPixels) => {
+                  setPldSavedId(null);
+                  update({ pldApertureMask: "custom", pldCustomPixels });
+                }}
               />
             </div>
           ) : null}
@@ -452,7 +634,12 @@ function PldMethodFields({
                 pixels={config.backgroundCustomPixels ?? []}
                 selectedStudioPixels={selectedStudioPixels}
                 minPixels={0}
-                onChange={(backgroundCustomPixels) => update({ backgroundCustomPixels })}
+                modeLabel={activeBkgSaved ? `Snapshot: ${activeBkgSaved.name}` : "Custom"}
+                isPresetPreview={Boolean(activeBkgSaved)}
+                onChange={(backgroundCustomPixels) => {
+                  setBkgSavedId(null);
+                  update({ backgroundApertureMask: "custom", backgroundCustomPixels });
+                }}
               />
             </div>
           ) : null}
@@ -559,22 +746,52 @@ function SffMethodFields({
   config,
   observation,
   capabilities,
+  savedApertures,
+  apertureLabel,
+  onApertureLabelChange,
   selectedStudioPixels,
   breakIndexText,
   onBreakIndexTextChange,
+  onOpenApertureBuilder,
   onChange,
 }: {
   config: SffLayerConfig;
   observation: FitsObservation;
   capabilities: ObservationCapabilities;
+  savedApertures: readonly SavedAperture[];
+  apertureLabel?: string;
+  onApertureLabelChange?: (label: string | undefined) => void;
   selectedStudioPixels?: readonly number[];
   breakIndexText: string;
   onBreakIndexTextChange: (text: string) => void;
+  onOpenApertureBuilder?: () => void;
   onChange: (next: SffLayerConfig) => void;
 }) {
   const id = useId();
   const frames = observation.pixelFrames;
   const update = (patch: Partial<SffLayerConfig>) => onChange({ ...config, ...patch });
+
+  const matchedSavedApertureId = useMemo(
+    () =>
+      findMatchingSavedApertureId(
+        config.apertureMask,
+        config.customPixels,
+        apertureLabel,
+        savedApertures,
+      ),
+    [config.apertureMask, config.customPixels, apertureLabel, savedApertures],
+  );
+
+  const previewPixels = useMemo(
+    () =>
+      config.inputSource === "tpf" && frames
+        ? resolveMaskPresetPixels(frames, config.apertureMask, {
+            customPixels: config.customPixels,
+            threshold: 3,
+          })
+        : [],
+    [config.inputSource, frames, config.apertureMask, config.customPixels],
+  );
 
   return (
     <div className="space-y-3">
@@ -586,7 +803,16 @@ function SffMethodFields({
             value={config.apertureMask}
             options={["default", "pipeline", "threshold", "all", "custom"]}
             capabilities={capabilities}
-            onChange={(apertureMask) => update({ apertureMask })}
+            savedApertures={savedApertures}
+            selectedSavedApertureId={matchedSavedApertureId}
+            onChange={(apertureMask) => {
+              update({ apertureMask });
+              onApertureLabelChange?.(undefined);
+            }}
+            onSelectSavedAperture={(aperture) => {
+              update({ apertureMask: "custom", customPixels: canonicalPixels(aperture.pixels) });
+              onApertureLabelChange?.(aperture.name);
+            }}
           />
           <Field className="gap-1.5">
             <FieldLabel htmlFor={`${id}-sff-flux`}>Flux Method</FieldLabel>
@@ -645,13 +871,19 @@ function SffMethodFields({
         </Field>
       )}
 
-      {config.inputSource === "tpf" && config.apertureMask === "custom" && frames ? (
+      {config.inputSource === "tpf" && frames ? (
         <InlineMaskPicker
           frames={frames}
-          pixels={config.customPixels ?? []}
+          pixels={previewPixels}
           selectedStudioPixels={selectedStudioPixels}
           minPixels={2}
-          onChange={(customPixels) => update({ customPixels })}
+          modeLabel={maskPreviewLabel(config.apertureMask, apertureLabel)}
+          isPresetPreview={config.apertureMask !== "custom" || Boolean(apertureLabel)}
+          onOpenApertureBuilder={onOpenApertureBuilder}
+          onChange={(customPixels) => {
+            update({ apertureMask: "custom", customPixels });
+            onApertureLabelChange?.(undefined);
+          }}
         />
       ) : null}
 

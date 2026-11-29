@@ -89,6 +89,8 @@ export interface LightCurveLayer {
   config: ActiveLayerConfig;
   /** Custom pixel selection associated with the layer, when known upfront. */
   pixels?: readonly number[];
+  /** Snapshot label of the aperture used when creating this layer. */
+  apertureLabel?: string;
 }
 
 export function methodShortLabel(method: LightCurveMethod): string {
@@ -212,25 +214,17 @@ export function defaultLayerConfig(
   };
 }
 
-export function pldPreviewConfig(pixels: readonly number[]): PldLayerConfig {
+export function sapPreviewConfig(pixels: readonly number[]): SapLayerConfig {
   return {
-    method: "pld",
+    method: "sap",
     apertureMask: "custom",
     customPixels: canonicalPixels(pixels),
-    pldOrder: null,
-    pcaComponents: null,
-    pldApertureMask: "auto",
-    backgroundApertureMask: "background",
-    splineNKnots: null,
-    splineDegree: 5,
-    normalizeBackgroundPixels: null,
-    restoreTrend: true,
-    sparse: false,
-    cadenceMask: "all",
-    sigma: 5,
-    niters: 5,
-    propagateErrors: false,
-    randomSeed: null,
+    threshold: 3,
+    referencePixelMode: "center",
+    referencePixelCol: 0,
+    referencePixelRow: 0,
+    fluxMethod: "sum",
+    centroidMethod: "moments",
   };
 }
 
@@ -267,20 +261,24 @@ export function layerConfigCacheKey(config: ActiveLayerConfig): string {
 export function summarizeLayerConfig(
   config: ActiveLayerConfig,
   resolvedPixelCount?: number,
+  apertureLabel?: string,
 ): string {
+  const trimmedLabel = apertureLabel?.trim();
+  const labelSuffix = trimmedLabel ? ` · ${trimmedLabel}` : "";
   const pixelSuffix =
     resolvedPixelCount !== undefined
       ? ` · ${resolvedPixelCount} ${resolvedPixelCount === 1 ? "Pixel" : "Pixels"}`
       : "";
+  const suffix = `${labelSuffix}${pixelSuffix}`;
   switch (config.method) {
     case "sap":
-      return `SAP · ${config.fluxMethod} · ${config.centroidMethod}${pixelSuffix}`;
+      return `SAP · ${config.fluxMethod} · ${config.centroidMethod}${suffix}`;
     case "pld": {
       const orderText = config.pldOrder != null ? `order ${config.pldOrder}` : "auto order";
-      return `PLD · ${orderText}${pixelSuffix}`;
+      return `PLD · ${orderText}${suffix}`;
     }
     case "sff":
-      return `SFF · ${config.windows}w / ${config.bins}b${pixelSuffix}`;
+      return `SFF · ${config.windows}w / ${config.bins}b${suffix}`;
   }
 }
 
