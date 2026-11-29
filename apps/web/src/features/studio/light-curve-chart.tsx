@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { ChartContainer } from "@/components/ui/chart";
 import type { ChartConfig } from "@/components/ui/chart";
 import { formatPlotNumber } from "./chart-format";
+import { CadenceReadout } from "./cadence-readout";
+import { useCadenceReadout } from "./use-cadence-readout";
 
 export interface Cadence {
   index: number;
@@ -14,6 +16,7 @@ export interface Cadence {
 
 interface PlotSeries {
   id: string;
+  label?: string;
   color: string;
   points: Cadence[];
   line: boolean;
@@ -56,6 +59,7 @@ export function LightCurveChart({
   const [size, setSize] = useState(initialDimension);
   const [zoom, setZoom] = useState<Domain | null>(null);
   const { times } = timeline;
+  const cadence = useCadenceReadout(times, timeline.index, timeline.onSelect);
   const frame = useMemo(() => {
     const x = 72;
     const y = size.height < 180 ? 10 : 18;
@@ -121,22 +125,32 @@ export function LightCurveChart({
       <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         {readoutIndex !== null ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs tabular-nums">
-            <span className="rounded-full border bg-muted px-2 py-0.5 text-muted-foreground">
-              t = {times[readoutIndex]} · index {readoutIndex}
-            </span>
+            <CadenceReadout
+              time={times[readoutIndex]}
+              index={readoutIndex}
+              showIndex
+              onClear={
+                timeline.index !== null
+                  ? () => {
+                      clearHover();
+                      cadence.clear();
+                    }
+                  : undefined
+              }
+            />
             <div className="flex max-w-full items-center gap-3 overflow-x-auto">
-              {readoutPoints.map(({ id, color, point }) => (
+              {readoutPoints.map(({ id, label, color, point }) => (
                 <span
                   key={id}
                   className="inline-flex shrink-0 items-center gap-1.5"
-                  title={`${id} at ${formatPlotNumber(point.time)}`}
+                  title={`${label} at ${formatPlotNumber(point.time)}`}
                 >
                   <span
                     aria-hidden="true"
                     className="size-1.5 rounded-full"
                     style={{ backgroundColor: color }}
                   />
-                  <span className="sr-only">{id} flux </span>
+                  <span className="sr-only">{label} flux </span>
                   {formatPlotNumber(point.flux)}
                 </span>
               ))}
@@ -443,10 +457,10 @@ const PlotLayers = memo(function PlotLayers({
 });
 
 function pointsAtTime(series: PlotSeries[], time: number, index: number) {
-  return series.flatMap(({ id, color, points }) => {
+  return series.flatMap(({ id, label, color, points }) => {
     for (let item = searchTime(points, time); points[item]?.time === time; item++) {
       const point = points[item];
-      if (point.index === index) return [{ id, color, point }];
+      if (point.index === index) return [{ id, label: label ?? id, color, point }];
     }
     return [];
   });

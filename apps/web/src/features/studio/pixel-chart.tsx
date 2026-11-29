@@ -23,27 +23,47 @@ export function PixelChart({
   pixels,
   caption,
   selectedPixels,
+  aperturePixels,
   onSelectPixels,
+  highlightedIndex = null,
+  onHoverPixel,
 }: {
   frames: FitsPixelFrames;
   pixels: FitsPixelFrames["values"];
   caption: string;
   selectedPixels: PixelSelection;
+  aperturePixels?: readonly number[];
   onSelectPixels: (indices: readonly number[], mode: PixelSelectionMode) => void;
+  highlightedIndex?: number | null;
+  onHoverPixel?: (index: number | null) => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { width, height, min, max, unit } = frames;
-  const hasFinitePixels = useMemo(() => pixels.some(Number.isFinite), [pixels]);
+  const { width, height, unit } = frames;
+  const apertureMask = useMemo(
+    () => (aperturePixels ? new Set(aperturePixels) : null),
+    [aperturePixels],
+  );
+  const interactive = apertureMask === null;
+  const min = apertureMask ? Math.min(0, frames.min) : frames.min;
+  const max = apertureMask ? Math.max(0, frames.max) : frames.max;
+  const hasFinitePixels = useMemo(
+    () =>
+      pixels.some(
+        (value, index) => (apertureMask && !apertureMask.has(index)) || Number.isFinite(value),
+      ),
+    [pixels, apertureMask],
+  );
   const { hoveredIndex, setHoveredIndex, preview, pointerHandlers } = usePixelDrag(
     width,
     height,
     onSelectPixels,
+    onHoverPixel,
   );
   const hoveredPixel =
     hoveredIndex !== null && hoveredIndex < pixels.length
       ? {
           ...pixelCoordinates(hoveredIndex, width),
-          flux: pixels[hoveredIndex],
+          flux: apertureMask && !apertureMask.has(hoveredIndex) ? 0 : pixels[hoveredIndex],
         }
       : null;
   const hoverLabel = hoveredPixel && pixelLabel(hoveredPixel, unit);
@@ -57,7 +77,8 @@ export function PixelChart({
 
     for (let row = 0; row < height; row++) {
       for (let column = 0; column < width; column++) {
-        const flux = pixels[row * width + column];
+        const index = row * width + column;
+        const flux = apertureMask && !apertureMask.has(index) ? 0 : pixels[index];
         // Keep the FITS image origin at the lower left.
         const offset = ((height - 1 - row) * width + column) * 4;
         const fraction = range > 0 ? (flux / divisor - min / divisor) / range : 0.5;
@@ -71,7 +92,7 @@ export function PixelChart({
       }
     }
     context.putImageData(image, 0, 0);
-  }, [height, max, min, pixels, width]);
+  }, [height, max, min, pixels, width, apertureMask]);
 
   return (
     <ChartContainer
@@ -83,21 +104,29 @@ export function PixelChart({
           <canvas
             ref={canvas}
             role="img"
-            aria-label={`${caption}, ${width} by ${height} pixel flux image`}
-            aria-description="Click a pixel to select it, and click it again to clear it. Drag a box to select an area. Command-click toggles a pixel, and Command-drag adds an area. Use the arrow keys to move and Enter to select."
-            className="absolute inset-0 size-full touch-none cursor-crosshair object-contain select-none [image-rendering:pixelated] focus-visible:outline-2 focus-visible:outline-ring"
+            aria-label={`${caption}, ${width} by ${height} pixel flux image${interactive ? "" : ", aperture applied"}`}
+            aria-description={
+              interactive
+                ? "Click a pixel to select it, and click it again to clear it. Drag a box to select an area. Command-click toggles a pixel, and Command-drag adds an area. Use the arrow keys to move and Enter to select."
+                : "Hover or use the arrow keys to inspect pixels. Pixels outside the aperture have zero flux."
+            }
+            className={`absolute inset-0 size-full object-contain select-none [image-rendering:pixelated] focus-visible:outline-2 focus-visible:outline-ring ${interactive ? "touch-none cursor-crosshair" : ""}`}
             width={width}
             height={height}
             tabIndex={0}
             onFocus={(event) => {
               if (event.currentTarget.matches(":focus-visible")) {
                 setHoveredIndex((current) => current ?? 0);
+                onHoverPixel?.(hoveredIndex ?? 0);
               }
             }}
-            onBlur={() => setHoveredIndex(null)}
+            onBlur={() => {
+              setHoveredIndex(null);
+              onHoverPixel?.(null);
+            }}
             onKeyDown={(event) => {
               const index = hoveredIndex ?? 0;
-              if (event.key === "Enter" || event.key === " ") {
+              if (interactive && (event.key === "Enter" || event.key === " ")) {
                 event.preventDefault();
                 onSelectPixels([index], event.metaKey ? "toggle" : "single");
                 return;
@@ -106,9 +135,18 @@ export function PixelChart({
               if (next !== null) {
                 event.preventDefault();
                 setHoveredIndex(next);
+                onHoverPixel?.(next);
               }
             }}
-            {...pointerHandlers}
+            {...(interactive
+              ? pointerHandlers
+              : {
+                  onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => {
+                    if (event.pointerType !== "touch")
+                      setHoveredIndex(pixelAtPointer(event, width, height));
+                  },
+                  onPointerLeave: () => setHoveredIndex(null),
+                })}
           />
           <svg
             aria-hidden="true"
@@ -124,12 +162,28 @@ export function PixelChart({
               strokeDasharray="4 2"
               vectorEffect="non-scaling-stroke"
             />
-            {Array.from(selectedPixels, ([index, color]) => (
-              <PixelOutline key={index} index={index} width={width} height={height} color={color} />
-            ))}
-            {hoveredIndex !== null && !selectedPixels.has(hoveredIndex) ? (
+            {interactive &&
+              Array.from(selectedPixels, ([index, color]) => (
+                <PixelOutline
+                  key={index}
+                  index={index}
+                  width={width}
+                  height={height}
+                  color={color}
+                />
+              ))}
+            {hoveredIndex !== null ? (
               <PixelOutline
                 index={hoveredIndex}
+                width={width}
+                height={height}
+                color="var(--foreground)"
+                hover
+              />
+            ) : null}
+            {interactive && highlightedIndex !== null && highlightedIndex !== hoveredIndex ? (
+              <PixelOutline
+                index={highlightedIndex}
                 width={width}
                 height={height}
                 color="var(--foreground)"
@@ -187,10 +241,16 @@ function usePixelDrag(
   width: number,
   height: number,
   onSelectPixels: (indices: readonly number[], mode: PixelSelectionMode) => void,
+  onHoverPixel?: (index: number | null) => void,
 ) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const drag = useRef<PixelDrag | null>(null);
   const preview = useRef<SVGRectElement>(null);
+
+  function hover(index: number | null) {
+    setHoveredIndex(index);
+    onHoverPixel?.(index);
+  }
 
   function beginDrag(event: PointerEvent<HTMLCanvasElement>) {
     if (event.button !== 0 || !event.isPrimary) return;
@@ -216,13 +276,13 @@ function usePixelDrag(
   function moveDrag(event: PointerEvent<HTMLCanvasElement>) {
     const active = drag.current;
     if (!active) {
-      if (event.pointerType !== "touch") setHoveredIndex(pixelAtPointer(event, width, height));
+      if (event.pointerType !== "touch") hover(pixelAtPointer(event, width, height));
       return;
     }
     if (active.pointerId !== event.pointerId || !isAreaDrag(event, active)) return;
     const index = pixelAtPointer(event, width, height, true);
     if (index === null) return;
-    if (!active.moved) setHoveredIndex(null);
+    if (!active.moved) hover(null);
     active.moved = true;
     const { left, right, bottom, top } = pixelArea(active.startIndex, index, width);
     const box = preview.current;
@@ -250,7 +310,7 @@ function usePixelDrag(
     } else {
       onSelectPixels([index], active.additive ? "toggle" : "single");
     }
-    setHoveredIndex(pixelAtPointer(event, width, height));
+    hover(pixelAtPointer(event, width, height));
   }
 
   return {
@@ -263,7 +323,7 @@ function usePixelDrag(
       onPointerUp: finishDrag,
       onPointerCancel: clearDrag,
       onLostPointerCapture: clearDrag,
-      onPointerLeave: () => setHoveredIndex(null),
+      onPointerLeave: () => hover(null),
     },
   };
 }

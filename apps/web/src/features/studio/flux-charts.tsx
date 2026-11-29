@@ -6,7 +6,12 @@ import type { ChartConfig } from "@/components/ui/chart";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { FitsObservation } from "./fits";
+import type { ApertureLayer } from "./aperture-layer";
 import { formatPlotNumber } from "./chart-format";
+import { sumApertureFlux } from "./aperture-photometry";
+import { apertureColor, fluxColor } from "./layer-colors";
+import { CurveLayers } from "./curve-layers";
+import type { CurveLayerControl } from "./curve-layers";
 import { LightCurveChart } from "./light-curve-chart";
 import type { Cadence } from "./light-curve-chart";
 import { pixelCoordinates } from "./pixel-selection";
@@ -17,25 +22,9 @@ const distributionConfig = {
   count: { label: "Cadences", color: "var(--color-blue-400)" },
 } satisfies ChartConfig;
 const axisTick = { fill: "var(--muted-foreground)", fontFamily: "var(--font-mono)", fontSize: 10 };
-const palette = [
-  "var(--color-sky-400)",
-  "var(--color-teal-400)",
-  "var(--color-pink-400)",
-  "var(--color-emerald-400)",
-  "var(--color-yellow-400)",
-  "var(--color-indigo-400)",
-];
-
-function fluxColor(name: string, index: number) {
-  if (name === "PDCSAP_FLUX") return "var(--color-blue-400)";
-  if (name === "SAP_FLUX") return "var(--color-purple-400)";
-  return palette[index % palette.length];
-}
-
 function isComparisonFlux(name: string) {
   return name === "PDCSAP_FLUX" || name === "SAP_FLUX";
 }
-
 function readCadences(
   time: Float64Array,
   fluxAt: (index: number) => number,
@@ -56,37 +45,185 @@ export function FluxCharts({
   onSelectCadence,
   selectedPixels,
   onClearPixels,
+  apertures,
+  aperturePreview,
+  onRenameAperture,
+  onRemoveAperture,
+  hidden,
+  onToggleLayer,
+  onIsolateAperture,
+  onRemovePixel,
 }: {
   observation: FitsObservation;
   cadenceIndex: number | null;
   onSelectCadence: (index: number | null) => void;
   selectedPixels: PixelSelection;
   onClearPixels: () => void;
+  apertures: readonly ApertureLayer[];
+  aperturePreview: readonly number[] | null;
+  onRenameAperture: (id: number, name: string) => void;
+  onRemoveAperture: (id: number) => void;
+  hidden: ReadonlySet<string>;
+  onToggleLayer: (id: string) => void;
+  onIsolateAperture: (id: number) => void;
+  onRemovePixel: (index: number) => void;
 }) {
-  const [unflaggedOnly, setUnflaggedOnly] = useState(false);
-  const { quality, series } = observation;
+  const { quality, series, pixelFrames, time, timeLabel } = observation;
   const comparison = series.filter(({ name }) => isComparisonFlux(name));
-  const [enabled, setEnabled] = useState(
-    () =>
-      new Set((comparison.length === 2 ? comparison : series.slice(0, 1)).map(({ name }) => name)),
-  );
+  const [unflaggedOnly, setUnflaggedOnly] = useState(false);
   const [normalize, setNormalize] = useState(comparison.length === 2);
   const [seriesIndex, setSeriesIndex] = useState(0);
-  const [chartView, setChartView] = useState("light-curve");
+  const latestApertureId = apertures.at(-1)?.id ?? null;
+  const [chartSelection, setChartSelection] = useState<{ view: string; apertureId: number | null }>(
+    () => ({ view: "light-curve", apertureId: latestApertureId }),
+  );
+  const chartView =
+    chartSelection.apertureId === latestApertureId ? chartSelection.view : "light-curve";
   const qualityFilter = unflaggedOnly ? quality?.flags : undefined;
+  const apertureFluxes = useMemo(
+    () =>
+      pixelFrames ? apertures.map((aperture) => sumApertureFlux(pixelFrames, aperture.pixels)) : [],
+    [pixelFrames, apertures],
+  );
+  const previewFlux = useMemo(
+    () =>
+      pixelFrames && aperturePreview?.length ? sumApertureFlux(pixelFrames, aperturePreview) : null,
+    [pixelFrames, aperturePreview],
+  );
 
-  function toggleSeries(name: string) {
-    setEnabled((previous) => {
-      const next = new Set(previous);
-      if (!next.delete(name)) next.add(name);
-      return next;
-    });
-  }
-
+  const { layers, curves, omitted, units, cadenceCount } = useMemo(() => {
+    const layers: CurveLayerControl[] = [];
+    const curves: {
+      id: string;
+      label: string;
+      color: string;
+      line: boolean;
+      breakAtMissing: boolean;
+      points: Cadence[];
+    }[] = [];
+    const omitted: string[] = [];
+    const units = new Set<string | null>();
+    function add(
+      id: string,
+      label: string,
+      color: string,
+      unit: string | null,
+      fluxAt: (index: number) => number,
+      line: boolean,
+      actions?: React.ReactNode,
+    ) {
+      const visible = !hidden.has(id);
+      layers.push({
+        id,
+        label,
+        color,
+        visible,
+        title: unit ? `${label} (${unit})` : label,
+        actions,
+      });
+      if (!visible) return;
+      let points = readCadences(time, fluxAt, qualityFilter);
+      if (normalize && points.length) {
+        const median = medianFlux(points);
+        if (!(median > 0)) {
+          omitted.push(label);
+          return;
+        }
+        points = points.map((point) => ({ ...point, flux: point.flux / median }));
+      }
+      if (points.length) units.add(unit);
+      curves.push({ id, label, color, line, breakAtMissing: true, points });
+    }
+    series.forEach((item, index) =>
+      add(
+        `source:${item.name}`,
+        item.name,
+        fluxColor(item.name, index),
+        item.unit,
+        (i) => item.flux[i],
+        isComparisonFlux(item.name),
+      ),
+    );
+    if (pixelFrames) {
+      const frameSize = pixelFrames.width * pixelFrames.height;
+      selectedPixels.forEach((color, index) => {
+        const { column, row } = pixelCoordinates(index, pixelFrames.width);
+        const label = `Pixel (${column + 1}, ${row + 1})`;
+        add(
+          `pixel:${index}`,
+          label,
+          color,
+          pixelFrames.unit,
+          (i) => pixelFrames.values[pixelFrames.cadenceRows[i] * frameSize + index],
+          true,
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start"
+            onClick={() => onRemovePixel(index)}
+          >
+            Remove pixel
+          </Button>,
+        );
+      });
+      apertures.forEach((aperture, index) =>
+        add(
+          `aperture:${aperture.id}`,
+          aperture.name,
+          apertureColor(aperture.id),
+          pixelFrames.unit,
+          (i) => apertureFluxes[index][i],
+          false,
+          <ApertureActions
+            aperture={aperture}
+            onRename={onRenameAperture}
+            onRemove={onRemoveAperture}
+            onInspect={onIsolateAperture}
+          />,
+        ),
+      );
+      if (aperturePreview !== null)
+        add(
+          "preview",
+          `Aperture preview · ${aperturePreview.length} pixels`,
+          "var(--color-sky-400)",
+          pixelFrames.unit,
+          (i) => previewFlux?.[i] ?? NaN,
+          false,
+        );
+    }
+    const indices = new Set<number>();
+    for (const curve of curves) for (const point of curve.points) indices.add(point.index);
+    return { layers, curves, omitted, units, cadenceCount: indices.size };
+  }, [
+    series,
+    pixelFrames,
+    time,
+    qualityFilter,
+    normalize,
+    hidden,
+    selectedPixels,
+    apertures,
+    apertureFluxes,
+    aperturePreview,
+    previewFlux,
+    onRenameAperture,
+    onRemoveAperture,
+    onIsolateAperture,
+    onRemovePixel,
+  ]);
+  const unit = units.values().next().value;
+  const yLabel = normalize
+    ? "Normalized flux"
+    : units.size > 1
+      ? "Flux (native units)"
+      : unit
+        ? `Flux (${unit})`
+        : "Flux";
   return (
     <Tabs
-      value={selectedPixels.size ? "light-curve" : chartView}
-      onValueChange={setChartView}
+      value={aperturePreview !== null ? "light-curve" : chartView}
+      onValueChange={(view) => setChartSelection({ view, apertureId: latestApertureId })}
       activationMode="manual"
       className="@container min-h-0 flex-1 gap-0"
     >
@@ -101,7 +238,7 @@ export function FluxCharts({
           </TabsTrigger>
           <TabsTrigger
             value="distribution"
-            disabled={selectedPixels.size > 0}
+            disabled={aperturePreview !== null}
             className="text-xs @lg:text-sm"
           >
             Flux distribution
@@ -126,18 +263,46 @@ export function FluxCharts({
         value="light-curve"
         className="flex min-h-0 flex-col p-2 @lg:p-3 data-[state=inactive]:hidden"
       >
-        <LightCurvePanel
-          observation={observation}
-          qualityFilter={qualityFilter}
-          enabled={enabled}
-          normalize={normalize}
-          onToggleSeries={toggleSeries}
-          onNormalize={setNormalize}
-          cadenceIndex={cadenceIndex}
-          onSelectCadence={onSelectCadence}
-          selectedPixels={selectedPixels}
-          onClearPixels={onClearPixels}
-        />
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+            <CurveLayers layers={layers} onToggle={onToggleLayer} />
+            <Label className="gap-1.5 text-xs @lg:gap-2 @lg:text-sm">
+              <input
+                type="checkbox"
+                checked={normalize}
+                onChange={(event) => setNormalize(event.target.checked)}
+                className="size-3.5 accent-primary @lg:size-4"
+              />
+              Normalize flux
+            </Label>
+            {selectedPixels.size ? (
+              <Button type="button" size="xs" variant="ghost" onClick={onClearPixels}>
+                Clear selected pixels
+              </Button>
+            ) : null}
+          </div>
+          {omitted.length ? (
+            <p role="status" className="text-xs text-muted-foreground">
+              {omitted.join(", ")} requires a positive median for normalization.
+            </p>
+          ) : null}
+          <LightCurveChart
+            series={curves}
+            xLabel={timeLabel}
+            yLabel={yLabel}
+            timeline={{
+              times: time,
+              index: cadenceIndex,
+              onSelect: onSelectCadence,
+              idleLabel: pixelFrames ? "Median frame" : "No time selected",
+            }}
+          />
+          <CadenceSummary
+            observation={observation}
+            count={cadenceCount}
+            filtered={Boolean(qualityFilter)}
+          />
+        </div>
       </TabsContent>
       <TabsContent
         value="distribution"
@@ -154,174 +319,62 @@ export function FluxCharts({
   );
 }
 
-function LightCurvePanel({
-  observation,
-  qualityFilter,
-  enabled,
-  normalize,
-  onToggleSeries,
-  onNormalize,
-  cadenceIndex,
-  onSelectCadence,
-  selectedPixels,
-  onClearPixels,
+function ApertureActions({
+  aperture,
+  onRename,
+  onRemove,
+  onInspect,
 }: {
-  observation: FitsObservation;
-  qualityFilter?: Float64Array;
-  enabled: ReadonlySet<string>;
-  normalize: boolean;
-  onToggleSeries: (name: string) => void;
-  onNormalize: (normalize: boolean) => void;
-  cadenceIndex: number | null;
-  onSelectCadence: (index: number | null) => void;
-  selectedPixels: PixelSelection;
-  onClearPixels: () => void;
+  aperture: ApertureLayer;
+  onRename: (id: number, name: string) => void;
+  onRemove: (id: number) => void;
+  onInspect: (id: number) => void;
 }) {
-  const { pixelFrames, series, time, timeLabel } = observation;
-  const pixelMode = selectedPixels.size > 0;
-
-  const { curves, omitted, units, cadenceCount } = useMemo(() => {
-    const curves = pixelFrames
-      ? Array.from(selectedPixels, ([index, color]) => {
-          const { width, height, cadenceRows, values } = pixelFrames;
-          const { column, row } = pixelCoordinates(index, width);
-          const frameSize = width * height;
-          return {
-            id: `Pixel (${column + 1}, ${row + 1})`,
-            color,
-            line: true,
-            breakAtMissing: true,
-            points: readCadences(
-              time,
-              (cadence) => values[cadenceRows[cadence] * frameSize + index],
-              qualityFilter,
-            ),
-          };
-        })
-      : [];
-    const omitted: string[] = [];
-    const units = new Set<string | null>();
-    if (pixelMode) units.add(pixelFrames?.unit ?? null);
-    for (const [index, item] of (pixelMode ? [] : series).entries()) {
-      if (!enabled.has(item.name)) continue;
-      let points = readCadences(time, (cadence) => item.flux[cadence], qualityFilter);
-      if (points.length && normalize) {
-        const median = medianFlux(points);
-        if (!(median > 0)) {
-          omitted.push(item.name);
-          continue;
-        }
-        points = points.map((point) => ({ ...point, flux: point.flux / median }));
-      }
-      if (points.length) units.add(item.unit);
-      curves.push({
-        id: item.name,
-        color: fluxColor(item.name, index),
-        line: isComparisonFlux(item.name),
-        breakAtMissing: false,
-        points,
-      });
-    }
-    let cadenceCount = curves[0]?.points.length ?? 0;
-    if (curves.length > 1) {
-      const times = new Set<number>();
-      for (const { points } of curves) {
-        for (const point of points) times.add(point.time);
-      }
-      cadenceCount = times.size;
-    }
-    return { curves, omitted, units, cadenceCount };
-  }, [enabled, normalize, pixelFrames, pixelMode, qualityFilter, selectedPixels, series, time]);
-
-  const unit = units.values().next().value;
-  const yLabel =
-    normalize && !pixelMode
-      ? "Normalized flux"
-      : units.size > 1
-        ? "Flux (native units)"
-        : unit
-          ? `Flux (${unit})`
-          : "Flux";
-
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
-      {pixelMode ? (
-        <div className="flex min-w-0 shrink-0 items-center gap-2">
-          <ul
-            aria-label="Selected pixel series"
-            className="flex min-w-0 flex-1 items-center gap-3 overflow-x-auto text-xs"
-          >
-            {curves.map(({ id, color }) => (
-              <li key={id} className="flex shrink-0 items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className="h-0.5 w-3 rounded-full"
-                  style={{ backgroundColor: color }}
-                />
-                {id}
-              </li>
-            ))}
-          </ul>
-          <Button type="button" size="xs" variant="outline" onClick={onClearPixels}>
-            Clear selection
+    <div className="flex flex-col gap-1 text-xs">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const value = new FormData(event.currentTarget).get("name");
+          if (typeof value === "string") onRename(aperture.id, value);
+        }}
+      >
+        <label className="block px-1 py-1" htmlFor={`aperture-name-${aperture.id}`}>
+          Name
+        </label>
+        <div className="flex gap-1">
+          <input
+            id={`aperture-name-${aperture.id}`}
+            name="name"
+            defaultValue={aperture.name}
+            maxLength={80}
+            required
+            className="h-7 min-w-0 flex-1 rounded border bg-background px-2"
+          />
+          <Button type="submit" size="xs" variant="outline">
+            Save
           </Button>
         </div>
-      ) : (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-          <div role="group" aria-label="Visible flux columns" className="flex flex-wrap gap-1.5">
-            {series.map(({ name, unit }, index) => (
-              <Button
-                key={name}
-                type="button"
-                size="xs"
-                variant="outline"
-                aria-pressed={enabled.has(name)}
-                className="rounded-full aria-pressed:bg-muted [&[aria-pressed=false]]:opacity-50 [&[aria-pressed=false]]:line-through"
-                title={unit ? `${name} (${unit})` : name}
-                onClick={() => onToggleSeries(name)}
-              >
-                <span
-                  aria-hidden="true"
-                  className="size-2 rounded-full"
-                  style={{ backgroundColor: fluxColor(name, index) }}
-                />
-                {name}
-              </Button>
-            ))}
-          </div>
-          <Label className="gap-1.5 text-xs @lg:gap-2 @lg:text-sm">
-            <input
-              type="checkbox"
-              checked={normalize}
-              onChange={(event) => onNormalize(event.target.checked)}
-              className="size-3.5 accent-primary @lg:size-4"
-            />
-            Normalize flux
-          </Label>
-        </div>
-      )}
-      {omitted.length ? (
-        <p role="status" className="text-xs text-muted-foreground">
-          {omitted.join(", ")} requires a positive median for normalization.
-        </p>
-      ) : null}
-      <LightCurveChart
-        series={curves}
-        xLabel={timeLabel}
-        yLabel={yLabel}
-        timeline={{
-          times: time,
-          index: cadenceIndex,
-          onSelect: onSelectCadence,
-          idleLabel: observation.pixelFrames ? "Median frame" : "No time selected",
-        }}
-      />
-      <CadenceSummary
-        observation={observation}
-        count={cadenceCount}
-        filtered={Boolean(qualityFilter)}
-        showAperture={!pixelMode}
-      />
+      </form>
+      <span className="px-1 py-1 text-muted-foreground">{aperture.pixels.length} pixels</span>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="justify-start"
+        onClick={() => onInspect(aperture.id)}
+      >
+        Show only this aperture
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="justify-start text-destructive"
+        onClick={() => onRemove(aperture.id)}
+      >
+        Remove aperture
+      </Button>
     </div>
   );
 }

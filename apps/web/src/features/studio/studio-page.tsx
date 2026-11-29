@@ -1,5 +1,13 @@
 import { ArrowUpRight, Download, FileUp, Orbit, X } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Spinner } from "@/components/ui/spinner";
@@ -8,8 +16,11 @@ import type { LoadArchiveProduct, SearchProduct } from "@/features/archive-searc
 import { ArchiveSearch } from "@/features/archive-search/archive-search";
 import { DownloadHistory } from "@/features/archive-search/download-history";
 import type { FitsObservation } from "./fits";
+import type { ApertureLayer } from "./aperture-layer";
 import { FitsInspector } from "./fits-inspector";
 import { loadFits } from "./load-fits";
+import { initialHiddenLayers, visibleLayerIds } from "./layer-visibility";
+import { useActiveLayer } from "./use-active-layer";
 import { emptyPixelSelection, selectPixels } from "./pixel-selection";
 import type { PixelSelection, PixelSelectionMode } from "./pixel-selection";
 import { PixelWindow } from "./pixel-window";
@@ -18,6 +29,7 @@ import { StudioWindow } from "./studio-window";
 const FluxCharts = lazy(() =>
   import("./flux-charts").then((module) => ({ default: module.FluxCharts })),
 );
+const emptyApertures: readonly ApertureLayer[] = [];
 const wideWorkspace = "(min-width: 48rem)";
 const panelClass = "flex min-h-0 min-w-0 flex-col [&>section]:flex-1";
 // Keep vertical page scrolling available over the chart on short touch screens.
@@ -42,6 +54,9 @@ interface Dataset {
   product: SearchProduct | null;
   observation: FitsObservation | null;
   historyId?: string;
+  apertures?: readonly ApertureLayer[];
+  nextApertureId?: number;
+  hiddenLayers: ReadonlySet<string>;
 }
 
 interface Workspace {
@@ -50,6 +65,7 @@ interface Workspace {
   cadenceIndex: number | null;
   isPlaying: boolean;
   selectedPixels: PixelSelection;
+  aperturePreview: readonly number[] | null;
 }
 
 export function StudioPage() {
@@ -59,16 +75,26 @@ export function StudioPage() {
     cadenceIndex: null,
     isPlaying: false,
     selectedPixels: emptyPixelSelection,
+    aperturePreview: null,
   });
   const [localImport, setLocalImport] = useState<{ pending: boolean; error?: string }>({
     pending: false,
   });
   const [playbackFps, setPlaybackFps] = useState(8);
+
   const importController = useRef<AbortController | null>(null);
   const nextId = useRef(0);
-  const { datasets, activeId, cadenceIndex, isPlaying, selectedPixels } = workspace;
+  const { datasets, activeId, cadenceIndex, isPlaying, selectedPixels, aperturePreview } =
+    workspace;
   const dataset = datasets.find(({ id }) => id === activeId);
   const frameCount = dataset?.observation?.pixelFrames?.cadenceRows.length ?? 0;
+  const { layer: activeLayer, count: visibleLayerCount } = useActiveLayer(
+    dataset?.observation,
+    dataset?.apertures ?? emptyApertures,
+    selectedPixels,
+    dataset?.hiddenLayers,
+  );
+  const focusedAperture = activeLayer?.aperture ?? null;
   const wide = useSyncExternalStore(subscribeToWorkspaceWidth, isWideWorkspace);
 
   useEffect(() => () => importController.current?.abort(), []);
@@ -102,17 +128,145 @@ export function StudioPage() {
     }));
   }
 
-  function onSelectPixels(indices: readonly number[], mode: PixelSelectionMode) {
+  const onSelectPixels = useCallback(
+    (indices: readonly number[], mode: PixelSelectionMode) => {
+      setWorkspace((previous) => {
+        if (previous.activeId !== activeId) return previous;
+        const selectedPixels = selectPixels(previous.selectedPixels, indices, mode);
+        const added = [...selectedPixels.keys()].filter(
+          (index) => !previous.selectedPixels.has(index),
+        );
+        return {
+          ...previous,
+          selectedPixels,
+          datasets: added.length
+            ? previous.datasets.map((item) => {
+                if (item.id !== activeId) return item;
+                const hiddenLayers = new Set(item.hiddenLayers);
+                for (const index of added) hiddenLayers.delete(`pixel:${index}`);
+                return { ...item, hiddenLayers };
+              })
+            : previous.datasets,
+        };
+      });
+    },
+    [activeId],
+  );
+
+  const clearPixelSelection = useCallback(() => {
+    setWorkspace((previous) => ({ ...previous, selectedPixels: emptyPixelSelection }));
+  }, []);
+
+  function previewAperture(indices: readonly number[] | null) {
     setWorkspace((previous) =>
       previous.activeId === activeId
-        ? { ...previous, selectedPixels: selectPixels(previous.selectedPixels, indices, mode) }
+        ? { ...previous, aperturePreview: indices ? [...indices] : null }
         : previous,
     );
   }
 
-  function clearPixelSelection() {
-    setWorkspace((previous) => ({ ...previous, selectedPixels: emptyPixelSelection }));
+  function applyAperture(indices: readonly number[]) {
+    if (!indices.length) return;
+    setWorkspace((previous) =>
+      previous.activeId === activeId
+        ? {
+            ...previous,
+            datasets: previous.datasets.map((item) =>
+              item.id === activeId
+                ? {
+                    ...item,
+                    apertures: [
+                      ...(item.apertures ?? []),
+                      {
+                        id: item.nextApertureId ?? 1,
+                        name: `Aperture ${item.nextApertureId ?? 1}`,
+                        pixels: [...indices],
+                      },
+                    ],
+                    nextApertureId: (item.nextApertureId ?? 1) + 1,
+                  }
+                : item,
+            ),
+            aperturePreview: null,
+            selectedPixels: emptyPixelSelection,
+          }
+        : previous,
+    );
   }
+
+  const updateApertures = useCallback(
+    (update: (dataset: Dataset) => Dataset) => {
+      setWorkspace((previous) =>
+        previous.activeId === activeId
+          ? {
+              ...previous,
+              datasets: previous.datasets.map((item) =>
+                item.id === activeId ? update(item) : item,
+              ),
+            }
+          : previous,
+      );
+    },
+    [activeId],
+  );
+
+  const renameAperture = useCallback(
+    (id: number, name: string) => {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      updateApertures((item) => ({
+        ...item,
+        apertures: item.apertures?.map((aperture) =>
+          aperture.id === id ? { ...aperture, name: trimmed } : aperture,
+        ),
+      }));
+    },
+    [updateApertures],
+  );
+
+  const removeAperture = useCallback(
+    (id: number) => {
+      updateApertures((item) => ({
+        ...item,
+        apertures: item.apertures?.filter((aperture) => aperture.id !== id),
+        hiddenLayers: new Set([...item.hiddenLayers].filter((layer) => layer !== `aperture:${id}`)),
+      }));
+    },
+    [updateApertures],
+  );
+
+  const toggleLayer = useCallback(
+    (id: string) => {
+      updateApertures((item) => {
+        const hiddenLayers = new Set(item.hiddenLayers);
+        if (!hiddenLayers.delete(id)) hiddenLayers.add(id);
+        return { ...item, hiddenLayers };
+      });
+    },
+    [updateApertures],
+  );
+
+  const isolateAperture = useCallback(
+    (id: number) => {
+      updateApertures((item) => {
+        const all = visibleLayerIds(
+          item.observation?.series ?? [],
+          item.apertures ?? emptyApertures,
+          selectedPixels,
+          new Set(),
+        );
+        return {
+          ...item,
+          hiddenLayers: new Set(all.filter((layer) => layer !== `aperture:${id}`)),
+        };
+      });
+    },
+    [updateApertures, selectedPixels],
+  );
+  const removePixel = useCallback(
+    (index: number) => onSelectPixels([index], "toggle"),
+    [onSelectPixels],
+  );
 
   async function addDataset(
     file: File,
@@ -128,11 +282,22 @@ export function StudioPage() {
       return existing
         ? activateDataset(previous, existing.id)
         : {
-            datasets: [...previous.datasets, { id, file, product, observation, historyId }],
+            datasets: [
+              ...previous.datasets,
+              {
+                id,
+                file,
+                product,
+                observation,
+                historyId,
+                hiddenLayers: initialHiddenLayers(observation?.series ?? []),
+              },
+            ],
             activeId: id,
             cadenceIndex: null,
             isPlaying: false,
             selectedPixels: emptyPixelSelection,
+            aperturePreview: null,
           };
     });
   }
@@ -201,6 +366,12 @@ export function StudioPage() {
                   onSelectCadence={selectCadence}
                   selectedPixels={selectedPixels}
                   onClearPixels={clearPixelSelection}
+                  aperturePreview={aperturePreview}
+                  onRenameAperture={renameAperture}
+                  onRemoveAperture={removeAperture}
+                  onToggleLayer={toggleLayer}
+                  onIsolateAperture={isolateAperture}
+                  onRemovePixel={removePixel}
                 />
               </ResizablePanel>
               <ResizableHandle
@@ -233,8 +404,15 @@ export function StudioPage() {
                       onTogglePlayback={togglePlayback}
                       onChangePlaybackFps={setPlaybackFps}
                       onShowMedian={() => selectCadence(null)}
+                      onRestoreCadence={selectCadence}
                       selectedPixels={selectedPixels}
                       onSelectPixels={onSelectPixels}
+                      activeLayer={activeLayer}
+                      focusedAperture={focusedAperture}
+                      visibleLayerCount={visibleLayerCount}
+                      previewPixels={aperturePreview}
+                      onPreviewPixelsChange={previewAperture}
+                      onApplyAperture={applyAperture}
                     />
                   </ResizablePanel>
                   <ResizableHandle
@@ -248,7 +426,13 @@ export function StudioPage() {
                     className={panelClass}
                     style={panelStyle}
                   >
-                    <StudioWindow label="Operations" />
+                    <StudioWindow label="Operations">
+                      {dataset?.apertures?.map((aperture) => (
+                        <p key={aperture.id} className="px-3 py-1 text-xs">
+                          {aperture.name} · {aperture.pixels.length} pixels
+                        </p>
+                      ))}
+                    </StudioWindow>
                   </ResizablePanel>
                 </ResizablePanelGroup>
               </ResizablePanel>
@@ -329,6 +513,7 @@ function activateDataset(workspace: Workspace, id: number | null): Workspace {
         cadenceIndex: null,
         isPlaying: false,
         selectedPixels: emptyPixelSelection,
+        aperturePreview: null,
       };
 }
 
@@ -411,12 +596,24 @@ function MainContent({
   onSelectCadence,
   selectedPixels,
   onClearPixels,
+  aperturePreview,
+  onRenameAperture,
+  onRemoveAperture,
+  onToggleLayer,
+  onIsolateAperture,
+  onRemovePixel,
 }: {
   dataset?: Dataset;
   cadenceIndex: number | null;
   onSelectCadence: (index: number | null) => void;
   selectedPixels: PixelSelection;
   onClearPixels: () => void;
+  aperturePreview: readonly number[] | null;
+  onRenameAperture: (id: number, name: string) => void;
+  onRemoveAperture: (id: number) => void;
+  onToggleLayer: (id: string) => void;
+  onIsolateAperture: (id: number) => void;
+  onRemovePixel: (index: number) => void;
 }) {
   return (
     <section
@@ -442,6 +639,14 @@ function MainContent({
             onSelectCadence={onSelectCadence}
             selectedPixels={selectedPixels}
             onClearPixels={onClearPixels}
+            apertures={dataset.apertures ?? emptyApertures}
+            onRenameAperture={onRenameAperture}
+            onRemoveAperture={onRemoveAperture}
+            hidden={dataset.hiddenLayers}
+            onToggleLayer={onToggleLayer}
+            onIsolateAperture={onIsolateAperture}
+            onRemovePixel={onRemovePixel}
+            aperturePreview={aperturePreview}
           />
         </Suspense>
       ) : (
