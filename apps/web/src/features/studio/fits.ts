@@ -22,6 +22,11 @@ export interface FitsPixelFrames {
   // FITS table row order, with the first spatial axis varying fastest.
   values: Float32Array | Float64Array;
   errors?: Float32Array | Float64Array | null;
+  background?: Float32Array | Float64Array | null;
+  posCorr1?: Float64Array | null;
+  posCorr2?: Float64Array | null;
+  column?: number;
+  row?: number;
   // null means no valid APERTURE extension; an all-false mask is retained as such.
   pipelineMask?: readonly boolean[] | null;
   cadenceRows: Uint32Array;
@@ -30,13 +35,36 @@ export interface FitsPixelFrames {
   max: number;
 }
 
+export interface FitsObservationMetadata {
+  targetId: string | number | null;
+  telescope: string | null;
+  obsMode: string | null;
+  quarter: number | null;
+  campaign: number | null;
+  channel: number | null;
+  module: number | null;
+  output: number | null;
+  sector: number | null;
+  camera: number | null;
+  ccd: number | null;
+  ra: number | null;
+  dec: number | null;
+  bjdRef: number | null;
+  hasRealCadenceNo: boolean;
+  fastCadence: boolean;
+}
+
 export interface FitsObservation {
   target: string | null;
   mission?: string | null;
+  filename?: string | null;
   time: Float64Array;
   timeLabel: string;
   series: FluxSeries[];
   quality: { name: string; flags: Float64Array } | null;
+  cadenceno?: Int32Array | null;
+  centroids?: { col: Float64Array; row: Float64Array; source: string } | null;
+  metadata?: FitsObservationMetadata;
   aperture: {
     kind: "pipeline" | "full stamp" | "threshold";
     pixelCount: number;
@@ -83,6 +111,7 @@ function pixelShape(column: PixelColumn, aperture: FitsHdu | undefined) {
 function readPixelFrames(
   column: PixelColumn,
   errorColumn: PixelColumn | null,
+  backgroundColumn: PixelColumn | null,
   header: FitsHeader,
   rowCount: number,
   cadenceRows: Uint32Array,
@@ -98,6 +127,7 @@ function readPixelFrames(
   const values = new storage(rowCount * pixelCount);
   // Errors use their own FITS scaling and precision, independently of FLUX.
   const errors = errorColumn ? new Float64Array(rowCount * pixelCount) : null;
+  const background = backgroundColumn ? new Float64Array(rowCount * pixelCount) : null;
   const median = new Float64Array(pixelCount);
   const samples = new Float64Array(rowCount);
   let min = Infinity;
@@ -107,6 +137,9 @@ function readPixelFrames(
       const value = column.value(row, pixel);
       values[row * pixelCount + pixel] = value;
       if (errors && errorColumn) errors[row * pixelCount + pixel] = errorColumn.value(row, pixel);
+      if (background && backgroundColumn) {
+        background[row * pixelCount + pixel] = backgroundColumn.value(row, pixel);
+      }
       if (!Number.isFinite(value)) continue;
       min = Math.min(min, value);
       max = Math.max(max, value);
@@ -122,7 +155,73 @@ function readPixelFrames(
     const middle = Math.floor(count / 2);
     median[pixel] = count % 2 ? sorted[middle] : sorted[middle - 1] / 2 + sorted[middle] / 2;
   }
-  return { width, height, unit: column.unit, values, errors, cadenceRows, median, min, max };
+  const colOrigin = optionalNumber(header, `1CRV${column.index}P`, header, "1CRV5P") ?? 0;
+  const rowOrigin = optionalNumber(header, `2CRV${column.index}P`, header, "2CRV5P") ?? 0;
+  return {
+    width,
+    height,
+    unit: column.unit,
+    values,
+    errors,
+    background,
+    column: colOrigin,
+    row: rowOrigin,
+    cadenceRows,
+    median,
+    min,
+    max,
+  };
+}
+
+function optionalNumber(
+  primary: FitsHeader,
+  key: string,
+  secondary?: FitsHeader,
+  fallbackKey?: string,
+): number | null {
+  const candidates: [FitsHeader | undefined, string | undefined][] = [
+    [primary, key],
+    [secondary, key],
+    [primary, fallbackKey],
+    [secondary, fallbackKey],
+  ];
+  for (const [hdr, name] of candidates) {
+    if (!hdr || !name || !hdr.has(name)) continue;
+    const value = keyword(hdr, name, NaN);
+    if (Number.isFinite(value)) return value;
+  }
+  return null;
+}
+
+function optionalInt(primary: FitsHeader, key: string, secondary?: FitsHeader): number | null {
+  const value = optionalNumber(primary, key, secondary);
+  return value !== null && Number.isInteger(value) ? value : null;
+}
+
+function detectMission(primary: FitsHeader, header: FitsHeader): string | null {
+  const explicit = primary.get("MISSION") || header.get("MISSION");
+  if (explicit) return explicit;
+  const telescop = (primary.get("TELESCOP") || header.get("TELESCOP") || "").toUpperCase();
+  if (telescop === "TESS") return "TESS";
+  if (telescop === "K2") return "K2";
+  if (telescop === "KEPLER") {
+    return optionalInt(primary, "CAMPAIGN", header) !== null ? "K2" : "Kepler";
+  }
+  return null;
+}
+
+function detectFastCadence(time: Float64Array, filename?: string | null): boolean {
+  if (filename && filename.toLowerCase().includes("fast")) return true;
+  if (time.length < 3) return false;
+  const diffs: number[] = [];
+  for (let i = 1; i < Math.min(time.length, 200); i++) {
+    const dt = time[i] - time[i - 1];
+    if (Number.isFinite(dt) && dt > 0) diffs.push(dt);
+  }
+  if (!diffs.length) return false;
+  diffs.sort((a, b) => a - b);
+  const medianDtSeconds = diffs[Math.floor(diffs.length / 2)] * 86400;
+  return medianDtSeconds > 0 && medianDtSeconds < 35;
 }
 
 const timeColumns = ["TIME", "TMID_BJD", "BJD", "BTJD", "BKJD", "MJD", "T"];
@@ -198,6 +297,10 @@ export function extractObservation({ view, hdus }: FitsFile): FitsObservation | 
       .sort((a, b) => fluxRank(a.name) - fluxRank(b.name));
     const pixelFlux = columns.get("FLUX");
     const pixelErrors = columns.get("FLUX_ERR");
+    const pixelBackground = columns.get("FLUX_BKG");
+    const posCorr1Column = columns.get("POS_CORR1");
+    const posCorr2Column = columns.get("POS_CORR2");
+    const cadenceNoColumn = columns.get("CADENCENO");
     if (!timeColumn || (!fluxColumns.length && !pixelFlux)) continue;
     const extension = header.get("EXTNAME")?.toUpperCase();
     const isPixelFile =
@@ -225,11 +328,18 @@ export function extractObservation({ view, hdus }: FitsFile): FitsObservation | 
         pixelFrames = readPixelFrames(
           pixelFlux,
           pixelErrors?.repeat === pixelFlux.repeat ? pixelErrors : null,
+          pixelBackground?.repeat === pixelFlux.repeat ? pixelBackground : null,
           header,
           table.rowCount,
           cadenceRows,
           shape,
         );
+        if (posCorr1Column?.repeat === 1) {
+          pixelFrames.posCorr1 = Float64Array.from(rows, (row) => posCorr1Column.value(row.index));
+        }
+        if (posCorr2Column?.repeat === 1) {
+          pixelFrames.posCorr2 = Float64Array.from(rows, (row) => posCorr2Column.value(row.index));
+        }
       }
       const mask = pipelinePixels(view, image, pixelFlux.repeat);
       if (pixelFrames) {
@@ -268,13 +378,57 @@ export function extractObservation({ view, hdus }: FitsFile): FitsObservation | 
 
     if (!isPixelFile) series = series.filter(({ flux }) => flux.some(Number.isFinite));
     if (!series.length) continue;
+
+    const timeArray = Float64Array.from(rows, (row) => row.time);
+    let cadenceno: Int32Array | null = null;
+    let hasRealCadenceNo = false;
+    if (cadenceNoColumn?.repeat === 1) {
+      const rawCadences = Int32Array.from(rows, (row) =>
+        Math.trunc(cadenceNoColumn.value(row.index)),
+      );
+      const allZero = rawCadences.length > 0 && rawCadences.every((v) => v === 0);
+      hasRealCadenceNo = !allZero;
+      cadenceno = allZero ? Int32Array.from({ length: rows.length }, (_, i) => i) : rawCadences;
+    }
+
+    let centroids: { col: Float64Array; row: Float64Array; source: string } | null = null;
+    const centroidPairs: [string, string, string][] = [
+      ["MOM_CENTR1", "MOM_CENTR2", "MOM_CENTR"],
+      ["PSF_CENTR1", "PSF_CENTR2", "PSF_CENTR"],
+      ["CENTROID_COL", "CENTROID_ROW", "CENTROID"],
+    ];
+    for (const [colName, rowName, source] of centroidPairs) {
+      const c1 = columns.get(colName);
+      const c2 = columns.get(rowName);
+      if (c1?.repeat === 1 && c2?.repeat === 1) {
+        const colVals = Float64Array.from(rows, (row) => c1.value(row.index));
+        const rowVals = Float64Array.from(rows, (row) => c2.value(row.index));
+        if (colVals.some(Number.isFinite) && rowVals.some(Number.isFinite)) {
+          centroids = { col: colVals, row: rowVals, source };
+          break;
+        }
+      }
+    }
+
+    const mission = detectMission(primary, header);
+    const bjdSource = header.has("BJDREFI") || header.has("BJDREF") ? header : primary;
+    const bjdRefVal = keyword(
+      bjdSource,
+      "BJDREF",
+      keyword(bjdSource, "BJDREFI", 0) + keyword(bjdSource, "BJDREFF", 0),
+    );
+    const targetId =
+      optionalInt(primary, "KEPLERID", header) ??
+      optionalInt(primary, "TICID", header) ??
+      optionalInt(primary, "EPICID", header) ??
+      primary.get("OBJECT") ??
+      header.get("OBJECT") ??
+      null;
+
     return {
       target: primary.get("OBJECT") || header.get("OBJECT") || null,
-      mission:
-        primary.get("MISSION") ||
-        header.get("MISSION") ||
-        (primary.get("TELESCOP")?.toUpperCase() === "TESS" ? "TESS" : null),
-      time: Float64Array.from(rows, (row) => row.time),
+      mission,
+      time: timeArray,
       timeLabel: timeAxisLabel(timeColumn.name, timeColumn.unit, header, primary),
       series,
       quality: qualityColumn
@@ -283,6 +437,26 @@ export function extractObservation({ view, hdus }: FitsFile): FitsObservation | 
             flags: Float64Array.from(rows, (row) => qualityColumn.value(row.index)),
           }
         : null,
+      cadenceno,
+      centroids,
+      metadata: {
+        targetId,
+        telescope: primary.get("TELESCOP") || header.get("TELESCOP") || null,
+        obsMode: primary.get("OBSMODE") || header.get("OBSMODE") || null,
+        quarter: optionalInt(primary, "QUARTER", header),
+        campaign: optionalInt(primary, "CAMPAIGN", header),
+        channel: optionalInt(primary, "CHANNEL", header),
+        module: optionalInt(primary, "MODULE", header),
+        output: optionalInt(primary, "OUTPUT", header),
+        sector: optionalInt(primary, "SECTOR", header),
+        camera: optionalInt(primary, "CAMERA", header),
+        ccd: optionalInt(primary, "CCD", header),
+        ra: optionalNumber(primary, "RA_OBJ", header),
+        dec: optionalNumber(primary, "DEC_OBJ", header),
+        bjdRef: Number.isFinite(bjdRefVal) && bjdRefVal !== 0 ? bjdRefVal : null,
+        hasRealCadenceNo,
+        fastCadence: detectFastCadence(timeArray),
+      },
       aperture: null,
       pixelFrames,
     };

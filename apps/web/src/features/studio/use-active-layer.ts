@@ -1,13 +1,18 @@
-import type { ApertureLayer } from "./aperture-layer";
 import type { FitsObservation } from "./fits";
 import { apertureColor, fluxColor } from "./layer-colors";
 import { visibleLayerIds } from "./layer-visibility";
 import { pixelCoordinates } from "./pixel-selection";
 import type { PixelSelection } from "./pixel-selection";
 
-export function useActiveLayer(
+export interface FocusableLayer {
+  id: number;
+  name: string;
+  pixels?: readonly number[];
+}
+
+export function useActiveLayer<T extends FocusableLayer>(
   observation: FitsObservation | null | undefined,
-  apertures: readonly ApertureLayer[],
+  apertures: readonly T[],
   selectedPixels: PixelSelection,
   hidden: ReadonlySet<string> | undefined,
 ) {

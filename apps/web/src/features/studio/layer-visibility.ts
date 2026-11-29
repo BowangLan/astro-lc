@@ -1,4 +1,3 @@
-import type { ApertureLayer } from "./aperture-layer";
 import type { FluxSeries } from "./fits";
 
 export function initialHiddenLayers(series: readonly FluxSeries[]): ReadonlySet<string> {
@@ -13,7 +12,7 @@ export function initialHiddenLayers(series: readonly FluxSeries[]): ReadonlySet<
 
 export function visibleLayerIds(
   series: readonly FluxSeries[],
-  apertures: readonly ApertureLayer[],
+  apertures: readonly { id: number }[],
   selectedPixels: ReadonlyMap<number, string>,
   hidden: ReadonlySet<string>,
 ): string[] {

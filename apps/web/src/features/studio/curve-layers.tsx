@@ -16,20 +16,22 @@ export interface CurveLayerControl {
 export function CurveLayers({
   layers,
   onToggle,
+  trailingAction,
 }: {
   layers: readonly CurveLayerControl[];
   onToggle: (id: string) => void;
+  trailingAction?: ReactNode;
 }) {
   return (
     <div
       role="group"
       aria-label="Visible light curve layers"
-      className="flex min-w-0 max-w-full gap-1.5 overflow-x-auto"
+      className="flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto"
     >
       {layers.map((layer) => (
         <div
           key={layer.id}
-          className="flex max-w-full items-center rounded-lg border bg-background"
+          className="flex max-w-full shrink-0 items-center rounded-lg border bg-background"
         >
           <Button
             type="button"
@@ -73,6 +75,7 @@ export function CurveLayers({
           ) : null}
         </div>
       ))}
+      {trailingAction ? <div className="shrink-0">{trailingAction}</div> : null}
     </div>
   );
 }

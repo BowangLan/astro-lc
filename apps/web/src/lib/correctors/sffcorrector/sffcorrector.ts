@@ -1,0 +1,458 @@
+/*! Self Flat-Fielding (SFF) corrector adapted from Lightkurve.
+ * Copyright (c) 2018-2021 The Authors. MIT License; see LICENSE.
+ * Sources pinned to the port's reference revision:
+ * SFFCorrector:
+ * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/correctors/sffcorrector.py
+ * RegressionCorrector:
+ * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/correctors/regressioncorrector.py
+ */
+import type { SffInput, SffOptions, SffResult } from "./sff-types";
+import {
+  computeWindowPoints,
+  createSparseSplineColumns,
+  createSplineColumns,
+  estimateArclength,
+  fitRegressionCoefficients,
+  mean,
+  median,
+  modelUncertainty,
+  multiplyColumns,
+  percentile,
+  populationStd,
+  sigmaClip,
+  type RegressionFit,
+} from "./sff-numerics";
+
+const reference = "lightkurve/SFFCorrector@f762d52b09f0e928b691e4a5700dcb849fcbcb27";
+const maxDesignColumns = 2048;
+const maxDesignElements = 8_000_000;
+
+function expand(values: Float64Array, indices: readonly number[], length: number): Float64Array {
+  const output = new Float64Array(length).fill(NaN);
+  for (let row = 0; row < indices.length; row++) {
+    output[indices[row]] = values[row];
+  }
+  return output;
+}
+
+function arraySplitMeans(values: Float64Array, sections: number): number[] {
+  const n = values.length;
+  const quotient = Math.floor(n / sections);
+  const remainder = n % sections;
+  const means = new Array<number>(sections);
+  let start = 0;
+  for (let i = 0; i < sections; i++) {
+    const size = quotient + (i < remainder ? 1 : 0);
+    let sum = 0;
+    for (let j = start; j < start + size; j++) {
+      sum += values[j];
+    }
+    means[i] = size > 0 ? sum / size : 0;
+    start += size;
+  }
+  return means;
+}
+
+function parseAdditionalDesignMatrix(
+  matrix: readonly (readonly number[])[] | null | undefined,
+  fullLength: number,
+  retainedIndices: readonly number[],
+): Float64Array[] {
+  if (!matrix || matrix.length === 0) return [];
+  const rows = matrix.length;
+  const retainedLength = retainedIndices.length;
+  if (rows !== fullLength && rows !== retainedLength) {
+    throw new Error(
+      `SFF additional_design_matrix row count (${rows}) must match input length (${fullLength}) or retained cadence count (${retainedLength}).`,
+    );
+  }
+  const cols = matrix[0]?.length ?? 0;
+  if (cols === 0) return [];
+  for (let r = 0; r < rows; r++) {
+    if (matrix[r].length !== cols) {
+      throw new Error("SFF additional_design_matrix rows must all have the same column count.");
+    }
+  }
+  const useFullIndex = rows === fullLength;
+  const columns = Array.from({ length: cols }, () => new Float64Array(retainedLength));
+  for (let row = 0; row < retainedLength; row++) {
+    const sourceRow = matrix[useFullIndex ? retainedIndices[row] : row];
+    for (let col = 0; col < cols; col++) {
+      const value = sourceRow[col];
+      if (!Number.isFinite(value)) {
+        throw new Error("SFF additional_design_matrix contains non-finite values.");
+      }
+      columns[col][row] = value;
+    }
+  }
+  return columns;
+}
+
+function mapBreakIndexToRetained(
+  breakindex: number | readonly number[] | null | undefined,
+  fullLength: number,
+  retainedIndices: readonly number[],
+): number[] | null {
+  if (breakindex === null || breakindex === undefined) return null;
+  const raw = typeof breakindex === "number" ? [breakindex] : Array.from(breakindex);
+  for (const b of raw) {
+    if (!Number.isInteger(b) || b < 0 || b >= fullLength) {
+      throw new RangeError(
+        `SFF \`breakindex\` value ${b} is out of bounds for input length ${fullLength}.`,
+      );
+    }
+  }
+  if (raw.length === 0 || (raw.length === 1 && raw[0] === 0)) return [];
+
+  const mapped: number[] = [];
+  for (const b of raw) {
+    if (b === 0) continue;
+    // Binary search for the first retained cadence index >= b.
+    let lo = 0;
+    let hi = retainedIndices.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (retainedIndices[mid] < b) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo > 0 && lo < retainedIndices.length) {
+      mapped.push(lo);
+    }
+  }
+  return [...new Set(mapped)].sort((a, b) => a - b);
+}
+
+/**
+ * Browser port of Lightkurve's `SFFCorrector` (Vanderburg & Johnson 2014).
+ * Does not mutate input arrays; excluded NaN cadences are preserved as `NaN`
+ * in the returned full-length arrays.
+ */
+export function correctSffLightCurve(input: SffInput, options: SffOptions = {}): SffResult {
+  const n = input.time.length;
+  if (n < 2) {
+    throw new Error("SFF requires at least 2 cadences.");
+  }
+  if (input.flux.length !== n) {
+    throw new Error("SFF input time and flux arrays must have the same length.");
+  }
+  if (input.fluxError && input.fluxError.length !== n) {
+    throw new Error("SFF input fluxError must match time length.");
+  }
+
+  const centroidColSource = options.centroid_col ?? input.centroidCol;
+  const centroidRowSource = options.centroid_row ?? input.centroidRow;
+  if (centroidColSource.length !== n || centroidRowSource.length !== n) {
+    throw new Error("SFF centroid_col and centroid_row must match time length.");
+  }
+
+  // Match SFFCorrector.correct(): explicitly supplied centroid arrays with NaNs are rejected.
+  if (options.centroid_col != null) {
+    for (let i = 0; i < n; i++) {
+      if (!Number.isFinite(options.centroid_col[i])) {
+        throw new Error("Centroids contain NaN values.");
+      }
+    }
+  }
+  if (options.centroid_row != null) {
+    for (let i = 0; i < n; i++) {
+      if (!Number.isFinite(options.centroid_row[i])) {
+        throw new Error("Centroids contain NaN values.");
+      }
+    }
+  }
+
+  const windows = options.windows ?? 20;
+  const bins = options.bins ?? 5;
+  const timescale = options.timescale ?? 1.5;
+  const degree = options.degree ?? 3;
+  const restoreTrend = options.restore_trend ?? false;
+  const sparse = options.sparse ?? false;
+  const sigma = options.sigma ?? 5;
+  const iterations = options.niters ?? 5;
+  const propagateErrors = options.propagate_errors ?? false;
+
+  if (
+    !Number.isInteger(windows) ||
+    windows < 1 ||
+    !Number.isInteger(bins) ||
+    bins < 1 ||
+    !Number.isFinite(timescale) ||
+    !(timescale > 0) ||
+    !Number.isInteger(degree) ||
+    degree < 0 ||
+    !Number.isFinite(sigma) ||
+    !(sigma > 0) ||
+    !Number.isInteger(iterations) ||
+    iterations < 1
+  ) {
+    throw new Error("SFF windows, bins, timescale, degree, sigma, or niters settings are invalid.");
+  }
+
+  const warnings: string[] = [];
+  const warn = (message: string) => {
+    if (!warnings.includes(message)) warnings.push(message);
+  };
+  if (input.mission?.trim().toUpperCase() === "TESS") {
+    warn(
+      "The SFF correction method is not suitable for use with TESS data, because the spacecraft motion does not proceed along a consistent arc.",
+    );
+  }
+
+  // Determine whether fluxError has any finite values (matching RegressionCorrector).
+  let hasFluxError = false;
+  if (input.fluxError) {
+    for (let i = 0; i < n; i++) {
+      if (Number.isFinite(input.fluxError[i])) {
+        hasFluxError = true;
+        break;
+      }
+    }
+  }
+
+  const retainedIndices: number[] = [];
+  let hadValidFluxCadence = false;
+  for (let i = 0; i < n; i++) {
+    if (!Number.isFinite(input.time[i]) || !Number.isFinite(input.flux[i])) continue;
+    if (hasFluxError && !Number.isFinite(input.fluxError![i])) continue;
+    hadValidFluxCadence = true;
+    if (!Number.isFinite(centroidColSource[i]) || !Number.isFinite(centroidRowSource[i])) continue;
+    retainedIndices.push(i);
+  }
+
+  if (retainedIndices.length === 0) {
+    if (hadValidFluxCadence) {
+      throw new Error("Centroids contain NaN values.");
+    }
+    throw new Error("SFF has no cadences with finite time, flux, and centroids.");
+  }
+  if (retainedIndices.length < 2) {
+    throw new Error("SFF requires at least 2 valid cadences.");
+  }
+
+  const m = retainedIndices.length;
+  const time = new Float64Array(m);
+  const rawFlux = new Float64Array(m);
+  const rawErr = new Float64Array(m);
+  const col = new Float64Array(m);
+  const row = new Float64Array(m);
+
+  let minTime = Infinity;
+  let maxTime = -Infinity;
+  for (let idx = 0; idx < m; idx++) {
+    const src = retainedIndices[idx];
+    const t = input.time[src];
+    time[idx] = t;
+    if (t < minTime) minTime = t;
+    if (t > maxTime) maxTime = t;
+    rawFlux[idx] = input.flux[src];
+    col[idx] = centroidColSource[src];
+    row[idx] = centroidRowSource[src];
+    if (hasFluxError) {
+      const err = input.fluxError![src];
+      if (!(err > 0)) {
+        throw new Error(
+          "Input light curve contains flux uncertainties smaller than or equal to zero.",
+        );
+      }
+      rawErr[idx] = err;
+    } else {
+      rawErr[idx] = 1;
+    }
+  }
+  if (!(maxTime > minTime)) {
+    throw new Error("SFF needs observations at distinct times.");
+  }
+
+  // Normalize flux if unit is non-empty (matching SFFCorrector.__init__).
+  const rawMean = mean(rawFlux);
+  const rawMedian = median(rawFlux);
+  const hasUnit = Boolean(input.unit && input.unit.trim().length > 0);
+  const shouldNormalize = hasUnit && Number.isFinite(rawMedian) && rawMedian !== 0;
+  if (hasUnit && !shouldNormalize) {
+    warn("SFF skipped flux normalization because the median flux is zero.");
+  }
+  const normDivisor = shouldNormalize ? rawMedian : 1;
+  const rescale = shouldNormalize ? rawMean : 1;
+
+  const workingFlux = Float64Array.from(rawFlux, (value) => value / normDivisor);
+  const workingErr = hasFluxError
+    ? Float64Array.from(rawErr, (value) => value / Math.abs(normDivisor))
+    : new Float64Array(m).fill(1);
+
+  const mappedBreakIndex = mapBreakIndexToRetained(options.breakindex, n, retainedIndices);
+  const arclength = estimateArclength(col, row);
+  const retainedWindowPoints = computeWindowPoints(col, row, windows, arclength, mappedBreakIndex);
+
+  const buildSpline = sparse ? createSparseSplineColumns : createSplineColumns;
+
+  // Per-window arclength B-spline design matrices.
+  const lowerIdx = [0, ...retainedWindowPoints];
+  const upperIdx = [...retainedWindowPoints, m];
+  const sffColumns: Float64Array[] = [];
+  const sffPriorMu: number[] = [];
+  const sffPriorSigma: number[] = [];
+
+  for (let w = 0; w < lowerIdx.length; w++) {
+    const a = lowerIdx[w];
+    const b = upperIdx[w];
+    if (b <= a) continue;
+    const windowArc = arclength.subarray(a, b);
+    const knots: number[] = [];
+    for (let k = 1; k < bins; k++) {
+      knots.push(percentile(windowArc, (k / bins) * 100));
+    }
+
+    const windowValues = new Set<number>();
+    for (let i = a; i < b; i++) windowValues.add(arclength[i]);
+    const maskedArc = new Float64Array(m);
+    for (let i = 0; i < m; i++) {
+      maskedArc[i] = windowValues.has(arclength[i]) ? arclength[i] : 0;
+    }
+
+    const dmColumns = buildSpline(maskedArc, { knots, degree });
+    const windowPriorSigma = 10000 * populationStd(workingFlux.subarray(a, b)) + 1e-6;
+    for (const column of dmColumns) {
+      sffColumns.push(column);
+      sffPriorMu.push(0);
+      sffPriorSigma.push(windowPriorSigma);
+    }
+  }
+
+  // Long-term time spline design matrix.
+  const baseline = time[m - 1] - time[0] > 0 ? time[m - 1] - time[0] : maxTime - minTime;
+  const nKnots = Math.min(m, Math.max(1, Math.floor(baseline / timescale)));
+  const timeSplineDegree = Math.min(3, Math.max(0, nKnots - 1));
+  const splineColumns = buildSpline(time, { nKnots, degree: timeSplineDegree });
+  const splinePriorMu = arraySplitMeans(workingFlux, splineColumns.length);
+  const fluxStd = populationStd(workingFlux);
+  const splinePriorSigma = splineColumns.map(() => 1000 * fluxStd + 1e-6);
+
+  // Optional additional design matrix.
+  const additionalColumns = parseAdditionalDesignMatrix(
+    options.additional_design_matrix,
+    n,
+    retainedIndices,
+  );
+  const additionalPriorMu = additionalColumns.map(() => 0);
+  const additionalPriorSigma = additionalColumns.map(() => Infinity);
+
+  const allColumns = [...splineColumns, ...sffColumns, ...additionalColumns];
+  if (allColumns.length > maxDesignColumns) {
+    throw new Error("SFF fit exceeds the browser's 2,048-column limit.");
+  }
+  if (allColumns.length * m > maxDesignElements) {
+    throw new Error("This SFF design matrix exceeds the browser's 8-million-value limit.");
+  }
+
+  const priorMu = [...splinePriorMu, ...sffPriorMu, ...additionalPriorMu];
+  const priorSigma = [...splinePriorSigma, ...sffPriorSigma, ...additionalPriorSigma];
+
+  let cadenceMask: boolean[];
+  if (options.cadence_mask != null) {
+    if (options.cadence_mask.length === n) {
+      cadenceMask = retainedIndices.map((i) => Boolean(options.cadence_mask![i]));
+    } else if (options.cadence_mask.length === m) {
+      cadenceMask = Array.from({ length: m }, (_, i) => Boolean(options.cadence_mask![i]));
+    } else {
+      throw new Error("SFF cadence_mask must match input time length or retained cadence count.");
+    }
+  } else {
+    cadenceMask = new Array<boolean>(m).fill(true);
+  }
+
+  let outlierMask = new Array<boolean>(m).fill(false);
+  let fit: RegressionFit | undefined;
+  for (let iter = 0; iter < iterations; iter++) {
+    const tmpMask = cadenceMask.map((on, i) => on && !outlierMask[i]);
+    if (!tmpMask.some(Boolean)) {
+      throw new Error("No cadences remain in the SFF fit.");
+    }
+    fit = fitRegressionCoefficients(
+      allColumns,
+      workingFlux,
+      workingErr,
+      tmpMask,
+      priorMu,
+      priorSigma,
+    );
+    const iterModel = multiplyColumns(allColumns, fit.coefficients, m);
+    const residuals = Float64Array.from(workingFlux, (value, i) => value - iterModel[i]);
+    const clipped = sigmaClip(residuals, tmpMask, sigma);
+    outlierMask = outlierMask.map((on, i) => on || clipped[i]);
+  }
+
+  const coefficients = fit!.coefficients;
+  const rawModel = multiplyColumns(allColumns, coefficients, m);
+  const modelMedian = median(rawModel);
+  const workingModel = Float64Array.from(rawModel, (value) => value - modelMedian);
+
+  const splineCount = splineColumns.length;
+  const sffCount = sffColumns.length;
+  const workingSplineModel = multiplyColumns(splineColumns, coefficients.slice(0, splineCount), m);
+  const workingSffModel = multiplyColumns(
+    sffColumns,
+    coefficients.slice(splineCount, splineCount + sffCount),
+    m,
+  );
+
+  const trendMedian = median(workingSplineModel);
+  const workingCorrected = Float64Array.from(
+    workingFlux,
+    (value, i) =>
+      value - workingModel[i] + (restoreTrend ? workingSplineModel[i] - trendMedian : 0),
+  );
+
+  const workingModelErr = propagateErrors
+    ? modelUncertainty(
+        allColumns,
+        coefficients,
+        fit!.precision,
+        fit!.cholesky,
+        m,
+        options.random_seed,
+      )
+    : new Float64Array(m);
+
+  const absRescale = Math.abs(rescale);
+  const correctedFlux = Float64Array.from(workingCorrected, (value) => value * rescale);
+  const correctedErr = Float64Array.from(workingErr, (value, i) => {
+    if (hasFluxError) return Math.hypot(value, workingModelErr[i]) * absRescale;
+    return propagateErrors ? workingModelErr[i] * absRescale : NaN;
+  });
+
+  const model = Float64Array.from(workingModel, (value) => value * rescale);
+  const splineModel = Float64Array.from(workingSplineModel, (value) => value * rescale);
+  const sffModel = Float64Array.from(workingSffModel, (value) => value * rescale);
+
+  const fitMask = new Array<boolean>(n).fill(false);
+  let fitCadences = 0;
+  for (let r = 0; r < m; r++) {
+    const used = cadenceMask[r] && !outlierMask[r];
+    fitMask[retainedIndices[r]] = used;
+    if (used) fitCadences++;
+  }
+
+  return {
+    flux: expand(correctedFlux, retainedIndices, n),
+    fluxError: expand(correctedErr, retainedIndices, n),
+    diagnostics: {
+      method: "sff",
+      reference,
+      windows,
+      bins,
+      timescale,
+      degree,
+      windowPoints: retainedWindowPoints.map((wp) => retainedIndices[wp]),
+      arclength: expand(arclength, retainedIndices, n),
+      retainedCadenceIndices: retainedIndices,
+      fitCadences,
+      excludedCadences: n - fitCadences,
+      iterations,
+      model: expand(model, retainedIndices, n),
+      splineModel: expand(splineModel, retainedIndices, n),
+      sffModel: expand(sffModel, retainedIndices, n),
+      fitMask,
+      warnings,
+    },
+  };
+}

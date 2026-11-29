@@ -6,7 +6,6 @@ import { CadenceReadout } from "./cadence-readout";
 import { useCadenceReadout } from "./use-cadence-readout";
 import { selectBrightPixels } from "./aperture-photometry";
 import type { FitsObservation } from "./fits";
-import type { ApertureLayer } from "./aperture-layer";
 import { PixelBrightnessChart } from "./pixel-brightness-chart";
 import type { PixelSelection, PixelSelectionMode } from "./pixel-selection";
 import { StudioWindow } from "./studio-window";
@@ -48,7 +47,7 @@ export function PixelWindow({
   selectedPixels: PixelSelection;
   onSelectPixels: (indices: readonly number[], mode: PixelSelectionMode) => void;
   previewPixels: readonly number[] | null;
-  focusedAperture: ApertureLayer | null;
+  focusedAperture: { pixels?: readonly number[] } | null;
   activeLayer: { label: string; color: string } | null;
   visibleLayerCount: number;
   onPreviewPixelsChange: (indices: readonly number[] | null) => void;
