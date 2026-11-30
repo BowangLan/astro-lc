@@ -8,6 +8,7 @@ import {
 } from "../src/features/studio/model/fits-file";
 import { describeFits, previewFits } from "../src/features/studio/model/fits-inspection";
 import { applyDefaultPld, extractObservation } from "../src/features/studio/model/fits";
+import { extractSapLightCurve } from "../src/lib/photometry/sap/sap-photometry";
 
 const encoder = new TextEncoder();
 const blockSize = 2880;
@@ -289,6 +290,44 @@ test("keeps full rectangular pixel frames aligned to sorted times and computes a
   expect(Array.from(processed.series[0].flux)).toEqual([NaN, NaN, NaN]);
 });
 
+test("rounds even pixel medians in the source FITS precision", async () => {
+  const data = new ArrayBuffer(2 * 16);
+  const bytes = new DataView(data);
+  [
+    [100, 100, 200],
+    [101, 100.00000762939453, 200.00001525878906],
+  ].forEach(([time, first, second], row) => {
+    bytes.setFloat64(row * 16, time);
+    bytes.setFloat32(row * 16 + 8, first);
+    bytes.setFloat32(row * 16 + 12, second);
+  });
+  const observation = extractObservation(
+    await openFits(
+      new Blob([
+        hdu(emptyPrimary),
+        hdu(
+          [
+            ...tablePrefix,
+            "NAXIS1  = 16",
+            "NAXIS2  = 2",
+            "PCOUNT  = 0",
+            "TFIELDS = 2",
+            "TTYPE1  = 'TIME'",
+            "TFORM1  = 'D'",
+            "TTYPE2  = 'FLUX'",
+            "TFORM2  = '2E'",
+            "TDIM2   = '(2, 1)'",
+          ],
+          data,
+        ),
+      ]),
+    ),
+  )!;
+  // Native np.nanmedian over float32 FITS pixels retains float32 output,
+  // including these ties halfway between adjacent representable pixel values.
+  expect(Array.from(observation.pixelFrames!.median)).toEqual([100, 200]);
+});
+
 test("decodes pixel errors with independent scaling and preserves FITS-row alignment and an empty pipeline mask", async () => {
   const data = new ArrayBuffer(2 * 24);
   const bytes = new DataView(data);
@@ -344,8 +383,63 @@ test("decodes pixel errors with independent scaling and preserves FITS-row align
   expect(Array.from(observation.time)).toEqual([10, 20]);
   expect(Array.from(observation.pixelFrames!.cadenceRows)).toEqual([1, 0]);
   expect(Array.from(observation.pixelFrames!.errors!)).toEqual([3, 5, 7, NaN]);
+  expect(observation.pixelFrames!.errors).toBeInstanceOf(Float64Array);
   expect(observation.pixelFrames!.pipelineMask).toEqual([false, false]);
   expect(observation.aperture).toBeNull();
+});
+
+test("preserves each pixel column's source precision through SAP uncertainties", async () => {
+  const errors = [
+    [0.3, 0.7],
+    [0.1, 0.2],
+    [1.1, 2.3],
+  ];
+  const data = new ArrayBuffer(errors.length * 40);
+  const bytes = new DataView(data);
+  errors.forEach((rowErrors, row) => {
+    const offset = row * 40;
+    bytes.setFloat64(offset, 100 + row);
+    bytes.setFloat32(offset + 8, 100);
+    bytes.setFloat32(offset + 12, 200);
+    rowErrors.forEach((error, pixel) => bytes.setFloat32(offset + 16 + pixel * 4, error));
+    bytes.setFloat64(offset + 24, 0.123456789012345);
+    bytes.setFloat64(offset + 32, 0.987654321098765);
+  });
+  const observation = extractObservation(
+    await openFits(
+      new Blob([
+        hdu(emptyPrimary),
+        hdu(
+          [
+            ...tablePrefix,
+            "NAXIS1  = 40",
+            "NAXIS2  = 3",
+            "PCOUNT  = 0",
+            "TFIELDS = 4",
+            "TTYPE1  = 'TIME'",
+            "TFORM1  = 'D'",
+            "TTYPE2  = 'FLUX'",
+            "TFORM2  = '2E'",
+            "TDIM2   = '(2, 1)'",
+            "TTYPE3  = 'FLUX_ERR'",
+            "TFORM3  = '2E'",
+            "TTYPE4  = 'FLUX_BKG'",
+            "TFORM4  = '2D'",
+          ],
+          data,
+        ),
+      ]),
+    ),
+  )!;
+  expect(observation.pixelFrames!.values).toBeInstanceOf(Float32Array);
+  expect(observation.pixelFrames!.errors).toBeInstanceOf(Float32Array);
+  expect(observation.pixelFrames!.background).toBeInstanceOf(Float64Array);
+  expect(observation.pixelFrames!.background![0]).toBe(0.123456789012345);
+  // Independent Lightkurve 2.6.0 TargetPixelFileFactory / to_lightcurve('all')
+  // reference. Widening the FITS errors before extraction changes every result.
+  expect(Array.from(extractSapLightCurve(observation, { aperture_mask: "all" }).fluxError)).toEqual(
+    [0.761577308177948, 0.22360680997371674, 2.5495097637176514],
+  );
 });
 
 test("pre-extracted light curves retain scaled error columns and bypass pixel correction", async () => {

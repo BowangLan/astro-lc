@@ -3,6 +3,8 @@
  * Sources pinned to the port's reference revision:
  * PLDCorrector:
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/correctors/pldcorrector.py
+ * RegressionCorrector uncertainty propagation:
+ * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/correctors/regressioncorrector.py
  * TargetPixelFile aperture masks and photometry:
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/targetpixelfile.py
  */
@@ -422,7 +424,12 @@ export function extractPldFlux(
         options.sparse ?? false,
       )
     : new Float64Array(rows.length);
-  const correctedErrors = Float64Array.from(errors, (value, i) => Math.hypot(value, modelError[i]));
+  // RegressionCorrector squares the source uncertainties before adding its
+  // float64 model variance. Preserve that first operation's native dtype;
+  // hypot(value, 0) would silently skip the float32 variance rounding.
+  const correctedErrors = Float64Array.from(errors, (value, i) =>
+    Math.sqrt(roundError(value * value) + modelError[i] * modelError[i]),
+  );
   const fitMask = Array<boolean>(n).fill(false);
   indices.forEach((index, row) => {
     fitMask[index] = cadenceMask[row] && !outliers[row];

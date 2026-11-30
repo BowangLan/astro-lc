@@ -35,6 +35,9 @@ test("PLD retains native iterative-clipping statistics after refitting the 16-kn
   expect(
     Math.max(...result.flux.map((value, i) => Math.abs(value - reference.flux[i]))),
   ).toBeLessThan(1e-5);
+  // Native RegressionCorrector squares float32 source errors before promotion
+  // for addition of model variance, even with uncertainty propagation disabled.
+  expect(Array.from(result.fluxError)).toEqual(reference.fluxError);
   expect(reference.maskPropagation.quantityHasMask).toBe(false);
   expect(reference.maskPropagation.quantityValues).toEqual([1, 99, 4]);
 });

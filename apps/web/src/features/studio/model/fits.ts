@@ -120,16 +120,21 @@ function readPixelFrames(
   { width, height }: { width: number; height: number },
 ): FitsPixelFrames {
   const pixelCount = width * height;
-  const storage =
-    column.type === "E" &&
-    keyword(header, `TSCAL${column.index}`, 1) === 1 &&
-    keyword(header, `TZERO${column.index}`, 0) === 0
+  const storageFor = (source: PixelColumn) =>
+    source.type === "E" &&
+    keyword(header, `TSCAL${source.index}`, 1) === 1 &&
+    keyword(header, `TZERO${source.index}`, 0) === 0
       ? Float32Array
       : Float64Array;
-  const values = new storage(rowCount * pixelCount);
-  // Errors use their own FITS scaling and precision, independently of FLUX.
-  const errors = errorColumn ? new Float64Array(rowCount * pixelCount) : null;
-  const background = backgroundColumn ? new Float64Array(rowCount * pixelCount) : null;
+  const values = new (storageFor(column))(rowCount * pixelCount);
+  const roundFlux = values instanceof Float32Array ? Math.fround : (value: number) => value;
+  // Preserve each source column's precision: widening FLUX_ERR changes the
+  // source-dtype quadrature used by SAP and the uncertainties weighting PLD.
+  // Scaled columns still need float64 to retain their decoded physical values.
+  const errors = errorColumn ? new (storageFor(errorColumn))(rowCount * pixelCount) : null;
+  const background = backgroundColumn
+    ? new (storageFor(backgroundColumn))(rowCount * pixelCount)
+    : null;
   const median = new Float64Array(pixelCount);
   const samples = new Float64Array(rowCount);
   let min = Infinity;
@@ -155,7 +160,9 @@ function readPixelFrames(
     }
     const sorted = samples.subarray(0, count).sort();
     const middle = Math.floor(count / 2);
-    median[pixel] = count % 2 ? sorted[middle] : sorted[middle - 1] / 2 + sorted[middle] / 2;
+    median[pixel] = roundFlux(
+      count % 2 ? sorted[middle] : sorted[middle - 1] / 2 + sorted[middle] / 2,
+    );
   }
   const colOrigin = optionalNumber(header, `1CRV${column.index}P`, header, "1CRV5P") ?? 0;
   const rowOrigin = optionalNumber(header, `2CRV${column.index}P`, header, "2CRV5P") ?? 0;

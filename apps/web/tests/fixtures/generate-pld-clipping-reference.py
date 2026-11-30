@@ -42,6 +42,7 @@ def main():
         "options": {"spline_n_knots": 16, "random_seed": 42},
         "clippedIndices": np.flatnonzero(corrector.outlier_mask).tolist(),
         "flux": output.flux.value.tolist(),
+        "fluxError": output.flux_err.value.tolist(),
     }
     Path(__file__).with_name("pld-clipping-reference.json").write_text(json.dumps(fixture) + "\n")
     print(json.dumps({key: fixture[key] for key in ["source", "packages", "maskPropagation", "clippedIndices"]}, indent=2))
