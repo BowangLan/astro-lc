@@ -517,10 +517,12 @@ function PixelInspectCanvas({
   frames,
   observation,
   aperturePixels,
+  aperturePreviewLabel,
 }: {
   frames: FitsPixelFrames;
   observation?: FitsObservation | null;
   aperturePixels?: readonly number[];
+  aperturePreviewLabel?: string;
 }) {
   const cadenceIndex = useStudioSelector((state) => state.cadenceIndex);
   const selectedPixels = useStudioSelector((state) => state.selectedPixels);
@@ -528,6 +530,9 @@ function PixelInspectCanvas({
 
   const time = cadenceIndex === null ? undefined : observation?.time[cadenceIndex];
   const timeCaption = time == null ? "Median frame" : `${time} · ${observation?.timeLabel}`;
+  const caption = aperturePreviewLabel
+    ? `${timeCaption} · Aperture Preview: ${aperturePreviewLabel}`
+    : timeCaption;
 
   const pixels = useMemo(() => {
     if (cadenceIndex === null) return frames.median;
@@ -543,7 +548,7 @@ function PixelInspectCanvas({
           <PixelChart
             frames={frames}
             pixels={pixels}
-            caption={timeCaption}
+            caption={caption}
             selectedPixels={selectedPixels}
             aperturePixels={aperturePixels}
             onSelectPixels={selectPixels}
@@ -667,10 +672,17 @@ function PixelInspectView({
         </div>
       ) : null}
 
+      {inspectedAperture ? (
+        <p className="text-[0.7rem] text-muted-foreground" role="status">
+          Aperture Preview: {inspectedAperture.name} · {inspectedAperture.pixels.length} Pixels
+        </p>
+      ) : null}
+
       <PixelInspectCanvas
         frames={frames}
         observation={observation}
         aperturePixels={displayedAperture?.pixels}
+        aperturePreviewLabel={inspectedAperture?.name}
       />
     </>
   );

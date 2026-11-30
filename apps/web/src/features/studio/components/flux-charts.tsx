@@ -11,6 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { FitsObservation } from "../model/fits";
 import { formatPlotNumber } from "../model/chart-format";
+import { fluxChartApertureLabels } from "../model/flux-chart-metadata";
 import {
   layerConfigCacheKey,
   methodShortLabel,
@@ -342,6 +343,17 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
       : unit
         ? `Flux (${unit})`
         : "Flux";
+  const apertureLabels = fluxChartApertureLabels(
+    curves.filter((curve) => curve.points.length > 0),
+    observation.aperture,
+    customLayers.map((layer) => {
+      const state = extractedCurves.get(layerConfigCacheKey(layer.config));
+      return {
+        id: layer.id,
+        pixelCount: state?.status === "ready" ? state.aperturePixels?.length : undefined,
+      };
+    }),
+  );
   return (
     <Tabs
       value={aperturePreview !== null ? "light-curve" : chartView}
@@ -446,6 +458,7 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
             observation={observation}
             count={cadenceCount}
             filtered={Boolean(qualityFilter)}
+            apertureLabels={apertureLabels}
           />
         </div>
       </TabsContent>
@@ -696,35 +709,37 @@ function DistributionPanel({
           No finite flux values match the quality filter.
         </p>
       )}
-      <CadenceSummary observation={observation} count={count} filtered={Boolean(qualityFilter)} />
+      <CadenceSummary
+        observation={observation}
+        count={count}
+        filtered={Boolean(qualityFilter)}
+        apertureLabels={fluxChartApertureLabels(
+          [{ id: `source:${name}`, label: name }],
+          observation.aperture,
+          [],
+        )}
+      />
     </div>
   );
 }
 
 function CadenceSummary({
-  observation: { aperture, quality },
+  observation: { quality },
   count,
   filtered,
-  showAperture = true,
+  apertureLabels,
 }: {
   observation: FitsObservation;
   count: number;
   filtered: boolean;
-  showAperture?: boolean;
+  apertureLabels: readonly string[];
 }) {
   return (
     <div className="flex shrink-0 flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
       <span>{countFormat.format(count)} usable cadences</span>
-      {showAperture && aperture ? (
-        <span>
-          {aperture.kind === "pipeline"
-            ? "Pipeline Aperture"
-            : aperture.kind === "threshold"
-              ? "Threshold Aperture"
-              : "Full Pixel Stamp"}{" "}
-          · {aperture.pixelCount} pixels
-        </span>
-      ) : null}
+      {apertureLabels.map((label, index) => (
+        <span key={`${index}:${label}`}>{label}</span>
+      ))}
       {filtered && quality ? <span>{quality.name} = 0</span> : null}
     </div>
   );
