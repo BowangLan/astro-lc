@@ -1,7 +1,7 @@
-import { openFits } from "./fits-file";
-import type { FitsFile } from "./fits-file";
-import { describeFits, previewFits } from "./fits-inspection";
-import type { InspectorRequest, InspectorResponse } from "./fits-inspection";
+import { openFits } from "../model/fits-file";
+import type { FitsFile } from "../model/fits-file";
+import { describeFits, previewFits } from "../model/fits-inspection";
+import type { InspectorRequest, InspectorResponse } from "../model/fits-inspection";
 
 let file: FitsFile | undefined;
 function send(response: InspectorResponse, transfer: Transferable[] = []) {

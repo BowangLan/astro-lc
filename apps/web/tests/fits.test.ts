@@ -5,9 +5,9 @@ import {
   readImageValue,
   readNumericColumn,
   readTable,
-} from "../src/features/studio/fits-file";
-import { describeFits, previewFits } from "../src/features/studio/fits-inspection";
-import { applyDefaultPld, extractObservation } from "../src/features/studio/fits";
+} from "../src/features/studio/model/fits-file";
+import { describeFits, previewFits } from "../src/features/studio/model/fits-inspection";
+import { applyDefaultPld, extractObservation } from "../src/features/studio/model/fits";
 
 const encoder = new TextEncoder();
 const blockSize = 2880;

@@ -1,8 +1,8 @@
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { datasetTitle } from "./studio-store";
+import { datasetTitle } from "../state/studio-store";
 import { StudioWindow } from "./studio-window";
-import { useStudioActions, useStudioSelector } from "./use-studio-store";
+import { useStudioActions, useStudioSelector } from "../hooks/use-studio-store";
 
 export function DatasetWindow() {
   const datasets = useStudioSelector((state) => state.datasets);

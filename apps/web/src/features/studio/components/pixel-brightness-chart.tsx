@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { pixelCoordinates } from "./pixel-selection";
+import { pixelCoordinates } from "../model/pixel-selection";
 
 const format = new Intl.NumberFormat("en", { maximumSignificantDigits: 4 });
 

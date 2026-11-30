@@ -3,10 +3,10 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SapCentroidMethod, SapFluxMethod } from "@/lib/photometry/sap/sap-types";
-import type { FitsObservation } from "./fits";
+import type { FitsObservation } from "../model/fits";
 import { InlineMaskPicker } from "./inline-mask-picker";
-import type { ObservationCapabilities } from "./layer-constraints";
-import { canonicalPixels } from "./light-curve-layer";
+import type { ObservationCapabilities } from "../model/layer-constraints";
+import { canonicalPixels } from "../model/light-curve-layer";
 import type {
   ActiveLayerConfig,
   CadenceMaskPolicy,
@@ -14,9 +14,9 @@ import type {
   PldLayerConfig,
   SapLayerConfig,
   SffLayerConfig,
-} from "./light-curve-layer";
-import { resolveMaskPresetPixels } from "./saved-aperture";
-import type { SavedAperture } from "./saved-aperture";
+} from "../model/light-curve-layer";
+import { resolveMaskPresetPixels } from "../model/saved-aperture";
+import type { SavedAperture } from "../model/saved-aperture";
 
 const selectClass =
   "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30";

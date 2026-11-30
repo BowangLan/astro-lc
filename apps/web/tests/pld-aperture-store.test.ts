@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
-import type { FitsObservation } from "../src/features/studio/fits";
-import { PldApertureStore } from "../src/features/studio/pld-aperture-store";
-import type { PldWorker } from "../src/features/studio/pld-aperture-store";
-import { apertureKey } from "../src/features/studio/pld-worker-protocol";
+import type { FitsObservation } from "../src/features/studio/model/fits";
+import { PldApertureStore } from "../src/features/studio/state/pld-aperture-store";
+import type { PldWorker } from "../src/features/studio/state/pld-aperture-store";
+import { apertureKey } from "../src/features/studio/workers/pld-worker-protocol";
 import type {
   PldWorkerRequest,
   PldWorkerResponse,
-} from "../src/features/studio/pld-worker-protocol";
+} from "../src/features/studio/workers/pld-worker-protocol";
 
 class WorkerStub implements PldWorker {
   onmessage: PldWorker["onmessage"] = null;

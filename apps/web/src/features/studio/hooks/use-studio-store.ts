@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
-import { emptyLayerCurves } from "./layer-extraction-store";
-import type { LayerCurveState } from "./layer-extraction-store";
-import { selectActiveDataset } from "./studio-store";
-import type { StudioActions, StudioDataset, StudioState } from "./studio-store";
-import { useStudioStoreInstance } from "./studio-store-context";
+import { emptyLayerCurves } from "../state/layer-extraction-store";
+import type { LayerCurveState } from "../state/layer-extraction-store";
+import { selectActiveDataset } from "../state/studio-store";
+import type { StudioActions, StudioDataset, StudioState } from "../state/studio-store";
+import { useStudioStoreInstance } from "../state/studio-store-context";
 
 const noopSubscribe = () => () => {};
 const emptyExtractionsSnapshot = () => emptyLayerCurves;

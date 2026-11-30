@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import type { FitsObservation } from "../src/features/studio/fits";
-import { defaultLayerConfig } from "../src/features/studio/light-curve-layer";
-import type { ActiveLayerConfig } from "../src/features/studio/light-curve-layer";
-import type { LayerWorkerResponse } from "../src/features/studio/layer-extraction-protocol";
+import type { FitsObservation } from "../src/features/studio/model/fits";
+import { defaultLayerConfig } from "../src/features/studio/model/light-curve-layer";
+import type { ActiveLayerConfig } from "../src/features/studio/model/light-curve-layer";
+import type { LayerWorkerResponse } from "../src/features/studio/workers/layer-extraction-protocol";
 
 function makeSyntheticObservation(): FitsObservation {
   const n = 200;
@@ -63,7 +63,7 @@ function runWorkerExtract(
 test("layer-extraction.worker executes SAP, PLD, and SFF with all options", async () => {
   const observation = makeSyntheticObservation();
   const worker = new Worker(
-    new URL("../src/features/studio/layer-extraction.worker.ts", import.meta.url),
+    new URL("../src/features/studio/workers/layer-extraction.worker.ts", import.meta.url),
   );
   try {
     worker.postMessage({ type: "initialize", observation });

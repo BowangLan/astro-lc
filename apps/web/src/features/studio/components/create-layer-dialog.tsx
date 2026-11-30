@@ -13,8 +13,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import type { FitsObservation } from "./fits";
-import { evaluateObservationCapabilities, validateLayerConfig } from "./layer-constraints";
+import type { FitsObservation } from "../model/fits";
+import { evaluateObservationCapabilities, validateLayerConfig } from "../model/layer-constraints";
 import { LayerMethodFields } from "./layer-method-fields";
 import {
   defaultLayerConfig,
@@ -22,10 +22,10 @@ import {
   methodDescription,
   methodFullName,
   methodShortLabel,
-} from "./light-curve-layer";
-import type { ActiveLayerConfig, LightCurveMethod } from "./light-curve-layer";
-import { snapshotApertureIntoConfig } from "./saved-aperture";
-import type { SavedAperture } from "./saved-aperture";
+} from "../model/light-curve-layer";
+import type { ActiveLayerConfig, LightCurveMethod } from "../model/light-curve-layer";
+import { snapshotApertureIntoConfig } from "../model/saved-aperture";
+import type { SavedAperture } from "../model/saved-aperture";
 
 const ACTIVE_METHODS: readonly ("sap" | "pld" | "sff")[] = ["sap", "pld", "sff"];
 

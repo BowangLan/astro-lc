@@ -1,6 +1,6 @@
 // Expose intermediate values for independent Python/TypeScript stage comparisons.
-import { openFits } from "../../apps/web/src/features/studio/fits-file";
-import { extractObservation } from "../../apps/web/src/features/studio/fits";
+import { openFits } from "../../apps/web/src/features/studio/model/fits-file";
+import { extractObservation } from "../../apps/web/src/features/studio/model/fits";
 import { extractSapLightCurve } from "../../apps/web/src/lib/photometry/sap/sap-photometry";
 import { extractPldFlux } from "../../apps/web/src/lib/correctors/pldcorrector/pldcorrector";
 import { correctSffLightCurve } from "../../apps/web/src/lib/correctors/sffcorrector/sffcorrector";

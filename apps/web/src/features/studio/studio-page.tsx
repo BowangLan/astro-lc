@@ -1,36 +1,26 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { DownloadHistory } from "@/features/archive-search/download-history";
-import { CreateLayerDialog } from "./create-layer-dialog";
-import { DatasetWindow } from "./dataset-window";
-import { OperationsWindow } from "./operations-window";
-import { PixelWindow } from "./pixel-window";
-import { StudioChartPanel } from "./studio-chart-panel";
-import { StudioProvider } from "./studio-provider";
-import type { FitsObservation } from "./fits";
-import { emptyApertures } from "./studio-store";
-import type { StudioDataset } from "./studio-store";
-import { StudioToolbar } from "./studio-toolbar";
-import { StudioWindow } from "./studio-window";
-import { useActiveDataset, useStudioActions, useStudioSelector } from "./use-studio-store";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { CreateLayerDialog } from "./components/create-layer-dialog";
+import { DatasetWindow } from "./components/dataset-window";
+import { OperationsWindow } from "./components/operations-window";
+import { PixelWindow } from "./components/pixel-window";
+import { StudioChartPanel } from "./components/studio-chart-panel";
+import { StudioToolbar } from "./components/studio-toolbar";
+import { StudioWindow } from "./components/studio-window";
+import { useActiveDataset, useStudioActions, useStudioSelector } from "./hooks/use-studio-store";
+import type { FitsObservation } from "./model/fits";
+import { StudioProvider } from "./state/studio-provider";
+import { emptyApertures } from "./state/studio-store";
+import type { StudioDataset } from "./state/studio-store";
 
-const wideWorkspace = "(min-width: 48rem)";
 const panelClass = "flex min-h-0 min-w-0 flex-col [&>section]:flex-1";
 // Keep vertical page scrolling available over the chart on short touch screens.
 const chartPanelClass = `${panelClass} touch-pan-y!`;
 const panelStyle = { overflow: "hidden" } as const;
 const handleClass =
   "w-3 bg-transparent aria-[orientation=horizontal]:h-3 [&>div]:bg-muted-foreground/40 hover:[&>div]:bg-muted-foreground focus-visible:[&>div]:bg-foreground";
-
-function subscribeToWorkspaceWidth(onChange: () => void) {
-  const media = window.matchMedia(wideWorkspace);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
-
-function isWideWorkspace() {
-  return window.matchMedia(wideWorkspace).matches;
-}
 
 export function StudioPage() {
   return (
@@ -41,7 +31,7 @@ export function StudioPage() {
 }
 
 function StudioWorkspaceLayout() {
-  const wide = useSyncExternalStore(subscribeToWorkspaceWidth, isWideWorkspace);
+  const wide = !useIsMobile();
 
   return (
     <main className="studio-page flex min-w-0 flex-col">

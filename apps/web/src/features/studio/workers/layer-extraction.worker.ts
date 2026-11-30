@@ -1,14 +1,14 @@
-import { extractPldFlux } from "../../lib/correctors/pldcorrector/pldcorrector";
-import type { PldMask, PldOptions } from "../../lib/correctors/pldcorrector/pld-types";
-import { correctSffLightCurve } from "../../lib/correctors/sffcorrector/sffcorrector";
-import type { SffOptions } from "../../lib/correctors/sffcorrector/sff-types";
+import { extractPldFlux } from "../../../lib/correctors/pldcorrector/pldcorrector";
+import type { PldMask, PldOptions } from "../../../lib/correctors/pldcorrector/pld-types";
+import { correctSffLightCurve } from "../../../lib/correctors/sffcorrector/sffcorrector";
+import type { SffOptions } from "../../../lib/correctors/sffcorrector/sff-types";
 import {
   extractSapLightCurve,
   resolveSapApertureMask,
-} from "../../lib/photometry/sap/sap-photometry";
-import type { SapMask, SapOptions } from "../../lib/photometry/sap/sap-types";
-import type { FitsObservation } from "./fits";
-import type { CadenceMaskPolicy, MaskPreset } from "./light-curve-layer";
+} from "../../../lib/photometry/sap/sap-photometry";
+import type { SapMask, SapOptions } from "../../../lib/photometry/sap/sap-types";
+import type { FitsObservation } from "../model/fits";
+import type { CadenceMaskPolicy, MaskPreset } from "../model/light-curve-layer";
 import type { LayerWorkerRequest, LayerWorkerResponse } from "./layer-extraction-protocol";
 
 let observation: FitsObservation | null = null;

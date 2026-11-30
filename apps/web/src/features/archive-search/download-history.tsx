@@ -3,7 +3,7 @@ import { Download, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { StudioWindow } from "@/features/studio/studio-window";
+import { StudioWindow } from "@/features/studio/components/studio-window";
 import { saveFitsFile } from "./api";
 import type { LoadArchiveProduct } from "./api";
 import { downloadHistoryOptions, getSavedDownload, removeSavedDownload } from "./history";

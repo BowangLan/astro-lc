@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import * as numerics from "../src/lib/correctors/pldcorrector/pld-numerics";
-import type { FitsObservation } from "../src/features/studio/fits";
+import type { FitsObservation } from "../src/features/studio/model/fits";
 import {
   extractPldFlux,
   thresholdPldPixels,

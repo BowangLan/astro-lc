@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { compareExact } from "../../../scripts/lightkurve-parity/exact-comparison";
 import { cartesian, enumerateCases } from "../../../scripts/lightkurve-parity/parity-matrix";
-import type { FitsObservation } from "../src/features/studio/fits";
+import type { FitsObservation } from "../src/features/studio/model/fits";
 
 test("exact parity detects a one-ULP flux change, lengths, missingness, and infinity signs", () => {
   expect(compareExact([1, NaN, Infinity, -0], [1, "NaN", "+Infinity", 0]).exact).toBe(true);

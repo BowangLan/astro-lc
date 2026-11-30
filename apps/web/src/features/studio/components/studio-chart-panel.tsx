@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Spinner } from "@/components/ui/spinner";
-import { datasetTitle } from "./studio-store";
-import { useActiveDataset } from "./use-studio-store";
+import { datasetTitle } from "../state/studio-store";
+import { useActiveDataset } from "../hooks/use-studio-store";
 
 const FluxCharts = lazy(() =>
   import("./flux-charts").then((module) => ({ default: module.FluxCharts })),

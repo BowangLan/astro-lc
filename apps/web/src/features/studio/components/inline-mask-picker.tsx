@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import type { FitsPixelFrames } from "./fits";
-import { canonicalPixels } from "./light-curve-layer";
-import { resolveMaskPresetPixels } from "./saved-aperture";
+import type { FitsPixelFrames } from "../model/fits";
+import { canonicalPixels } from "../model/light-curve-layer";
+import { resolveMaskPresetPixels } from "../model/saved-aperture";
 
 /** Compact median-frame pixel grid for previewing and editing aperture masks inside the layer dialog. */
 export function InlineMaskPicker({

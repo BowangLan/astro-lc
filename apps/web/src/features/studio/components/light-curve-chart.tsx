@@ -4,15 +4,10 @@ import type { KeyboardEvent, PointerEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ChartContainer } from "@/components/ui/chart";
 import type { ChartConfig } from "@/components/ui/chart";
-import { formatPlotNumber } from "./chart-format";
+import { formatPlotNumber } from "../model/chart-format";
+import type { Cadence } from "../model/layer-cadences";
 import { CadenceReadout } from "./cadence-readout";
-import { useCadenceReadout } from "./use-cadence-readout";
-
-export interface Cadence {
-  index: number;
-  time: number;
-  flux: number;
-}
+import { useCadenceReadout } from "../hooks/use-cadence-readout";
 
 interface PlotSeries {
   id: string;

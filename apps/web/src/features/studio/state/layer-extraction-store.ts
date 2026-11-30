@@ -1,7 +1,7 @@
-import type { FitsObservation } from "./fits";
-import { layerConfigCacheKey } from "./light-curve-layer";
-import type { ActiveLayerConfig } from "./light-curve-layer";
-import type { LayerWorkerRequest, LayerWorkerResponse } from "./layer-extraction-protocol";
+import type { FitsObservation } from "../model/fits";
+import { layerConfigCacheKey } from "../model/light-curve-layer";
+import type { ActiveLayerConfig } from "../model/light-curve-layer";
+import type { LayerWorkerRequest, LayerWorkerResponse } from "../workers/layer-extraction-protocol";
 
 export type LayerCurveState =
   | { status: "pending" }
@@ -38,7 +38,9 @@ export class LayerExtractionStore {
   constructor(
     private observation: FitsObservation,
     private createWorker: () => LayerExtractionWorker = () =>
-      new Worker(new URL("./layer-extraction.worker.ts", import.meta.url), { type: "module" }),
+      new Worker(new URL("../workers/layer-extraction.worker.ts", import.meta.url), {
+        type: "module",
+      }),
   ) {}
 
   getSnapshot = () => this.snapshot;

@@ -1,14 +1,14 @@
 import type { SearchProduct } from "@/features/archive-search/api";
 import { evaluateThresholdMask } from "@/lib/photometry/sap/sap-photometry";
-import type { FitsObservation } from "./fits";
+import type { FitsObservation } from "../model/fits";
 import { LayerExtractionStore } from "./layer-extraction-store";
-import { initialHiddenLayers, visibleLayerIds } from "./layer-visibility";
-import { canonicalPixels, sapPreviewConfig } from "./light-curve-layer";
-import type { ActiveLayerConfig, LightCurveLayer } from "./light-curve-layer";
-import { loadFits } from "./load-fits";
-import { emptyPixelSelection, selectPixels } from "./pixel-selection";
-import type { PixelSelection, PixelSelectionMode } from "./pixel-selection";
-import type { ApertureOrigin, SavedAperture } from "./saved-aperture";
+import { initialHiddenLayers, visibleLayerIds } from "../model/layer-visibility";
+import { canonicalPixels, sapPreviewConfig } from "../model/light-curve-layer";
+import type { ActiveLayerConfig, LightCurveLayer } from "../model/light-curve-layer";
+import { loadFits } from "../workers/load-fits";
+import { emptyPixelSelection, selectPixels } from "../model/pixel-selection";
+import type { PixelSelection, PixelSelectionMode } from "../model/pixel-selection";
+import type { ApertureOrigin, SavedAperture } from "../model/saved-aperture";
 
 export const emptyLayers: readonly LightCurveLayer[] = [];
 export const emptyApertures: readonly SavedAperture[] = [];

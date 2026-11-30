@@ -1,8 +1,8 @@
 import { useMemo } from "react";
-import { resolveActiveLayer } from "./active-layer";
-import type { ActiveLayerResult, FocusableLayer } from "./active-layer";
-import { layerAperturePixels, layerConfigCacheKey } from "./light-curve-layer";
-import { emptyLayers } from "./studio-store";
+import { resolveActiveLayer } from "../model/active-layer";
+import type { ActiveLayerResult, FocusableLayer } from "../model/active-layer";
+import { layerAperturePixels, layerConfigCacheKey } from "../model/light-curve-layer";
+import { emptyLayers } from "../state/studio-store";
 import { useActiveDataset, useActiveLayerExtractions, useStudioSelector } from "./use-studio-store";
 
 export function useActiveLayer(): ActiveLayerResult<FocusableLayer> {

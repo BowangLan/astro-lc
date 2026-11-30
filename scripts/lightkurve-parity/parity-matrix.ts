@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
-import type { FitsObservation } from "../../apps/web/src/features/studio/fits";
-import { defaultLayerConfig } from "../../apps/web/src/features/studio/light-curve-layer";
+import type { FitsObservation } from "../../apps/web/src/features/studio/model/fits";
+import { defaultLayerConfig } from "../../apps/web/src/features/studio/model/light-curve-layer";
 import type {
   ActiveLayerConfig,
   MaskPreset,
-} from "../../apps/web/src/features/studio/light-curve-layer";
+} from "../../apps/web/src/features/studio/model/light-curve-layer";
 
 export const masks: MaskPreset[] = [
   "default",

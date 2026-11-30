@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import type { FitsObservation } from "../src/features/studio/fits";
+import type { FitsObservation } from "../src/features/studio/model/fits";
 import {
   evaluateObservationCapabilities,
   validateLayerConfig,
-} from "../src/features/studio/layer-constraints";
-import { defaultLayerConfig } from "../src/features/studio/light-curve-layer";
+} from "../src/features/studio/model/layer-constraints";
+import { defaultLayerConfig } from "../src/features/studio/model/light-curve-layer";
 
 function makeTpfObservation(overrides: Partial<FitsObservation> = {}): FitsObservation {
   const n = 50;

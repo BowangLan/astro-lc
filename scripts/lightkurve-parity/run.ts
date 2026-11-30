@@ -1,12 +1,12 @@
 import { mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { openFits } from "../../apps/web/src/features/studio/fits-file";
-import { extractObservation } from "../../apps/web/src/features/studio/fits";
+import { openFits } from "../../apps/web/src/features/studio/model/fits-file";
+import { extractObservation } from "../../apps/web/src/features/studio/model/fits";
 import {
   evaluateObservationCapabilities,
   validateLayerConfig,
-} from "../../apps/web/src/features/studio/layer-constraints";
-import type { LayerWorkerResponse } from "../../apps/web/src/features/studio/layer-extraction-protocol";
+} from "../../apps/web/src/features/studio/model/layer-constraints";
+import type { LayerWorkerResponse } from "../../apps/web/src/features/studio/workers/layer-extraction-protocol";
 import { enumerateCases, hash } from "./parity-matrix";
 import type { MatrixCase } from "./parity-matrix";
 import { compareExact, decodeNumber } from "./exact-comparison";
@@ -161,7 +161,7 @@ if (command === "plan") {
         target !== "worker"
           ? new URL("./algorithm-worker.ts", import.meta.url)
           : new URL(
-              "../../apps/web/src/features/studio/layer-extraction.worker.ts",
+              "../../apps/web/src/features/studio/workers/layer-extraction.worker.ts",
               import.meta.url,
             ),
       );

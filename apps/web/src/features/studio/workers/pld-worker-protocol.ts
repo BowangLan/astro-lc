@@ -1,4 +1,4 @@
-import type { FitsObservation } from "./fits";
+import type { FitsObservation } from "../model/fits";
 
 export type PldWorkerRequest =
   | { type: "initialize"; observation: FitsObservation }

@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { ChartContainer } from "@/components/ui/chart";
 import type { ChartConfig } from "@/components/ui/chart";
-import type { FitsPixelFrames } from "./fits";
-import { pixelCoordinates } from "./pixel-selection";
-import type { PixelSelection, PixelSelectionMode } from "./pixel-selection";
+import type { FitsPixelFrames } from "../model/fits";
+import { pixelCoordinates } from "../model/pixel-selection";
+import type { PixelSelection, PixelSelectionMode } from "../model/pixel-selection";
 
 const low = [13, 24, 42];
 const high = [231, 243, 252];

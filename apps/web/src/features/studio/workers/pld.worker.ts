@@ -1,5 +1,5 @@
-import type { FitsObservation } from "./fits";
-import { extractPldFlux } from "../../lib/correctors/pldcorrector/pldcorrector";
+import type { FitsObservation } from "../model/fits";
+import { extractPldFlux } from "../../../lib/correctors/pldcorrector/pldcorrector";
 import type { PldWorkerRequest, PldWorkerResponse } from "./pld-worker-protocol";
 
 let observation: FitsObservation | null = null;

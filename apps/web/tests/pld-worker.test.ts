@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import reference from "./fixtures/pld-reference.json";
-import type { FitsObservation } from "../src/features/studio/fits";
-import type { PldWorkerResponse } from "../src/features/studio/pld-worker-protocol";
+import type { FitsObservation } from "../src/features/studio/model/fits";
+import type { PldWorkerResponse } from "../src/features/studio/workers/pld-worker-protocol";
 
 test("the actual PLD worker returns a transferred corrected curve and preserves input images", async () => {
   const dataset = reference.datasets.find(({ mission }) => mission === "TESS")!;
@@ -27,7 +27,9 @@ test("the actual PLD worker returns a transferred corrected curve and preserves 
       max: 10000,
     },
   };
-  const worker = new Worker(new URL("../src/features/studio/pld.worker.ts", import.meta.url));
+  const worker = new Worker(
+    new URL("../src/features/studio/workers/pld.worker.ts", import.meta.url),
+  );
   try {
     const response = await new Promise<PldWorkerResponse>((resolve, reject) => {
       worker.onmessage = ({ data }) => resolve(data);

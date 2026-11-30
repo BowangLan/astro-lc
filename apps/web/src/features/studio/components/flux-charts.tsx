@@ -1,4 +1,5 @@
-import { readLayerCadences } from "./layer-cadences";
+import { readLayerCadences } from "../model/layer-cadences";
+import type { Cadence } from "../model/layer-cadences";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Label as AxisLabel, XAxis, YAxis } from "recharts";
@@ -8,24 +9,27 @@ import type { ChartConfig } from "@/components/ui/chart";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { FitsObservation } from "./fits";
-import { formatPlotNumber } from "./chart-format";
-import { layerConfigCacheKey, methodShortLabel, summarizeLayerConfig } from "./light-curve-layer";
-import type { ActiveLayerConfig, LightCurveLayer } from "./light-curve-layer";
-import type { LayerCurveState } from "./layer-extraction-store";
-import { apertureColor, fluxColor } from "./layer-colors";
+import type { FitsObservation } from "../model/fits";
+import { formatPlotNumber } from "../model/chart-format";
+import {
+  layerConfigCacheKey,
+  methodShortLabel,
+  summarizeLayerConfig,
+} from "../model/light-curve-layer";
+import type { ActiveLayerConfig, LightCurveLayer } from "../model/light-curve-layer";
+import type { LayerCurveState } from "../state/layer-extraction-store";
+import { apertureColor, fluxColor } from "../model/layer-colors";
 import { CurveLayers } from "./curve-layers";
 import type { CurveLayerControl } from "./curve-layers";
 import { LightCurveChart } from "./light-curve-chart";
-import type { Cadence } from "./light-curve-chart";
-import { pixelCoordinates } from "./pixel-selection";
-import { emptyLayers } from "./studio-store";
+import { pixelCoordinates } from "../model/pixel-selection";
+import { emptyLayers } from "../state/studio-store";
 import {
   useActiveDataset,
   useActiveLayerExtractions,
   useStudioActions,
   useStudioSelector,
-} from "./use-studio-store";
+} from "../hooks/use-studio-store";
 
 const emptyHiddenLayers: ReadonlySet<string> = new Set();
 const countFormat = new Intl.NumberFormat("en");

@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import type { FitsObservation } from "../src/features/studio/fits";
-import { LayerExtractionStore } from "../src/features/studio/layer-extraction-store";
-import type { LayerExtractionWorker } from "../src/features/studio/layer-extraction-store";
-import { defaultLayerConfig } from "../src/features/studio/light-curve-layer";
-import { selectActiveDataset, StudioStore } from "../src/features/studio/studio-store";
+import type { FitsObservation } from "../src/features/studio/model/fits";
+import { LayerExtractionStore } from "../src/features/studio/state/layer-extraction-store";
+import type { LayerExtractionWorker } from "../src/features/studio/state/layer-extraction-store";
+import { defaultLayerConfig } from "../src/features/studio/model/light-curve-layer";
+import { selectActiveDataset, StudioStore } from "../src/features/studio/state/studio-store";
 
 function makeObservation(target: string, frameCount = 4): FitsObservation {
   const width = 3;

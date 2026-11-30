@@ -1,4 +1,4 @@
-import type { FitsObservation } from "./fits";
+import type { FitsObservation } from "../model/fits";
 
 type FitsWorkerResponse = { observation: FitsObservation | null } | { error: string };
 

@@ -1,6 +1,6 @@
 import { keyword, readImageValue, readNumericColumn, readTable } from "./fits-file";
 import type { FitsFile, FitsHdu, FitsHeader } from "./fits-file";
-import { extractPldFlux } from "../../lib/correctors/pldcorrector/pldcorrector";
+import { extractPldFlux } from "../../../lib/correctors/pldcorrector/pldcorrector";
 
 export interface FluxSeries {
   name: string;

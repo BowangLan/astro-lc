@@ -5,8 +5,8 @@
  */
 import { mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { openFits } from "../../apps/web/src/features/studio/fits-file";
-import { extractObservation } from "../../apps/web/src/features/studio/fits";
+import { openFits } from "../../apps/web/src/features/studio/model/fits-file";
+import { extractObservation } from "../../apps/web/src/features/studio/model/fits";
 import {
   extractSapLightCurve,
   resolveSapApertureMask,

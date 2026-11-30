@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test";
-import { resolveActiveLayer } from "../src/features/studio/active-layer";
-import { initialHiddenLayers, visibleLayerIds } from "../src/features/studio/layer-visibility";
-import type { FluxSeries } from "../src/features/studio/fits";
+import { resolveActiveLayer } from "../src/features/studio/model/active-layer";
+import {
+  initialHiddenLayers,
+  visibleLayerIds,
+} from "../src/features/studio/model/layer-visibility";
+import type { FluxSeries } from "../src/features/studio/model/fits";
 
 const series: FluxSeries[] = [{ name: "FLUX", unit: null, flux: Float64Array.of(1) }];
 const apertures = [

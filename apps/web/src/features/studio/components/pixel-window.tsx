@@ -4,18 +4,18 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { evaluateThresholdMask } from "@/lib/photometry/sap/sap-photometry";
 import { CadenceReadout } from "./cadence-readout";
-import type { FitsObservation, FitsPixelFrames } from "./fits";
-import { canonicalPixels } from "./light-curve-layer";
+import type { FitsObservation, FitsPixelFrames } from "../model/fits";
+import { canonicalPixels } from "../model/light-curve-layer";
 import { PixelBrightnessChart } from "./pixel-brightness-chart";
-import type { PixelSelection, PixelSelectionMode } from "./pixel-selection";
-import { summarizeAperture } from "./saved-aperture";
-import type { ApertureOrigin } from "./saved-aperture";
-import { emptyApertures } from "./studio-store";
-import type { ApertureDraft } from "./studio-store";
+import type { PixelSelection, PixelSelectionMode } from "../model/pixel-selection";
+import { summarizeAperture } from "../model/saved-aperture";
+import type { ApertureOrigin } from "../model/saved-aperture";
+import { emptyApertures } from "../state/studio-store";
+import type { ApertureDraft } from "../state/studio-store";
 import { StudioWindow } from "./studio-window";
-import { useActiveLayer } from "./use-active-layer";
-import { useCadenceReadout } from "./use-cadence-readout";
-import { useActiveDataset, useStudioActions, useStudioSelector } from "./use-studio-store";
+import { useActiveLayer } from "../hooks/use-active-layer";
+import { useCadenceReadout } from "../hooks/use-cadence-readout";
+import { useActiveDataset, useStudioActions, useStudioSelector } from "../hooks/use-studio-store";
 
 const PixelChart = lazy(() =>
   import("./pixel-chart").then((module) => ({ default: module.PixelChart })),

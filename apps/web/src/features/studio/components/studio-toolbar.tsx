@@ -5,7 +5,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { saveFitsFile } from "@/features/archive-search/api";
 import { ArchiveSearch } from "@/features/archive-search/archive-search";
 import { FitsInspector } from "./fits-inspector";
-import { useActiveDataset, useStudioActions } from "./use-studio-store";
+import { useActiveDataset, useStudioActions } from "../hooks/use-studio-store";
 
 export function StudioToolbar() {
   const dataset = useActiveDataset();

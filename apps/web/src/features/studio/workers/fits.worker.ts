@@ -1,5 +1,5 @@
-import { applyDefaultPld, extractObservation } from "./fits";
-import { openFits } from "./fits-file";
+import { applyDefaultPld, extractObservation } from "../model/fits";
+import { openFits } from "../model/fits-file";
 
 self.onmessage = async ({ data }: MessageEvent<Blob>) => {
   try {

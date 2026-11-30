@@ -3,18 +3,18 @@ import {
   createThresholdMask,
   evaluateThresholdMask,
 } from "../src/lib/photometry/sap/sap-photometry";
-import type { FitsObservation, FitsPixelFrames } from "../src/features/studio/fits";
+import type { FitsObservation, FitsPixelFrames } from "../src/features/studio/model/fits";
 import {
   defaultLayerConfig,
   sapPreviewConfig,
   summarizeLayerConfig,
-} from "../src/features/studio/light-curve-layer";
+} from "../src/features/studio/model/light-curve-layer";
 import {
   resolveMaskPresetPixels,
   snapshotApertureIntoConfig,
   summarizeAperture,
   summarizeApertureOrigin,
-} from "../src/features/studio/saved-aperture";
+} from "../src/features/studio/model/saved-aperture";
 
 function makeFrames(overrides: Partial<FitsPixelFrames> = {}): FitsPixelFrames {
   // 5x5 stamp with a central bright star at (2, 2) -> index 12 and a corner star at (0, 0) -> index 0.

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import reference from "./fixtures/pld-reference.json";
-import type { FitsObservation } from "../src/features/studio/fits";
+import type { FitsObservation } from "../src/features/studio/model/fits";
 import { extractPldFlux } from "../src/lib/correctors/pldcorrector/pldcorrector";
 import type { PldOptions } from "../src/lib/correctors/pldcorrector/pld-types";
 import { float32PopulationStd } from "../src/lib/correctors/pldcorrector/pld-numerics";

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import type { ApertureLayer } from "./aperture-layer";
-import type { FitsObservation } from "./fits";
-import { emptyPldCurves, PldApertureStore } from "./pld-aperture-store";
-import { apertureKey } from "./pld-worker-protocol";
+import type { ApertureLayer } from "../model/aperture-layer";
+import type { FitsObservation } from "../model/fits";
+import { emptyPldCurves, PldApertureStore } from "../state/pld-aperture-store";
+import { apertureKey } from "../workers/pld-worker-protocol";
 
 const emptySnapshot = () => emptyPldCurves;
 

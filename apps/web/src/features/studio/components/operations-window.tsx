@@ -1,7 +1,7 @@
-import { layerConfigCacheKey, summarizeLayerConfig } from "./light-curve-layer";
-import { summarizeAperture } from "./saved-aperture";
+import { layerConfigCacheKey, summarizeLayerConfig } from "../model/light-curve-layer";
+import { summarizeAperture } from "../model/saved-aperture";
 import { StudioWindow } from "./studio-window";
-import { useActiveDataset, useActiveLayerExtractions } from "./use-studio-store";
+import { useActiveDataset, useActiveLayerExtractions } from "../hooks/use-studio-store";
 
 export function OperationsWindow() {
   const dataset = useActiveDataset();

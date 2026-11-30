@@ -17,7 +17,7 @@ import {
   headerPageSize,
   rowPageSize,
   vectorPageSize,
-} from "./fits-inspection";
+} from "../model/fits-inspection";
 import type {
   FitsManifest,
   FitsPreview,
@@ -25,7 +25,7 @@ import type {
   InspectorRequest,
   InspectorResponse,
   PreviewRequest,
-} from "./fits-inspection";
+} from "../model/fits-inspection";
 
 const number = new Intl.NumberFormat();
 const firstPreview: PreviewRequest = {
@@ -70,7 +70,7 @@ function InspectorContents({ file }: { file: File }) {
   const requestKey = JSON.stringify(request);
 
   useEffect(() => {
-    const instance = new Worker(new URL("./fits-inspector.worker.ts", import.meta.url), {
+    const instance = new Worker(new URL("../workers/fits-inspector.worker.ts", import.meta.url), {
       type: "module",
     });
     worker.current = instance;

@@ -9,11 +9,11 @@ import {
   resolveSapApertureMask,
 } from "../../apps/web/src/lib/photometry/sap/sap-photometry";
 import type { SapMask } from "../../apps/web/src/lib/photometry/sap/sap-types";
-import type { FitsObservation } from "../../apps/web/src/features/studio/fits";
+import type { FitsObservation } from "../../apps/web/src/features/studio/model/fits";
 import type {
   ActiveLayerConfig,
   MaskPreset,
-} from "../../apps/web/src/features/studio/light-curve-layer";
+} from "../../apps/web/src/features/studio/model/light-curve-layer";
 
 let observation: FitsObservation;
 let preserveSourceDtype = true;

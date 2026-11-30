@@ -21,11 +21,11 @@ const numericHash = (values: ArrayLike<number | boolean>) => {
 };
 async function applicationHashes() {
   const paths = [
-    "apps/web/src/features/studio/fits-file.ts",
-    "apps/web/src/features/studio/fits.ts",
-    "apps/web/src/features/studio/layer-extraction.worker.ts",
-    "apps/web/src/features/studio/light-curve-layer.ts",
-    "apps/web/src/features/studio/layer-constraints.ts",
+    "apps/web/src/features/studio/model/fits-file.ts",
+    "apps/web/src/features/studio/model/fits.ts",
+    "apps/web/src/features/studio/workers/layer-extraction.worker.ts",
+    "apps/web/src/features/studio/model/light-curve-layer.ts",
+    "apps/web/src/features/studio/model/layer-constraints.ts",
   ];
   for (const directory of [
     "photometry/sap",

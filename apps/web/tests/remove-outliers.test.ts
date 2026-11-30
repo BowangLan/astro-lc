@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { outlierMask } from "../src/lib/lightcurve/outliers/remove-outliers";
-import { readLayerCadences } from "../src/features/studio/layer-cadences";
+import { readLayerCadences } from "../src/features/studio/model/layer-cadences";
 
 test("clips both tails iteratively without mutating flux", () => {
   const flux = Float64Array.from([...new Array(100).fill(1), 20, 100, -100]);

@@ -1,6 +1,6 @@
-import type { FitsObservation } from "./fits";
-import { apertureKey } from "./pld-worker-protocol";
-import type { PldWorkerRequest, PldWorkerResponse } from "./pld-worker-protocol";
+import type { FitsObservation } from "../model/fits";
+import { apertureKey } from "../workers/pld-worker-protocol";
+import type { PldWorkerRequest, PldWorkerResponse } from "../workers/pld-worker-protocol";
 
 export type PldCurveState =
   | { status: "pending" }
@@ -30,7 +30,7 @@ export class PldApertureStore {
   constructor(
     private observation: FitsObservation,
     private createWorker: () => PldWorker = () =>
-      new Worker(new URL("./pld.worker.ts", import.meta.url), { type: "module" }),
+      new Worker(new URL("../workers/pld.worker.ts", import.meta.url), { type: "module" }),
   ) {}
 
   getSnapshot = () => this.snapshot;

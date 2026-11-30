@@ -1,5 +1,10 @@
 import { outlierMask } from "@/lib/lightcurve/outliers/remove-outliers";
-import type { Cadence } from "./light-curve-chart";
+
+export interface Cadence {
+  index: number;
+  time: number;
+  flux: number;
+}
 
 /** Quality filtering precedes clipping; source cadence indices stay unchanged. */
 export function readLayerCadences(

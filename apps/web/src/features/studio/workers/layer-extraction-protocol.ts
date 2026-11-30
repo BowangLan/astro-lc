@@ -1,5 +1,5 @@
-import type { FitsObservation } from "./fits";
-import type { ActiveLayerConfig } from "./light-curve-layer";
+import type { FitsObservation } from "../model/fits";
+import type { ActiveLayerConfig } from "../model/light-curve-layer";
 
 export type LayerWorkerRequest =
   | { type: "initialize"; observation: FitsObservation }
