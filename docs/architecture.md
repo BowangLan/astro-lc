@@ -91,6 +91,10 @@ Regressor pixels must have the same finite-value support at every retained caden
 
 Matching the algorithm and defaults does not imply global bit-for-bit parity. Upstream randomized PCA can produce arbitrary null-space bases for rank-deficient pixel sets; those bases feed higher-order PLD terms and affect the fitted result. `result.diagnostics.warnings` reports when requested PCA components include numerical null directions. Default-source warnings are surfaced through `observation.series[0].processing.message`, and custom worker results propagate the same warning for their ready layers. In a rank-deficient nine-pixel K2 investigation, a roughly `1e-13` input perturbation changed the upstream corrected flux by about `5 e⁻/s`. The test fixtures and their tolerances establish the verified compatibility cases; they do not establish a universal numerical bound. Stochastic propagated-error draws likewise need distribution-level validation rather than identical random samples.
 
+## Layer configuration and operations
+
+[Layer configuration and light-curve operations](layer-operations.md) defines the ownership boundary: `LightCurveLayer.config` produces a base curve through extraction/correction, while Remove Outliers is an operation on that curve, corresponding to Lightkurve's `LightCurve.remove_outliers()`. The current checkbox stores layer IDs in `Dataset.outlierLayers` and filters derived chart points; the operation reference documents supported behavior, usage, parameters, limitations, and filter interactions.
+
 ## Workspace and layer state
 
 `StudioPage` owns `workspace.datasets`, `workspace.activeId`, `workspace.cadenceIndex`, `workspace.isPlaying`, `workspace.selectedPixels`, and `workspace.aperturePreview`. Each `workspace.datasets[]` item holds its `observation`, original `file`, `apertures[]`, `nextApertureId`, and `hiddenLayers`. Switching datasets clears the shared cadence, playback, diagnostic pixel selection, and aperture preview; the dataset's aperture definitions and layer visibility remain while it is open. These values are in memory, not persisted by download history.

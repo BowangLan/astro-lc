@@ -1,0 +1,82 @@
+# Layer Operations
+
+## What Are Layer Operations?
+
+Layer operations process a layer's existing light curve. They can select samples, transform flux, or change the time representation. They correspond to methods on Lightkurve's `LightCurve` object, such as `remove_outliers()`, `flatten()`, `normalize()`, `fold()`, and `bin()`. The [LightCurve reference](https://lightkurve.github.io/lightkurve/reference/lightcurve.html) describes that method family; only operations listed below are currently supported in the studio.
+
+Extraction settings determine how the base curve is produced: `LightCurveLayer.config` selects SAP, PLD, or SFF and configures that method. Layer operations act on the resulting curve. Visibility, color, and zoom are display controls. An operation can be enabled from the same layer menu without becoming an extraction parameter or a rendering choice.
+
+## Supported Operations
+
+| Operation                           | Purpose                                                                   | Lightkurve equivalent          |
+| ----------------------------------- | ------------------------------------------------------------------------- | ------------------------------ |
+| [Remove Outliers](#remove-outliers) | Exclude statistically extreme flux samples from a layer's displayed curve | `LightCurve.remove_outliers()` |
+
+### Remove Outliers
+
+#### Purpose
+
+Remove unusually high or low flux samples using iterative sigma clipping. This is useful for inspecting a curve without extreme measurements dominating the plot. The decision uses flux statistics, independently of pipeline quality flags.
+
+#### Usage
+
+Open a source, diagnostic pixel, or custom layer's **…** menu and enable **Remove Outliers**. It affects only that layer. Disable it to restore the unclipped curve. The temporary aperture-preview layer has no toggle.
+
+The setting remains enabled when switching between open datasets. It is retained in session memory while its dataset is open and is lost when that dataset is closed or the page reloads.
+
+#### Parameters
+
+Only the enabled/disabled flag is configurable in the UI. The algorithm uses these fixed settings:
+
+| Parameter                  | Current value                                          |
+| -------------------------- | ------------------------------------------------------ |
+| Center                     | Median of retained flux samples                        |
+| Spread                     | Population standard deviation of retained flux samples |
+| Lower and upper thresholds | 5σ, symmetric around the median                        |
+| Maximum iterations         | 5; stops earlier if no additional samples are rejected |
+
+#### Behavior and Result
+
+Each iteration recomputes the center and spread from retained samples, then rejects samples strictly outside the clipping limits. Nonfinite flux samples are omitted before clipping. Clipping uses the layer's full eligible curve, rather than only the currently zoomed time range.
+
+The resulting curve omits rejected points. Its derived `points[].index` values preserve the original `observation.time` indices; `points[].time` and `points[].flux` remain aligned. For pixel inspection, `observation.pixelFrames.cadenceRows[points[i].index]` maps a displayed point back to its original FITS row.
+
+The selected source's **Flux Distribution** uses the same clipping setting. Custom and diagnostic pixel layers are not histogram inputs today.
+
+The operation derives a rejection mask and plotted points. It does not replace `observation.series[].flux`, `observation.series[].fluxError`, or cached `LayerCurveState.flux` and `LayerCurveState.fluxError`. **Save FITS** saves the original `Dataset.file`.
+
+#### Limitations
+
+- Statistical extremes can be real transits, flares, or other astronomical signals. Inspect the clipped curve before interpreting it.
+- The UI does not expose separate lower/upper thresholds, alternative center/spread estimators, or other optional arguments supported by Lightkurve's method.
+- The current implementation filters chart inputs. It does not yet supply a transformed scientific result to downstream operations or processed-data exports. Lightkurve's method returns a new filtered `LightCurve`.
+- The setting is not persisted to IndexedDB or the FITS file.
+
+#### Implementation Reference
+
+- **Setting:** `workspace.datasets[].outlierLayers` (`Dataset.outlierLayers`) stores enabled layer IDs: `source:<name>`, `pixel:<index>`, or `aperture:<id>`. Absence from the set means disabled. Source and diagnostic pixel layers have no `LightCurveLayer.config`, so this setting also covers those layer kinds.
+- **Algorithm:** `outlierMask()` in [remove-outliers.ts](../apps/web/src/lib/lightcurve/outliers/remove-outliers.ts) returns a derived `Uint8Array`; a nonzero entry means rejected. It leaves its input flux unchanged.
+- **Integration:** `readLayerCadences()` in [layer-cadences.ts](../apps/web/src/features/studio/layer-cadences.ts) applies quality filtering, finite-flux selection, and optional clipping. [flux-charts.tsx](../apps/web/src/features/studio/flux-charts.tsx) supplies the per-layer toggle and uses the resulting points for plotting and source histograms.
+- **Tests:** [remove-outliers.test.ts](../apps/web/tests/remove-outliers.test.ts) checks iterative rejection, edge cases, reference masks, quality-filter order, and source cadence identity. [outlier-reference.json](../apps/web/tests/fixtures/outlier-reference.json) records the Astropy reference version and expected masks.
+- **Upstream counterpart:** `LightCurve.remove_outliers()` in the [reference Lightkurve source](https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/lightcurve.py).
+
+## Combining Operations
+
+### Execution Order
+
+Remove Outliers is currently the only supported layer operation. The studio has no configurable operation chain or reordering UI.
+
+The current evaluation order is:
+
+1. Apply the quality filter when **Hide Flagged Cadences** is enabled.
+2. Omit nonfinite flux samples.
+3. Apply **Remove Outliers** if enabled for that layer.
+4. Apply **Normalize Flux** for display if enabled.
+
+### Interactions With Filters and Display Controls
+
+**Hide Flagged Cadences** uses `observation.quality.flags[i] === 0` to select samples. **Remove Outliers** uses the flux statistics of the remaining samples. Changing the quality selection can therefore change the computed clipping mask.
+
+PLD/SFF's `LightCurveLayer.config.sigma` and `LightCurveLayer.config.niters` control clipping during the correction fit, before this layer operation. They are independent of the fixed thresholds and iteration limit used by Remove Outliers.
+
+**Normalize Flux** divides each displayed curve by its retained samples' median after clipping. This is currently a display control, rather than a recorded `LightCurve.normalize()` operation. Zooming and layer visibility do not change the samples used to calculate the clipping mask.
