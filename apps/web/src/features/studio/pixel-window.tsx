@@ -9,9 +9,13 @@ import { canonicalPixels } from "./light-curve-layer";
 import { PixelBrightnessChart } from "./pixel-brightness-chart";
 import type { PixelSelection, PixelSelectionMode } from "./pixel-selection";
 import { summarizeAperture } from "./saved-aperture";
-import type { ApertureOrigin, SavedAperture } from "./saved-aperture";
+import type { ApertureOrigin } from "./saved-aperture";
+import { emptyApertures } from "./studio-store";
+import type { ApertureDraft } from "./studio-store";
 import { StudioWindow } from "./studio-window";
+import { useActiveLayer } from "./use-active-layer";
 import { useCadenceReadout } from "./use-cadence-readout";
+import { useActiveDataset, useStudioActions, useStudioSelector } from "./use-studio-store";
 
 const PixelChart = lazy(() =>
   import("./pixel-chart").then((module) => ({ default: module.PixelChart })),
@@ -19,68 +23,20 @@ const PixelChart = lazy(() =>
 const playbackSpeeds = [2, 4, 8, 16];
 const format = new Intl.NumberFormat("en", { maximumSignificantDigits: 4 });
 
-export interface ApertureDraft {
-  /** Present when updating an existing saved aperture; omitted when creating a new one. */
-  id?: number;
-  name: string;
-  pixels: readonly number[];
-  origin: ApertureOrigin;
-}
+export function PixelWindow() {
+  const dataset = useActiveDataset();
+  const builderOpen = useStudioSelector((state) => state.apertureBuilder !== null);
+  const editingApertureId = useStudioSelector(
+    (state) => state.apertureBuilder?.editingAperture?.id ?? null,
+  );
+  const hasSelectedPixels = useStudioSelector((state) => state.selectedPixels.size > 0);
+  const { layer: activeLayer, count: visibleLayerCount } = useActiveLayer();
+  const { openApertureBuilder, openCreateLayerFromSelection } = useStudioActions();
 
-export function PixelWindow({
-  observation,
-  cadenceIndex,
-  hasDataset,
-  isPlaying,
-  playbackFps,
-  onTogglePlayback,
-  onChangePlaybackFps,
-  onRestoreCadence,
-  selectedPixels,
-  onSelectPixels,
-  previewPixels,
-  focusedAperture,
-  activeLayer,
-  visibleLayerCount,
-  savedApertures,
-  nextApertureNumber,
-  builderOpen,
-  editingAperture,
-  onOpenBuilder,
-  onCancelBuilder,
-  onPreviewPixelsChange,
-  onSaveAperture,
-  onRemoveAperture,
-  onCreateLayerFromAperture,
-  onCreateLayerFromSelection,
-}: {
-  observation?: FitsObservation | null;
-  cadenceIndex: number | null;
-  hasDataset: boolean;
-  isPlaying: boolean;
-  playbackFps: number;
-  onTogglePlayback: () => void;
-  onChangePlaybackFps: (fps: number) => void;
-  onRestoreCadence: (index: number | null) => void;
-  selectedPixels: PixelSelection;
-  onSelectPixels: (indices: readonly number[], mode: PixelSelectionMode) => void;
-  previewPixels: readonly number[] | null;
-  focusedAperture: { pixels?: readonly number[] } | null;
-  activeLayer: { label: string; color: string } | null;
-  visibleLayerCount: number;
-  savedApertures: readonly SavedAperture[];
-  nextApertureNumber: number;
-  builderOpen: boolean;
-  editingAperture: SavedAperture | null;
-  onOpenBuilder: (aperture?: SavedAperture | null) => void;
-  onCancelBuilder: () => void;
-  onPreviewPixelsChange: (indices: readonly number[] | null) => void;
-  onSaveAperture: (draft: ApertureDraft, options?: { createLayer?: boolean }) => void;
-  onRemoveAperture: (id: number) => void;
-  onCreateLayerFromAperture: (aperture: SavedAperture) => void;
-  onCreateLayerFromSelection?: () => void;
-}) {
+  const observation = dataset?.observation;
   const frames = observation?.pixelFrames ?? null;
+  const hasDataset = Boolean(dataset);
+  const focusedAperture = activeLayer?.aperture ?? null;
 
   return (
     <StudioWindow
@@ -102,13 +58,13 @@ export function PixelWindow({
       actions={
         frames && !builderOpen ? (
           <div className="flex items-center gap-1">
-            {selectedPixels.size > 0 && onCreateLayerFromSelection ? (
+            {hasSelectedPixels ? (
               <Button
                 type="button"
                 variant="ghost"
                 size="xs"
                 className="-my-1"
-                onClick={onCreateLayerFromSelection}
+                onClick={openCreateLayerFromSelection}
               >
                 Layer from Selection
               </Button>
@@ -118,7 +74,7 @@ export function PixelWindow({
               variant="ghost"
               size="xs"
               className="-my-1"
-              onClick={() => onOpenBuilder(null)}
+              onClick={() => openApertureBuilder(null)}
             >
               Define Aperture
             </Button>
@@ -126,37 +82,19 @@ export function PixelWindow({
         ) : undefined
       }
     >
-      {frames ? (
+      {frames && dataset ? (
         <div className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 overflow-y-auto px-2.5 py-2">
           {builderOpen ? (
             <ApertureBuilderView
-              key={editingAperture?.id ?? "new"}
+              key={`${dataset.id}-${editingApertureId ?? "new"}`}
               frames={frames}
-              selectedPixels={selectedPixels}
-              previewPixels={previewPixels}
-              nextApertureNumber={nextApertureNumber}
-              editingAperture={editingAperture}
-              onCancelBuilder={onCancelBuilder}
-              onPreviewPixelsChange={onPreviewPixelsChange}
-              onSaveAperture={onSaveAperture}
             />
           ) : (
             <PixelInspectView
+              key={dataset.id}
               frames={frames}
               observation={observation}
-              cadenceIndex={cadenceIndex}
-              isPlaying={isPlaying}
-              playbackFps={playbackFps}
-              onTogglePlayback={onTogglePlayback}
-              onChangePlaybackFps={onChangePlaybackFps}
-              onRestoreCadence={onRestoreCadence}
-              selectedPixels={selectedPixels}
-              onSelectPixels={onSelectPixels}
               focusedAperture={focusedAperture}
-              savedApertures={savedApertures}
-              onOpenBuilder={onOpenBuilder}
-              onRemoveAperture={onRemoveAperture}
-              onCreateLayerFromAperture={onCreateLayerFromAperture}
             />
           )}
         </div>
@@ -181,25 +119,16 @@ function PixelChartFallback() {
   );
 }
 
-function ApertureBuilderView({
-  frames,
-  selectedPixels,
-  previewPixels,
-  nextApertureNumber,
-  editingAperture,
-  onCancelBuilder,
-  onPreviewPixelsChange,
-  onSaveAperture,
-}: {
-  frames: FitsPixelFrames;
-  selectedPixels: PixelSelection;
-  previewPixels: readonly number[] | null;
-  nextApertureNumber: number;
-  editingAperture: SavedAperture | null;
-  onCancelBuilder: () => void;
-  onPreviewPixelsChange: (indices: readonly number[] | null) => void;
-  onSaveAperture: (draft: ApertureDraft, options?: { createLayer?: boolean }) => void;
-}) {
+function ApertureBuilderView({ frames }: { frames: FitsPixelFrames }) {
+  const dataset = useActiveDataset();
+  const selectedPixels = useStudioSelector((state) => state.selectedPixels);
+  const previewPixels = useStudioSelector((state) => state.aperturePreview);
+  const editingAperture = useStudioSelector(
+    (state) => state.apertureBuilder?.editingAperture ?? null,
+  );
+  const { cancelApertureBuilder, setAperturePreview, saveAperture } = useStudioActions();
+  const nextApertureNumber = dataset?.nextApertureId ?? 1;
+
   const nameId = useId();
   const sigmaId = useId();
   const centerId = useId();
@@ -271,9 +200,9 @@ function ApertureBuilderView({
         centerOnly ? "center" : null,
         frames.values instanceof Float32Array,
       );
-      onPreviewPixelsChange(nextStats.indices);
+      setAperturePreview(nextStats.indices);
     } else {
-      onPreviewPixelsChange([]);
+      setAperturePreview([]);
     }
   }
 
@@ -290,28 +219,28 @@ function ApertureBuilderView({
         nextCenterOnly ? "center" : null,
         frames.values instanceof Float32Array,
       );
-      onPreviewPixelsChange(nextStats.indices);
+      setAperturePreview(nextStats.indices);
     } else {
-      onPreviewPixelsChange([]);
+      setAperturePreview([]);
     }
   }
 
   function seedFromPipeline() {
     setOriginKind("pipeline");
     setEdited(false);
-    onPreviewPixelsChange(pipelineIndices);
+    setAperturePreview(pipelineIndices);
   }
 
   function seedFromSelection() {
     setOriginKind("manual");
     setEdited(false);
-    onPreviewPixelsChange(canonicalPixels([...selectedPixels.keys()]));
+    setAperturePreview(canonicalPixels([...selectedPixels.keys()]));
   }
 
   function resetToThreshold() {
     setOriginKind("threshold");
     setEdited(false);
-    onPreviewPixelsChange(thresholdStats?.indices ?? []);
+    setAperturePreview(thresholdStats?.indices ?? []);
   }
 
   function editPreview(indices: readonly number[], mode: PixelSelectionMode) {
@@ -328,7 +257,7 @@ function ApertureBuilderView({
     if (originKind === "threshold" || originKind === "pipeline") {
       setEdited(true);
     }
-    onPreviewPixelsChange(canonicalPixels([...next]));
+    setAperturePreview(canonicalPixels([...next]));
   }
 
   function buildDraft(): ApertureDraft {
@@ -402,7 +331,7 @@ function ApertureBuilderView({
             className="h-6 min-w-28 flex-1 rounded-md border border-input bg-background px-2 text-xs outline-ring focus-visible:outline-2 dark:bg-input/30"
           />
           <div className="flex shrink-0 flex-wrap items-center gap-1">
-            <Button type="button" size="xs" variant="ghost" onClick={onCancelBuilder}>
+            <Button type="button" size="xs" variant="ghost" onClick={cancelApertureBuilder}>
               Cancel
             </Button>
             <Button
@@ -410,7 +339,7 @@ function ApertureBuilderView({
               size="xs"
               variant="outline"
               disabled={saveDisabled}
-              onClick={() => onSaveAperture(buildDraft())}
+              onClick={() => saveAperture(buildDraft())}
             >
               Save Aperture
             </Button>
@@ -418,7 +347,7 @@ function ApertureBuilderView({
               type="button"
               size="xs"
               disabled={saveDisabled}
-              onClick={() => onSaveAperture(buildDraft(), { createLayer: true })}
+              onClick={() => saveAperture(buildDraft(), { createLayer: true })}
             >
               Save &amp; Create Layer…
             </Button>
@@ -537,46 +466,74 @@ function ApertureBuilderView({
   );
 }
 
-function PixelInspectView({
+function PixelPlaybackBar({
   frames,
   observation,
-  cadenceIndex,
-  isPlaying,
-  playbackFps,
-  onTogglePlayback,
-  onChangePlaybackFps,
-  onRestoreCadence,
-  selectedPixels,
-  onSelectPixels,
-  focusedAperture,
-  savedApertures,
-  onOpenBuilder,
-  onRemoveAperture,
-  onCreateLayerFromAperture,
 }: {
   frames: FitsPixelFrames;
   observation?: FitsObservation | null;
-  cadenceIndex: number | null;
-  isPlaying: boolean;
-  playbackFps: number;
-  onTogglePlayback: () => void;
-  onChangePlaybackFps: (fps: number) => void;
-  onRestoreCadence: (index: number | null) => void;
-  selectedPixels: PixelSelection;
-  onSelectPixels: (indices: readonly number[], mode: PixelSelectionMode) => void;
-  focusedAperture: { pixels?: readonly number[] } | null;
-  savedApertures: readonly SavedAperture[];
-  onOpenBuilder: (aperture?: SavedAperture | null) => void;
-  onRemoveAperture: (id: number) => void;
-  onCreateLayerFromAperture: (aperture: SavedAperture) => void;
 }) {
-  const [hoveredApertureId, setHoveredApertureId] = useState<number | null>(null);
-  const [pinnedApertureId, setPinnedApertureId] = useState<number | null>(null);
+  const cadenceIndex = useStudioSelector((state) => state.cadenceIndex);
+  const isPlaying = useStudioSelector((state) => state.isPlaying);
+  const playbackFps = useStudioSelector((state) => state.playbackFps);
+  const { togglePlayback, setPlaybackFps, selectCadence } = useStudioActions();
 
-  const cadence = useCadenceReadout(observation?.time, cadenceIndex, onRestoreCadence);
-  const timeCaption =
-    cadence.time == null ? "Median frame" : `${cadence.time} · ${observation?.timeLabel}`;
+  const cadence = useCadenceReadout(observation?.time, cadenceIndex, selectCadence);
   const playbackLabel = isPlaying ? "Pause Playback" : "Play Frames";
+
+  return (
+    <div className="flex min-w-0 shrink-0 items-center gap-1.5">
+      <span className="min-w-0" aria-live={isPlaying ? "off" : "polite"}>
+        <CadenceReadout
+          time={cadence.time}
+          onClear={cadenceIndex !== null ? cadence.clear : undefined}
+        />
+      </span>
+      {frames.cadenceRows.length > 1 ? (
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-xs"
+            aria-label={playbackLabel}
+            title={playbackLabel}
+            onClick={togglePlayback}
+          >
+            {isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+          </Button>
+          <select
+            aria-label="Playback speed"
+            value={playbackFps}
+            onChange={(event) => setPlaybackFps(Number(event.currentTarget.value))}
+            className="h-6 shrink-0 rounded-md border border-input bg-background px-1 text-xs tabular-nums outline-ring focus-visible:outline-2 dark:bg-input/30"
+          >
+            {playbackSpeeds.map((fps) => (
+              <option key={fps} value={fps}>
+                {fps} fps
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PixelInspectCanvas({
+  frames,
+  observation,
+  aperturePixels,
+}: {
+  frames: FitsPixelFrames;
+  observation?: FitsObservation | null;
+  aperturePixels?: readonly number[];
+}) {
+  const cadenceIndex = useStudioSelector((state) => state.cadenceIndex);
+  const selectedPixels = useStudioSelector((state) => state.selectedPixels);
+  const { selectPixels } = useStudioActions();
+
+  const time = cadenceIndex === null ? undefined : observation?.time[cadenceIndex];
+  const timeCaption = time == null ? "Median frame" : `${time} · ${observation?.timeLabel}`;
 
   const pixels = useMemo(() => {
     if (cadenceIndex === null) return frames.median;
@@ -584,6 +541,41 @@ function PixelInspectView({
     const start = frames.cadenceRows[cadenceIndex] * frameSize;
     return frames.values.subarray(start, start + frameSize);
   }, [cadenceIndex, frames]);
+
+  return (
+    <div className="flex min-h-20 min-w-0 flex-1">
+      <Suspense fallback={<PixelChartFallback />}>
+        <div className="flex min-h-24 min-w-0 flex-1">
+          <PixelChart
+            frames={frames}
+            pixels={pixels}
+            caption={timeCaption}
+            selectedPixels={selectedPixels}
+            aperturePixels={aperturePixels}
+            onSelectPixels={selectPixels}
+            highlightedIndex={null}
+          />
+        </div>
+      </Suspense>
+    </div>
+  );
+}
+
+function PixelInspectView({
+  frames,
+  observation,
+  focusedAperture,
+}: {
+  frames: FitsPixelFrames;
+  observation?: FitsObservation | null;
+  focusedAperture: { pixels?: readonly number[] } | null;
+}) {
+  const dataset = useActiveDataset();
+  const { openApertureBuilder, removeAperture, openCreateLayerFromAperture } = useStudioActions();
+  const savedApertures = dataset?.apertures ?? emptyApertures;
+
+  const [hoveredApertureId, setHoveredApertureId] = useState<number | null>(null);
+  const [pinnedApertureId, setPinnedApertureId] = useState<number | null>(null);
 
   const hoveredAperture =
     hoveredApertureId !== null
@@ -601,45 +593,12 @@ function PixelInspectView({
   function handleRemoveAperture(id: number) {
     if (pinnedApertureId === id) setPinnedApertureId(null);
     if (hoveredApertureId === id) setHoveredApertureId(null);
-    onRemoveAperture(id);
+    removeAperture(id);
   }
 
   return (
     <>
-      <div className="flex min-w-0 shrink-0 items-center gap-1.5">
-        <span className="min-w-0" aria-live={isPlaying ? "off" : "polite"}>
-          <CadenceReadout
-            time={cadence.time}
-            onClear={cadenceIndex !== null ? cadence.clear : undefined}
-          />
-        </span>
-        {frames.cadenceRows.length > 1 ? (
-          <div className="ml-auto flex shrink-0 items-center gap-1.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-xs"
-              aria-label={playbackLabel}
-              title={playbackLabel}
-              onClick={onTogglePlayback}
-            >
-              {isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-            </Button>
-            <select
-              aria-label="Playback speed"
-              value={playbackFps}
-              onChange={(event) => onChangePlaybackFps(Number(event.currentTarget.value))}
-              className="h-6 shrink-0 rounded-md border border-input bg-background px-1 text-xs tabular-nums outline-ring focus-visible:outline-2 dark:bg-input/30"
-            >
-              {playbackSpeeds.map((fps) => (
-                <option key={fps} value={fps}>
-                  {fps} fps
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : null}
-      </div>
+      <PixelPlaybackBar frames={frames} observation={observation} />
 
       {savedApertures.length > 0 ? (
         <div
@@ -685,7 +644,7 @@ function PixelInspectView({
                   type="button"
                   aria-label={`Create layer from ${aperture.name}`}
                   title={`Create layer from ${aperture.name}`}
-                  onClick={() => onCreateLayerFromAperture(aperture)}
+                  onClick={() => openCreateLayerFromAperture(aperture)}
                   className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-ring hover:bg-muted hover:text-foreground focus-visible:outline-2"
                 >
                   <Layers className="size-3" aria-hidden="true" />
@@ -694,7 +653,7 @@ function PixelInspectView({
                   type="button"
                   aria-label={`Edit ${aperture.name} in builder`}
                   title={`Edit ${aperture.name}`}
-                  onClick={() => onOpenBuilder(aperture)}
+                  onClick={() => openApertureBuilder(aperture)}
                   className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-ring hover:bg-muted hover:text-foreground focus-visible:outline-2"
                 >
                   <Pencil className="size-3" aria-hidden="true" />
@@ -714,21 +673,11 @@ function PixelInspectView({
         </div>
       ) : null}
 
-      <div className="flex min-h-20 min-w-0 flex-1">
-        <Suspense fallback={<PixelChartFallback />}>
-          <div className="flex min-h-24 min-w-0 flex-1">
-            <PixelChart
-              frames={frames}
-              pixels={pixels}
-              caption={timeCaption}
-              selectedPixels={selectedPixels}
-              aperturePixels={displayedAperture?.pixels}
-              onSelectPixels={onSelectPixels}
-              highlightedIndex={null}
-            />
-          </div>
-        </Suspense>
-      </div>
+      <PixelInspectCanvas
+        frames={frames}
+        observation={observation}
+        aperturePixels={displayedAperture?.pixels}
+      />
     </>
   );
 }

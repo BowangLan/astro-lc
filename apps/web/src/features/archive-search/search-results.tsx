@@ -5,13 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { archiveSearchOptions } from "./api";
-import type {
-  LoadArchiveProduct,
-  SearchMethod,
-  SearchProduct,
-  SearchRequests,
-  TargetSearch,
-} from "./api";
+import type { SearchMethod, SearchProduct, SearchRequests, TargetSearch } from "./api";
 import { DownloadDialog } from "./download-dialog";
 
 const numberFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 4 });
@@ -19,13 +13,9 @@ const numberFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 4 });
 export function SearchResults<M extends SearchMethod>({
   method,
   request,
-  onLoad,
-  onLoaded,
 }: {
   method: M;
   request: SearchRequests[M];
-  onLoad: LoadArchiveProduct;
-  onLoaded: () => void;
 }) {
   const search = useQuery(archiveSearchOptions(method, request));
   const { target } = request;
@@ -82,13 +72,7 @@ export function SearchResults<M extends SearchMethod>({
           {results.length} {results.length === 1 ? "product" : "products"}
         </p>
       </div>
-      <ProductList
-        products={results}
-        method={method}
-        request={request}
-        onLoad={onLoad}
-        onLoaded={onLoaded}
-      />
+      <ProductList products={results} method={method} request={request} />
     </section>
   );
 }
@@ -97,14 +81,10 @@ function ProductList({
   products,
   method,
   request,
-  onLoad,
-  onLoaded,
 }: {
   products: SearchProduct[];
   method: SearchMethod;
   request: TargetSearch;
-  onLoad: LoadArchiveProduct;
-  onLoaded: () => void;
 }) {
   const [selection, setSelection] = useState<{
     product: SearchProduct;
@@ -179,11 +159,7 @@ function ProductList({
           {...selection}
           method={method}
           request={request}
-          onLoad={onLoad}
-          onClose={(loaded) => {
-            setSelection(null);
-            if (loaded) onLoaded();
-          }}
+          onClose={() => setSelection(null)}
         />
       ) : null}
     </>

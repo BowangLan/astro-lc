@@ -19,8 +19,15 @@ import type { CurveLayerControl } from "./curve-layers";
 import { LightCurveChart } from "./light-curve-chart";
 import type { Cadence } from "./light-curve-chart";
 import { pixelCoordinates } from "./pixel-selection";
-import type { PixelSelection } from "./pixel-selection";
+import { emptyLayers } from "./studio-store";
+import {
+  useActiveDataset,
+  useActiveLayerExtractions,
+  useStudioActions,
+  useStudioSelector,
+} from "./use-studio-store";
 
+const emptyHiddenLayers: ReadonlySet<string> = new Set();
 const countFormat = new Intl.NumberFormat("en");
 const distributionConfig = {
   count: { label: "Cadences", color: "var(--color-blue-400)" },
@@ -30,71 +37,25 @@ function isComparisonFlux(name: string) {
   return name === "PDCSAP_FLUX" || name === "SAP_FLUX";
 }
 
-export function FluxCharts({
-  observation,
-  cadenceIndex,
-  onSelectCadence,
-  selectedPixels,
-  onClearPixels,
-  customLayers,
-  extractedCurves,
-  aperturePreview,
-  previewConfig,
-  onOpenCreateLayer,
-  onDuplicateLayer,
-  onRenameLayer,
-  onRemoveLayer,
-  hidden,
-  onToggleLayer,
-  outlierLayers,
-  onToggleOutliers,
-  onIsolateLayer,
-  onRemovePixel,
-}: {
-  observation: FitsObservation;
-  cadenceIndex: number | null;
-  onSelectCadence: (index: number | null) => void;
-  selectedPixels: PixelSelection;
-  onClearPixels: () => void;
-  customLayers: readonly LightCurveLayer[];
-  extractedCurves: ReadonlyMap<string, LayerCurveState>;
-  aperturePreview: readonly number[] | null;
-  previewConfig: ActiveLayerConfig | null;
-  onOpenCreateLayer: () => void;
-  onDuplicateLayer: (layer: LightCurveLayer) => void;
-  onRenameLayer: (id: number, name: string) => void;
-  onRemoveLayer: (id: number) => void;
-  hidden: ReadonlySet<string>;
-  onToggleLayer: (id: string) => void;
-  outlierLayers?: ReadonlySet<string>;
-  onToggleOutliers: (id: string) => void;
-  onIsolateLayer: (id: number) => void;
-  onRemovePixel: (index: number) => void;
-}) {
-  const { quality, series, pixelFrames, time, timeLabel } = observation;
-  const comparison = series.filter(({ name }) => isComparisonFlux(name));
-  const [unflaggedOnly, setUnflaggedOnly] = useState(false);
-  const [normalize, setNormalize] = useState(comparison.length === 2);
-  const [seriesIndex, setSeriesIndex] = useState(0);
-  const latestLayerId = customLayers.at(-1)?.id ?? null;
-  const [chartSelection, setChartSelection] = useState<{ view: string; layerId: number | null }>(
-    () => ({ view: "light-curve", layerId: latestLayerId }),
-  );
-  const chartView = chartSelection.layerId === latestLayerId ? chartSelection.view : "light-curve";
-  const qualityFilter = unflaggedOnly ? quality?.flags : undefined;
-  const previewKey = useMemo(
-    () => (previewConfig ? layerConfigCacheKey(previewConfig) : null),
-    [previewConfig],
-  );
+interface StatusMessage {
+  id: string;
+  label: string;
+  methodLabel: string;
+  pending: boolean;
+  warning?: boolean;
+  message: string;
+}
 
-  const statusMessages: {
-    id: string;
-    label: string;
-    methodLabel: string;
-    pending: boolean;
-    warning?: boolean;
-    message: string;
-  }[] = [];
+function collectStatusMessages(
+  series: FitsObservation["series"],
+  customLayers: readonly LightCurveLayer[],
+  hidden: ReadonlySet<string>,
+  extractedCurves: ReadonlyMap<string, LayerCurveState>,
+  aperturePreview: readonly number[] | null,
+  previewConfig: ActiveLayerConfig | null,
+  previewKey: string | null,
+): StatusMessage[] {
+  const statusMessages: StatusMessage[] = [];
   for (const item of series) {
     if (
       !hidden.has(`source:${item.name}`) &&
@@ -157,6 +118,59 @@ export function FluxCharts({
         message: state.warnings.join(" "),
       });
   }
+  return statusMessages;
+}
+
+export function FluxCharts({ observation }: { observation: FitsObservation }) {
+  const dataset = useActiveDataset();
+  const selectedPixels = useStudioSelector((state) => state.selectedPixels);
+  const aperturePreview = useStudioSelector((state) => state.aperturePreview);
+  const previewConfig = useStudioSelector((state) => state.previewConfig);
+  const extractedCurves = useActiveLayerExtractions();
+  const {
+    clearPixelSelection,
+    openCreateLayer,
+    openDuplicateLayer,
+    renameLayer,
+    removeLayer,
+    toggleLayer,
+    toggleOutliers,
+    isolateLayer,
+    removePixel,
+  } = useStudioActions();
+
+  const customLayers = dataset?.layers ?? emptyLayers;
+  const hidden = dataset?.hiddenLayers ?? emptyHiddenLayers;
+  const outlierLayers = dataset?.outlierLayers;
+  const { quality, series, pixelFrames, time, timeLabel } = observation;
+  const comparison = series.filter(({ name }) => isComparisonFlux(name));
+  const [unflaggedOnly, setUnflaggedOnly] = useState(false);
+  const [normalize, setNormalize] = useState(comparison.length === 2);
+  const [seriesIndex, setSeriesIndex] = useState(0);
+  const latestLayerId = customLayers.at(-1)?.id ?? null;
+  const [chartSelection, setChartSelection] = useState<{ view: string; layerId: number | null }>(
+    () => ({ view: "light-curve", layerId: latestLayerId }),
+  );
+  const chartView = chartSelection.layerId === latestLayerId ? chartSelection.view : "light-curve";
+  const qualityFilter = unflaggedOnly ? quality?.flags : undefined;
+  const previewKey = useMemo(
+    () => (previewConfig ? layerConfigCacheKey(previewConfig) : null),
+    [previewConfig],
+  );
+
+  const statusMessages = useMemo(
+    () =>
+      collectStatusMessages(
+        series,
+        customLayers,
+        hidden,
+        extractedCurves,
+        aperturePreview,
+        previewConfig,
+        previewKey,
+      ),
+    [series, customLayers, hidden, extractedCurves, aperturePreview, previewConfig, previewKey],
+  );
 
   const { layers, curves, omitted, units, cadenceCount } = useMemo(() => {
     const layers: CurveLayerControl[] = [];
@@ -195,7 +209,7 @@ export function FluxCharts({
                 <input
                   type="checkbox"
                   checked={outlierLayers?.has(id) ?? false}
-                  onChange={() => onToggleOutliers(id)}
+                  onChange={() => toggleOutliers(id)}
                   className="size-3.5 accent-primary"
                 />
                 Remove Outliers
@@ -246,7 +260,7 @@ export function FluxCharts({
             variant="ghost"
             size="sm"
             className="w-full justify-start"
-            onClick={() => onRemovePixel(index)}
+            onClick={() => removePixel(index)}
           >
             Remove Pixel
           </Button>,
@@ -273,10 +287,10 @@ export function FluxCharts({
         <LayerActions
           layer={layer}
           resolvedPixelCount={resolvedPixelCount}
-          onRename={onRenameLayer}
-          onDuplicate={onDuplicateLayer}
-          onRemove={onRemoveLayer}
-          onInspect={onIsolateLayer}
+          onRename={renameLayer}
+          onDuplicate={openDuplicateLayer}
+          onRemove={removeLayer}
+          onInspect={isolateLayer}
         />,
       );
     });
@@ -308,13 +322,13 @@ export function FluxCharts({
     aperturePreview,
     previewConfig,
     previewKey,
-    onRenameLayer,
-    onDuplicateLayer,
-    onRemoveLayer,
-    onIsolateLayer,
-    onRemovePixel,
+    renameLayer,
+    openDuplicateLayer,
+    removeLayer,
+    isolateLayer,
+    removePixel,
     outlierLayers,
-    onToggleOutliers,
+    toggleOutliers,
   ]);
   const unit = units.values().next().value;
   const yLabel = normalize
@@ -371,9 +385,9 @@ export function FluxCharts({
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
             <CurveLayers
               layers={layers}
-              onToggle={onToggleLayer}
+              onToggle={toggleLayer}
               trailingAction={
-                <Button type="button" variant="outline" size="xs" onClick={onOpenCreateLayer}>
+                <Button type="button" variant="outline" size="xs" onClick={openCreateLayer}>
                   <Plus aria-hidden="true" />
                   New Layer
                 </Button>
@@ -389,7 +403,7 @@ export function FluxCharts({
               Normalize Flux
             </Label>
             {selectedPixels.size ? (
-              <Button type="button" size="xs" variant="ghost" onClick={onClearPixels}>
+              <Button type="button" size="xs" variant="ghost" onClick={clearPixelSelection}>
                 Clear Selected Pixels
               </Button>
             ) : null}
@@ -417,16 +431,12 @@ export function FluxCharts({
               {omitted.join(", ")} requires a positive median for normalization.
             </p>
           ) : null}
-          <LightCurveChart
+          <StudioLightCurveChart
             series={curves}
             xLabel={timeLabel}
             yLabel={yLabel}
-            timeline={{
-              times: time,
-              index: cadenceIndex,
-              onSelect: onSelectCadence,
-              idleLabel: pixelFrames ? "Median frame" : "No time selected",
-            }}
+            times={time}
+            idleLabel={pixelFrames ? "Median frame" : "No time selected"}
           />
           <CadenceSummary
             observation={observation}
@@ -449,6 +459,40 @@ export function FluxCharts({
       </TabsContent>
     </Tabs>
   );
+}
+
+function StudioLightCurveChart({
+  series,
+  xLabel,
+  yLabel,
+  times,
+  idleLabel,
+}: {
+  series: {
+    id: string;
+    label: string;
+    color: string;
+    line: boolean;
+    breakAtMissing: boolean;
+    points: Cadence[];
+  }[];
+  xLabel: string;
+  yLabel: string;
+  times: Float64Array;
+  idleLabel: string;
+}) {
+  const cadenceIndex = useStudioSelector((state) => state.cadenceIndex);
+  const { selectCadence } = useStudioActions();
+  const timeline = useMemo(
+    () => ({
+      times,
+      index: cadenceIndex,
+      onSelect: selectCadence,
+      idleLabel,
+    }),
+    [times, cadenceIndex, selectCadence, idleLabel],
+  );
+  return <LightCurveChart series={series} xLabel={xLabel} yLabel={yLabel} timeline={timeline} />;
 }
 
 function LayerActions({

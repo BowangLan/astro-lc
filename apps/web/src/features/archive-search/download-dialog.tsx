@@ -15,13 +15,8 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { downloadArchiveProduct, saveFitsFile } from "./api";
-import type {
-  DownloadRequest,
-  LoadArchiveProduct,
-  SearchMethod,
-  SearchProduct,
-  TargetSearch,
-} from "./api";
+import type { DownloadRequest, SearchMethod, SearchProduct, TargetSearch } from "./api";
+import { useArchiveSearchContext } from "./archive-search-context";
 import {
   downloadHistoryId,
   downloadHistoryOptions,
@@ -35,7 +30,6 @@ export function DownloadDialog({
   product,
   downloadId,
   trigger,
-  onLoad,
   onClose,
 }: {
   method: SearchMethod;
@@ -43,9 +37,9 @@ export function DownloadDialog({
   product: SearchProduct;
   downloadId: string;
   trigger: HTMLButtonElement;
-  onLoad: LoadArchiveProduct;
-  onClose: (loaded?: boolean) => void;
+  onClose: () => void;
 }) {
+  const { onLoad, onLoaded } = useArchiveSearchContext();
   const fieldId = useId();
   const controller = useRef<AbortController | null>(null);
   const downloaded = useRef<{ id: string; file: File } | null>(null);
@@ -119,7 +113,10 @@ export function DownloadDialog({
       { body, signal: controller.current.signal, save },
       {
         onSuccess: (recorded) => {
-          if (recorded) onClose(!save);
+          if (recorded) {
+            onClose();
+            if (!save) onLoaded();
+          }
         },
       },
     );

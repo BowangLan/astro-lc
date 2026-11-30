@@ -1,5 +1,5 @@
 import { ChevronDown, Search } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -7,6 +7,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { LoadArchiveProduct, SearchMethod, SearchRequests } from "./api";
+import { ArchiveSearchContext } from "./archive-search-context";
 import { productFields, readProductSearch, readTargetSearch, tesscutFields } from "./filters";
 import type { FilterField } from "./filters";
 import { SearchResults } from "./search-results";
@@ -31,62 +32,63 @@ export function ArchiveSearch({ onLoad }: { onLoad: LoadArchiveProduct }) {
   const [open, setOpen] = useState(false);
   const [method, setMethod] = useState("lightcurve");
   const [searches, setSearches] = useState<Partial<Record<SearchMethod, SubmittedSearch>>>({});
+  const contextValue = useMemo(() => ({ onLoad, onLoaded: () => setOpen(false) }), [onLoad]);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm">
-          <Search aria-hidden="true" />
-          Search MAST
-        </Button>
-      </DialogTrigger>
-      <DialogContent
-        aria-describedby={undefined}
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl"
-      >
-        <DialogTitle className="text-sm text-muted-foreground">MAST Archive</DialogTitle>
-        <Tabs
-          value={method}
-          onValueChange={setMethod}
-          activationMode="manual"
-          className="min-w-0 gap-3"
+    <ArchiveSearchContext.Provider value={contextValue}>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <Button type="button" variant="outline" size="sm">
+            <Search aria-hidden="true" />
+            Search MAST
+          </Button>
+        </DialogTrigger>
+        <DialogContent
+          aria-describedby={undefined}
+          className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl"
         >
-          <div className="border-b">
-            <TabsList
-              aria-label="Product type"
-              variant="line"
-              className="grid w-full grid-cols-3 group-data-horizontal/tabs:h-9"
-            >
-              {methods.map(({ method, label }) => (
-                <TabsTrigger key={method} value={method} className="min-w-0 px-1 text-xs">
-                  {label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
-          {methods.map(({ method, fields, read }) => (
-            <TabsContent
-              key={method}
-              value={method}
-              forceMount
-              className="min-w-0 data-[state=inactive]:hidden"
-            >
-              <SearchPanel
-                method={method}
-                fields={fields}
-                read={read}
-                search={searches[method]}
-                onSearch={(search) =>
-                  setSearches((previous) => ({ ...previous, [method]: search }))
-                }
-                onLoad={onLoad}
-                onLoaded={() => setOpen(false)}
-              />
-            </TabsContent>
-          ))}
-        </Tabs>
-      </DialogContent>
-    </Dialog>
+          <DialogTitle className="text-sm text-muted-foreground">MAST Archive</DialogTitle>
+          <Tabs
+            value={method}
+            onValueChange={setMethod}
+            activationMode="manual"
+            className="min-w-0 gap-3"
+          >
+            <div className="border-b">
+              <TabsList
+                aria-label="Product type"
+                variant="line"
+                className="grid w-full grid-cols-3 group-data-horizontal/tabs:h-9"
+              >
+                {methods.map(({ method, label }) => (
+                  <TabsTrigger key={method} value={method} className="min-w-0 px-1 text-xs">
+                    {label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
+            {methods.map(({ method, fields, read }) => (
+              <TabsContent
+                key={method}
+                value={method}
+                forceMount
+                className="min-w-0 data-[state=inactive]:hidden"
+              >
+                <SearchPanel
+                  method={method}
+                  fields={fields}
+                  read={read}
+                  search={searches[method]}
+                  onSearch={(search) =>
+                    setSearches((previous) => ({ ...previous, [method]: search }))
+                  }
+                />
+              </TabsContent>
+            ))}
+          </Tabs>
+        </DialogContent>
+      </Dialog>
+    </ArchiveSearchContext.Provider>
   );
 }
 
@@ -96,16 +98,12 @@ function SearchPanel<M extends SearchMethod>({
   read,
   search,
   onSearch,
-  onLoad,
-  onLoaded,
 }: {
   method: M;
   fields: readonly FilterField[];
   read: (form: FormData) => SearchRequests[M];
   search?: SubmittedSearch;
   onSearch: (search: SubmittedSearch) => void;
-  onLoad: LoadArchiveProduct;
-  onLoaded: () => void;
 }) {
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -186,8 +184,6 @@ function SearchPanel<M extends SearchMethod>({
           key={JSON.stringify(search.request)}
           method={method}
           request={search.request}
-          onLoad={onLoad}
-          onLoaded={onLoaded}
         />
       ) : null}
     </>

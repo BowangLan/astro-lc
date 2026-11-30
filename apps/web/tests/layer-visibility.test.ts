@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { useActiveLayer } from "../src/features/studio/use-active-layer";
+import { resolveActiveLayer } from "../src/features/studio/active-layer";
 import { initialHiddenLayers, visibleLayerIds } from "../src/features/studio/layer-visibility";
 import type { FluxSeries } from "../src/features/studio/fits";
 
@@ -29,21 +29,23 @@ test("image aperture follows the only visible layer regardless of visibility cha
       max: 4,
     },
   };
-  expect(useActiveLayer(observation, apertures, noPixels, new Set()).layer?.id).toBe("source:FLUX");
+  expect(resolveActiveLayer(observation, apertures, noPixels, new Set()).layer?.id).toBe(
+    "source:FLUX",
+  );
   expect(
-    useActiveLayer(observation, apertures, noPixels, new Set(["source:FLUX", "aperture:2"])).layer
-      ?.aperture?.id,
+    resolveActiveLayer(observation, apertures, noPixels, new Set(["source:FLUX", "aperture:2"]))
+      .layer?.aperture?.id,
   ).toBe(1);
   expect(
-    useActiveLayer(observation, apertures, noPixels, new Set(["source:FLUX", "aperture:1"])).layer
-      ?.aperture?.id,
+    resolveActiveLayer(observation, apertures, noPixels, new Set(["source:FLUX", "aperture:1"]))
+      .layer?.aperture?.id,
   ).toBe(2);
   expect(
-    useActiveLayer(observation, apertures.slice(0, 1), noPixels, new Set(["source:FLUX"])).layer
+    resolveActiveLayer(observation, apertures.slice(0, 1), noPixels, new Set(["source:FLUX"])).layer
       ?.aperture?.id,
   ).toBe(1);
   expect(
-    useActiveLayer(
+    resolveActiveLayer(
       observation,
       apertures,
       new Map([[3, "red"]]),
@@ -51,7 +53,7 @@ test("image aperture follows the only visible layer regardless of visibility cha
     ).layer?.id,
   ).toBe("source:FLUX");
   expect(
-    useActiveLayer(
+    resolveActiveLayer(
       observation,
       apertures,
       noPixels,
@@ -82,11 +84,11 @@ test("image layer defaults to PLD Flux for multiple visible layers, including wh
     aperture: null,
     pixelFrames: null,
   };
-  const multi = useActiveLayer(observation, apertures, noPixels, new Set(["source:PLD Flux"]));
+  const multi = resolveActiveLayer(observation, apertures, noPixels, new Set(["source:PLD Flux"]));
   expect(multi.count).toBe(3);
   expect(multi.layer?.id).toBe("source:PLD Flux");
   expect(multi.layer?.aperture).toBeNull();
-  const single = useActiveLayer(
+  const single = resolveActiveLayer(
     observation,
     apertures,
     noPixels,
@@ -94,7 +96,7 @@ test("image layer defaults to PLD Flux for multiple visible layers, including wh
   );
   expect(single.layer?.id).toBe("aperture:1");
   expect(single.layer?.aperture?.pixels).toEqual([0]);
-  const none = useActiveLayer(
+  const none = resolveActiveLayer(
     observation,
     apertures,
     noPixels,
