@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { flattenLightCurve } from "../src/lib/lightcurve/flatten/flatten-lightcurve";
-import type { FluxInput } from "../src/lib/periodogram/period-search/period-search-types";
+import type { FluxInput } from "../src/lib/lightcurve/light-curve-data";
 
 function curve(flux: number[]): FluxInput {
   return {

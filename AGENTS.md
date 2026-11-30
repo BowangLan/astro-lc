@@ -18,6 +18,7 @@ Use `apps/web/src/features/studio/` as the reference layout for non-trivial feat
 - `components/`: React UI components (panels, toolbars, dialogs, charts, presentational views).
 - `hooks/`: Feature-scoped React hooks (store selectors, derived selector hooks, shared feature hooks).
 - `state/`: Feature stores, React contexts, and providers.
+- `computation/`: Feature-owned execution workflows composing library operations. Keep pure data adapters in `model/` and worker transport in `workers/`.
 - `workers/`: Web Workers (`*.worker.ts`), worker message protocols, and worker loaders.
 - `model/`: Pure feature domain models, FITS/data adapters, visibility/selection rules, validation, and formatting. Must not import React or UI components.
 

@@ -42,15 +42,23 @@ export function usePeriodAnalysis() {
   const sourceFlux = source?.flux;
   const sourceError = source?.fluxError;
   const sourceStatus = source?.status;
+  const sourceUnit = source?.unit;
   const input = useMemo(() => {
     if (!observation || !sourceFlux || sourceStatus || !sourceId) return { curve: null };
     try {
       return {
         curve: analysisFluxInput(
           observationTimeInDays(observation),
-          { id: sourceId, label: "", unit: null, flux: sourceFlux, fluxError: sourceError },
+          {
+            id: sourceId,
+            label: "",
+            unit: sourceUnit ?? null,
+            flux: sourceFlux,
+            fluxError: sourceError,
+          },
           settings.hideFlagged ? observation.quality?.flags : undefined,
           removeOutliers,
+          { unit: "d", referenceBjd: observation.metadata?.bjdRef ?? null },
         ),
       };
     } catch (error) {
@@ -65,6 +73,7 @@ export function usePeriodAnalysis() {
     sourceFlux,
     sourceError,
     sourceStatus,
+    sourceUnit,
     settings.hideFlagged,
     removeOutliers,
   ]);

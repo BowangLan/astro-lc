@@ -7,7 +7,9 @@ import {
   readTable,
 } from "../src/features/studio/model/fits-file";
 import { describeFits, previewFits } from "../src/features/studio/model/fits-inspection";
-import { applyDefaultPld, extractObservation } from "../src/features/studio/model/fits";
+import { extractObservation } from "../src/features/studio/model/fits";
+import { applyDefaultPld } from "../src/features/studio/computation/default-light-curve";
+import { createStudioAstroEngine } from "../src/features/studio/workers/studio-astro-engine";
 import { extractSapLightCurve } from "../src/lib/photometry/sap/sap-photometry";
 
 const encoder = new TextEncoder();
@@ -284,7 +286,7 @@ test("keeps full rectangular pixel frames aligned to sorted times and computes a
   expect(Array.from(frames?.values.subarray(6, 12) ?? [])).toEqual([3, 9, 41, NaN, 25, NaN]);
   expect(frames?.pipelineMask).toEqual([true, false, true, false, false, false]);
   expect(frames?.errors).toBeNull();
-  const processed = applyDefaultPld(observation!);
+  const processed = await applyDefaultPld(createStudioAstroEngine(), observation!);
   expect(processed.pixelFrames).toBe(frames);
   expect(processed.series[0].processing?.status).toBe("unavailable");
   expect(Array.from(processed.series[0].flux)).toEqual([NaN, NaN, NaN]);
@@ -478,7 +480,7 @@ test("pre-extracted light curves retain scaled error columns and bypass pixel co
   const observation = extractObservation(file)!;
   expect(Array.from(observation.series[0].flux)).toEqual([80, 100]);
   expect(Array.from(observation.series[0].fluxError!)).toEqual([6, 4]);
-  expect(applyDefaultPld(observation)).toBe(observation);
+  expect(await applyDefaultPld(createStudioAstroEngine(), observation)).toBe(observation);
 });
 
 test("the FITS worker processing entry replaces the default pixel source with a PLD result", async () => {
@@ -526,7 +528,7 @@ test("the FITS worker processing entry replaces the default pixel source with a 
   const decoded = extractObservation(file)!;
   expect(decoded.mission).toBe("TESS");
   expect(decoded.series[0].flux.every(Number.isNaN)).toBe(true);
-  const processed = applyDefaultPld(decoded);
+  const processed = await applyDefaultPld(createStudioAstroEngine(), decoded);
   expect(processed.series[0].processing).toMatchObject({
     method: "pld",
     status: "ready",

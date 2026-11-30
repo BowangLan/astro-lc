@@ -1,10 +1,8 @@
 import { expect, test } from "bun:test";
 import { foldLightCurve } from "../src/lib/lightcurve/fold/fold-lightcurve";
 import { periodGrid, searchPeriods } from "../src/lib/periodogram/period-search/period-search";
-import type {
-  FluxInput,
-  PeriodSearchOptions,
-} from "../src/lib/periodogram/period-search/period-search-types";
+import type { FluxInput } from "../src/lib/lightcurve/light-curve-data";
+import type { PeriodSearchOptions } from "../src/lib/periodogram/period-search/period-search-types";
 import {
   analysisFluxInput,
   defaultPeriodAnalysis,

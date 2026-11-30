@@ -1,6 +1,7 @@
 import { keyword, readImageValue, readNumericColumn, readTable } from "./fits-file";
 import type { FitsFile, FitsHdu, FitsHeader } from "./fits-file";
-import { extractPldFlux } from "../../../lib/correctors/pldcorrector/pldcorrector";
+import type { AstroExecutionProvenance } from "../../../lib/astro/engine/astro-engine-types";
+import type { LightCurveData } from "../../../lib/lightcurve/light-curve-data";
 
 export interface FluxSeries {
   name: string;
@@ -12,6 +13,9 @@ export interface FluxSeries {
     status: "ready" | "unavailable";
     message?: string;
     weighting?: "weighted" | "unweighted";
+    /** Scientific result before presentation alignment to FitsObservation.time. */
+    curve?: LightCurveData;
+    execution?: readonly AstroExecutionProvenance[];
   };
 }
 
@@ -483,53 +487,4 @@ export function extractObservation({ view, hdus }: FitsFile): FitsObservation | 
     };
   }
   return null;
-}
-
-/** Replace the pixel-file source layer using the reference PLD defaults. */
-export function applyDefaultPld(observation: FitsObservation): FitsObservation {
-  if (!observation.series.some((series) => series.processing?.method === "pld")) return observation;
-  const source = observation.series[0];
-  try {
-    const result = extractPldFlux(observation);
-    return {
-      ...observation,
-      series: [
-        {
-          name: "PLD Flux",
-          unit: source.unit,
-          flux: result.flux,
-          fluxError: result.fluxError,
-          processing: {
-            method: "pld",
-            status: "ready",
-            weighting: result.diagnostics.weighting,
-            message: result.diagnostics.warnings.length
-              ? result.diagnostics.warnings.join(" ")
-              : undefined,
-          },
-        },
-      ],
-      aperture: {
-        kind: "threshold",
-        pixels: result.diagnostics.aperturePixels,
-        pixelCount: result.diagnostics.aperturePixels.length,
-      },
-    };
-  } catch (error) {
-    return {
-      ...observation,
-      series: [
-        {
-          name: "PLD Flux",
-          unit: source.unit,
-          flux: new Float64Array(observation.time.length).fill(NaN),
-          processing: {
-            method: "pld",
-            status: "unavailable",
-            message: error instanceof Error ? error.message : "PLD extraction failed.",
-          },
-        },
-      ],
-    };
-  }
 }

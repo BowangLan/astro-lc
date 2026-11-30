@@ -61,6 +61,7 @@ export interface SffLayerConfig {
   windows: number;
   bins: number;
   timescale: number;
+  /** Boundaries in FitsObservation.time cadence order, before any extraction subset. */
   breakindex: readonly number[] | null;
   degree: number;
   restoreTrend: boolean;

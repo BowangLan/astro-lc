@@ -1,7 +1,5 @@
-import type {
-  FluxInput,
-  PeriodSearchOptions,
-} from "@/lib/periodogram/period-search/period-search-types";
+import type { FluxInput, LightCurveTimeMetadata } from "../../../lib/lightcurve/light-curve-data";
+import type { PeriodSearchOptions } from "@/lib/periodogram/period-search/period-search-types";
 import type { FitsObservation } from "./fits";
 import { readLayerCadences } from "./layer-cadences";
 import { layerConfigCacheKey, methodShortLabel } from "./light-curve-layer";
@@ -48,6 +46,7 @@ export function analysisSources(
       flux?: Float64Array;
       fluxError?: Float64Array;
       message?: string;
+      curve?: { fluxUnit?: string | null };
     }
   >,
   pixels: readonly AnalysisSource[],
@@ -66,7 +65,10 @@ export function analysisSources(
     sources.push({
       id: `aperture:${layer.id}`,
       label: `${layer.name} · ${methodShortLabel(layer.config.method)}`,
-      unit: observation.pixelFrames?.unit ?? observation.series[0]?.unit ?? null,
+      unit:
+        state?.status === "ready" && state.curve?.fluxUnit !== undefined
+          ? state.curve.fluxUnit
+          : (observation.pixelFrames?.unit ?? observation.series[0]?.unit ?? null),
       flux: state?.status === "ready" ? (state.flux ?? null) : null,
       fluxError: state?.status === "ready" ? state.fluxError : undefined,
       status: state?.status === "ready" ? undefined : (state?.status ?? "pending"),
@@ -132,6 +134,7 @@ export function analysisFluxInput(
   source: AnalysisSource,
   quality: Float64Array | undefined,
   removeOutliers: boolean,
+  timeMetadata: LightCurveTimeMetadata = { unit: "d" },
 ): FluxInput | null {
   if (!source.flux || source.status) return null;
   const points = readLayerCadences(
@@ -147,6 +150,8 @@ export function analysisFluxInput(
       ? Float64Array.from(points, (point) => source.fluxError![point.index])
       : undefined,
     sourceIndices: Uint32Array.from(points, (point) => point.index),
+    timeMetadata,
+    fluxUnit: source.unit,
   };
 }
 

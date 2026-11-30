@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { foldLightCurve } from "@/lib/lightcurve/fold/fold-lightcurve";
-import type { FoldedFlux } from "@/lib/periodogram/period-search/period-search-types";
+import type { FoldedFlux } from "../../../lib/lightcurve/light-curve-data";
 import { usePeriodAnalysis } from "../hooks/use-period-analysis";
 import { useStudioActions, useStudioSelector } from "../hooks/use-studio-store";
 import { effectivePeriodIndex } from "../model/period-analysis";

@@ -1,3 +1,5 @@
+import type { AstroExecutionProvenance } from "../../../lib/astro/engine/astro-engine-types";
+import type { LightCurveData } from "../../../lib/lightcurve/light-curve-data";
 import type { FitsObservation } from "../model/fits";
 import { layerConfigCacheKey } from "../model/light-curve-layer";
 import type { ActiveLayerConfig } from "../model/light-curve-layer";
@@ -9,6 +11,8 @@ export type LayerCurveState =
       status: "ready";
       flux: Float64Array;
       fluxError?: Float64Array;
+      curve?: LightCurveData;
+      execution?: readonly AstroExecutionProvenance[];
       warnings?: readonly string[];
       aperturePixels?: readonly number[];
     }
@@ -110,6 +114,8 @@ export class LayerExtractionStore {
                     status: "ready",
                     flux: data.flux,
                     fluxError: data.fluxError,
+                    curve: data.curve,
+                    execution: data.execution,
                     warnings: data.warnings,
                     aperturePixels: data.aperturePixels,
                   }

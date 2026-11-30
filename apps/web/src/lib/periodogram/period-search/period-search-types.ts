@@ -1,12 +1,6 @@
-export type PeriodogramMethod = "bls" | "lomb-scargle";
+import type { FluxInput } from "../../lightcurve/light-curve-data";
 
-/** All time values and durations use days; columns have matching lengths. */
-export interface FluxInput {
-  time: Float64Array;
-  flux: Float64Array;
-  fluxError?: Float64Array;
-  sourceIndices: Uint32Array;
-}
+export type PeriodogramMethod = "bls" | "lomb-scargle";
 
 export interface PeriodSearchOptions {
   method: PeriodogramMethod;
@@ -27,10 +21,4 @@ export interface PeriodSearchResult {
   bestIndex: number;
   weighting: "weighted" | "unweighted";
   warnings: string[];
-}
-
-export interface FoldedFlux extends FluxInput {
-  originalTime: Float64Array;
-  period: number;
-  epoch: number;
 }

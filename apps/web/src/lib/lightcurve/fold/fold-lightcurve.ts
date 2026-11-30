@@ -1,5 +1,5 @@
 /** Independent centered phase wrapping; inputs and original cadence identities are preserved. */
-import type { FluxInput, FoldedFlux } from "../../periodogram/period-search/period-search-types";
+import type { FluxInput, FoldedFlux } from "../light-curve-data";
 import { modulo } from "../../periodogram/period-search/period-search-numerics";
 
 export function foldLightCurve(

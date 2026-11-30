@@ -1,10 +1,19 @@
+import type { AstroExecutionProvenance } from "../../../lib/astro/engine/astro-engine-types";
+import type { LightCurveData } from "../../../lib/lightcurve/light-curve-data";
 import type { FitsObservation } from "../model/fits";
 import { apertureKey } from "../workers/pld-worker-protocol";
 import type { PldWorkerRequest, PldWorkerResponse } from "../workers/pld-worker-protocol";
 
 export type PldCurveState =
   | { status: "pending" }
-  | { status: "ready"; flux: Float64Array; fluxError?: Float64Array; warnings?: readonly string[] }
+  | {
+      status: "ready";
+      flux: Float64Array;
+      fluxError?: Float64Array;
+      warnings?: readonly string[];
+      curve?: LightCurveData;
+      execution?: readonly AstroExecutionProvenance[];
+    }
   | { status: "unavailable"; message: string };
 
 export interface PldWorker {
@@ -104,6 +113,8 @@ export class PldApertureStore {
                     status: "ready",
                     flux: data.flux,
                     fluxError: data.fluxError,
+                    curve: data.curve,
+                    execution: data.execution,
                     warnings: data.warnings,
                   }
                 : { status: "unavailable", message: data.message },

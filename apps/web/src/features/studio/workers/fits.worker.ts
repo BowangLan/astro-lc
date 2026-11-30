@@ -1,4 +1,9 @@
-import { applyDefaultPld, extractObservation } from "../model/fits";
+import { extractObservation } from "../model/fits";
+import { applyDefaultPld } from "../computation/default-light-curve";
+import { createStudioAstroEngine } from "./studio-astro-engine";
+import { curveTransferBuffers } from "./curve-transfers";
+
+const engine = createStudioAstroEngine();
 import { openFits } from "../model/fits-file";
 
 self.onmessage = async ({ data }: MessageEvent<Blob>) => {
@@ -9,7 +14,7 @@ self.onmessage = async ({ data }: MessageEvent<Blob>) => {
       self.postMessage({ observation: null });
       return;
     }
-    const observation = applyDefaultPld(decoded);
+    const observation = await applyDefaultPld(engine, decoded);
     const filename = data instanceof File ? data.name : null;
     if (filename) {
       observation.filename = filename;
@@ -22,6 +27,11 @@ self.onmessage = async ({ data }: MessageEvent<Blob>) => {
       ...observation.series.map(({ flux }) => flux.buffer),
       ...observation.series.flatMap(({ fluxError }) => (fluxError ? [fluxError.buffer] : [])),
     ]);
+    for (const series of observation.series) {
+      if (series.processing?.curve) {
+        for (const buffer of curveTransferBuffers(series.processing.curve)) transfers.add(buffer);
+      }
+    }
     if (observation.quality) transfers.add(observation.quality.flags.buffer);
     if (observation.cadenceno) transfers.add(observation.cadenceno.buffer);
     if (observation.centroids) {

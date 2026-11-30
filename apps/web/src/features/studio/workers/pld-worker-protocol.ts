@@ -1,3 +1,5 @@
+import type { AstroExecutionProvenance } from "../../../lib/astro/engine/astro-engine-types";
+import type { LightCurveData } from "../../../lib/lightcurve/light-curve-data";
 import type { FitsObservation } from "../model/fits";
 
 export type PldWorkerRequest =
@@ -11,6 +13,9 @@ export type PldWorkerResponse =
       key: string;
       flux: Float64Array;
       fluxError?: Float64Array;
+      /** Scientific output before chart alignment; sourceIndices refer to observation cadences. */
+      curve?: LightCurveData;
+      execution?: readonly AstroExecutionProvenance[];
       warnings?: readonly string[];
     }
   | { type: "error"; id: number; key: string; message: string };

@@ -2,7 +2,7 @@
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/lightcurve.py
  * The Savitzky–Golay polynomial projection is independently implemented here.
  */
-import type { FluxInput } from "../../periodogram/period-search/period-search-types";
+import type { FluxInput } from "../light-curve-data";
 import { median, solveLinear } from "../../periodogram/period-search/period-search-numerics";
 
 export interface FlattenOptions {

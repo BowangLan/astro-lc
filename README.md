@@ -27,6 +27,7 @@ Vite proxies `/api/search/*`, `/hello`, `/docs`, and `/openapi.json` to FastAPI 
 
 - [Studio guide](docs/studio-guide.md): open observations, inspect charts and FITS files, and create apertures.
 - [Technical overview](docs/architecture.md): archive API, FITS decoding, state ownership, and calculations.
+- [Browser computation](docs/browser-computation.md): typed operations, implementation adapters, scientific data contracts, and worker lifecycle.
 - [Layer operations](docs/layer-operations.md): supported light-curve operations, usage, parameters, behavior, and implementation references.
 - [Lightkurve workflow parity](docs/lightkurve-parity.md): official workflows, cached real-data matrix, exact-array results, and reproduction commands.
 - [Lightkurve parity closure](docs/lightkurve-parity-closure.md): exact algorithm results, root-cause fixes, and explicitly deferred frontend boundaries.
