@@ -1,5 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
+import { ChartActions } from "./chart-actions";
+import { useChartFilters } from "../hooks/use-chart-filters";
+import { chartAxisDomain, matchingChartRows } from "../model/chart-data";
+import { numericChartData } from "../model/chart-data-adapters";
+import type { ChartDataColumn } from "../model/chart-data";
 import { formatPlotNumber } from "../model/chart-format";
 import type { AnalysisChartMode } from "../model/period-analysis";
 import { analysisPointIndexForKey, nearestAnalysisPoint } from "../model/analysis-chart-selection";
@@ -13,8 +18,10 @@ export interface AnalysisChartMarker {
 
 /** Prop-driven numeric plot. Picking always resolves against full-resolution data. */
 export function AnalysisChart({
-  x,
-  y,
+  x: sourceX,
+  y: sourceY,
+  title = "Chart",
+  extraColumns,
   xLabel,
   yLabel,
   mode,
@@ -28,6 +35,8 @@ export function AnalysisChart({
   selectedLabel = "Selected",
   clearSelectionAnnouncement = "Selection cleared.",
 }: {
+  title?: string;
+  extraColumns?: readonly ChartDataColumn[];
   x: Float64Array;
   y: Float64Array;
   xLabel: string;
@@ -43,6 +52,33 @@ export function AnalysisChart({
   selectedLabel?: string;
   clearSelectionAnnouncement?: string;
 }) {
+  const { filters, setFilters } = useChartFilters(`${xLabel}:${yLabel}`);
+  const data = useMemo(
+    () => numericChartData(sourceX, sourceY, xLabel, yLabel, extraColumns),
+    [sourceX, sourceY, xLabel, yLabel, extraColumns],
+  );
+  const rows = useMemo(() => matchingChartRows(data, filters), [data, filters]);
+  const { x, y, sourceToVisible } = useMemo(
+    () => ({
+      x: rows ? Float64Array.from(rows, (row) => sourceX[row]) : sourceX,
+      y: rows ? Float64Array.from(rows, (row) => sourceY[row]) : sourceY,
+      sourceToVisible: rows ? new Map(rows.map((row, index) => [row, index])) : null,
+    }),
+    [sourceX, sourceY, rows],
+  );
+  const visibleSelectedIndex =
+    selectedIndex == null
+      ? null
+      : sourceToVisible
+        ? (sourceToVisible.get(selectedIndex) ?? null)
+        : selectedIndex;
+  const visibleMarkers = sourceToVisible
+    ? markers.flatMap((marker) => {
+        const index = sourceToVisible.get(marker.index);
+        return index === undefined ? [] : [{ ...marker, index }];
+      })
+    : markers;
+  const selectVisible = (index: number) => onSelect?.(rows?.[index] ?? index);
   const helpId = useId();
   const readoutId = useId();
   const host = useRef<HTMLDivElement>(null);
@@ -57,21 +93,10 @@ export function AnalysisChart({
     return () => observer.disconnect();
   }, []);
   const plot = useMemo(() => {
-    let ymin = Infinity,
-      ymax = -Infinity;
-    for (const value of y)
-      if (Number.isFinite(value)) {
-        ymin = Math.min(ymin, value);
-        ymax = Math.max(ymax, value);
-      }
-    const padding = ymax > ymin ? (ymax - ymin) * 0.08 : Math.max(Math.abs(ymin) * 0.01, 1e-6);
-    return {
-      ymin: ymin - padding,
-      ymax: ymax + padding,
-      xmin: x[0] ?? 0,
-      xmax: x.at(-1)! > x[0] ? x.at(-1)! : (x[0] ?? 0) + 1,
-    };
-  }, [x, y]);
+    const [xmin, xmax] = chartAxisDomain(x, filters.x);
+    const [ymin, ymax] = chartAxisDomain(y, filters.y, 0.08);
+    return { xmin, xmax, ymin, ymax };
+  }, [x, y, filters]);
   const height = 210,
     left = 61,
     right = Math.max(left + 1, width - 16),
@@ -107,11 +132,11 @@ export function AnalysisChart({
             .filter((i) => Number.isFinite(y[i]))
             .map(
               (i, j) =>
-                `${j ? "L" : "M"}${(left + ((x[i] - plot.xmin) / (plot.xmax - plot.xmin)) * (right - left)).toFixed(2)},${(bottom - ((y[i] - plot.ymin) / (plot.ymax - plot.ymin)) * (bottom - top)).toFixed(2)}`,
+                `${j && (!rows || rows[i] === rows[marks[j - 1]] + i - marks[j - 1]) ? "L" : "M"}${(left + ((x[i] - plot.xmin) / (plot.xmax - plot.xmin)) * (right - left)).toFixed(2)},${(bottom - ((y[i] - plot.ymin) / (plot.ymax - plot.ymin)) * (bottom - top)).toFixed(2)}`,
             )
             .join(" ")
         : "",
-    [mode, marks, x, y, plot, right, bottom],
+    [mode, marks, x, y, plot, right, bottom, rows],
   );
   function indexAt(event: PointerEvent<SVGSVGElement> | MouseEvent<SVGSVGElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -141,7 +166,7 @@ export function AnalysisChart({
     return lo > 0 && Math.abs(x[lo - 1] - value) < Math.abs(x[lo] - value) ? lo - 1 : lo;
   }
   function keyDown(event: KeyboardEvent<SVGSVGElement>) {
-    if (!onSelect || !x.length) return;
+    if (!onSelect) return;
     if (event.key === "Escape" && onClearSelection) {
       event.preventDefault();
       setHover(null);
@@ -149,22 +174,34 @@ export function AnalysisChart({
       onClearSelection();
       return;
     }
-    const index = analysisPointIndexForKey(event.key, selectedIndex ?? null, x.length);
+    if (!x.length) return;
+    const index = analysisPointIndexForKey(event.key, visibleSelectedIndex, x.length);
     if (index !== null) {
       event.preventDefault();
       setHover(null);
       setAnnouncement(`Selected · ${pointReadout(index)}`);
-      onSelect(index);
+      selectVisible(index);
     }
   }
   function pointReadout(index: number) {
     const coordinates = `${xLabel}: ${x[index].toPrecision(9)} · ${yLabel}: ${y[index].toPrecision(6)}`;
-    const details = describePoint?.(index);
+    const details = describePoint?.(rows?.[index] ?? index);
     return details ? `${coordinates} · ${details}` : coordinates;
   }
-  const readout = hover ?? selectedIndex;
+  const readout = hover !== null && hover < x.length ? hover : visibleSelectedIndex;
+  const clipId = useId();
   return (
     <div ref={host} className="group flex min-h-0 min-w-0 flex-1 flex-col">
+      <ChartActions
+        title={title}
+        data={data}
+        filters={filters}
+        onFiltersChange={(next) => {
+          setHover(null);
+          setFilters(next);
+        }}
+        matchingRows={rows}
+      />
       <p id={helpId} className="sr-only">
         {onSelect ? selectionHelp : "Hover to inspect."}
       </p>
@@ -177,11 +214,11 @@ export function AnalysisChart({
         aria-describedby={`${helpId} ${readoutId}`}
         tabIndex={onSelect ? 0 : undefined}
         onKeyDown={keyDown}
-        onPointerMove={(event) => setHover(indexAt(event))}
+        onPointerMove={(event) => setHover(x.length ? indexAt(event) : null)}
         onPointerLeave={() => setHover(null)}
         onClick={(event) => {
           if (onSelect && x.length) {
-            onSelect(indexAt(event));
+            selectVisible(indexAt(event));
           }
         }}
       >
@@ -227,41 +264,59 @@ export function AnalysisChart({
             </text>
           );
         })}
-        {mode === "line" ? (
-          <path d={path} fill="none" stroke="var(--color-sky-400)" strokeWidth={1.2} />
-        ) : (
-          marks.map((i) => (
-            <circle
-              key={i}
-              cx={X(x[i])}
-              cy={Y(y[i])}
-              r={1.7}
-              fill="var(--color-sky-400)"
-              fillOpacity={0.7}
-            />
-          ))
-        )}
-        {markers
-          .filter((marker) => marker.index >= 0 && marker.index < x.length)
-          .map((marker) => (
-            <g key={marker.label}>
-              {marker.showLine !== false ? (
-                <line
-                  x1={X(x[marker.index])}
-                  x2={X(x[marker.index])}
-                  y1={top}
-                  y2={bottom}
-                  stroke={marker.color}
-                  strokeDasharray="3 3"
-                />
-              ) : null}
-              <circle cx={X(x[marker.index])} cy={Y(y[marker.index])} r={4} fill={marker.color}>
-                <title>
-                  {marker.label}: {pointReadout(marker.index)}
-                </title>
-              </circle>
-            </g>
-          ))}
+        <defs>
+          <clipPath id={clipId}>
+            <rect x={left} y={top} width={right - left} height={bottom - top} />
+          </clipPath>
+        </defs>
+        <g clipPath={`url(#${clipId})`}>
+          {mode === "line" ? (
+            <path d={path} fill="none" stroke="var(--color-sky-400)" strokeWidth={1.2} />
+          ) : (
+            marks.map((i) => (
+              <circle
+                key={i}
+                cx={X(x[i])}
+                cy={Y(y[i])}
+                r={1.7}
+                fill="var(--color-sky-400)"
+                fillOpacity={0.7}
+              />
+            ))
+          )}
+          {visibleMarkers
+            .filter((marker) => marker.index >= 0 && marker.index < x.length)
+            .map((marker) => (
+              <g key={marker.label}>
+                {marker.showLine !== false ? (
+                  <line
+                    x1={X(x[marker.index])}
+                    x2={X(x[marker.index])}
+                    y1={top}
+                    y2={bottom}
+                    stroke={marker.color}
+                    strokeDasharray="3 3"
+                  />
+                ) : null}
+                <circle cx={X(x[marker.index])} cy={Y(y[marker.index])} r={4} fill={marker.color}>
+                  <title>
+                    {marker.label}: {pointReadout(marker.index)}
+                  </title>
+                </circle>
+              </g>
+            ))}
+        </g>
+        {!x.length ? (
+          <text
+            x={(left + right) / 2}
+            y={(top + bottom) / 2}
+            textAnchor="middle"
+            fill="var(--muted-foreground)"
+            fontSize={11}
+          >
+            No points match these filters
+          </text>
+        ) : null}
         <text
           x={left + (right - left) / 2}
           y={height - 6}

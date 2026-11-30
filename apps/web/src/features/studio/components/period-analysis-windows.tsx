@@ -7,6 +7,7 @@ import { usePeriodAnalysis } from "../hooks/use-period-analysis";
 import { useStudioActions, useStudioSelector } from "../hooks/use-studio-store";
 import { effectivePeriodIndex } from "../model/period-analysis";
 import type { AnalysisSource, PeriodAnalysisSettings } from "../model/period-analysis";
+import type { ChartDataColumn } from "../model/chart-data";
 import { AnalysisChart } from "./analysis-chart";
 import { StudioWindow } from "./studio-window";
 import { PeriodogramResult } from "./periodogram-result";
@@ -89,6 +90,7 @@ export function PeriodAnalysisWindows() {
             </div>
             {result && index !== null && !error ? (
               <PeriodogramResult
+                key={`${dataset?.id}:${source?.id}`}
                 result={result}
                 settings={settings}
                 index={index}
@@ -112,6 +114,7 @@ export function PeriodAnalysisWindows() {
           <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
             {folded && result && !error ? (
               <FoldedFluxResult
+                key={`${dataset?.id}:${source?.id}`}
                 folded={folded}
                 settings={settings}
                 source={source}
@@ -203,6 +206,26 @@ function FoldedFluxResult({
 function FoldedFluxChart({ folded, yLabel }: { folded: FoldedFlux; yLabel: string }) {
   const cadenceIndex = useStudioSelector((state) => state.cadenceIndex);
   const { selectCadence } = useStudioActions();
+  const extraColumns = useMemo<ChartDataColumn[]>(
+    () => [
+      { key: "time", label: "Observation time (days)", valueAt: (row) => folded.originalTime[row] },
+      {
+        key: "cadence",
+        label: "Cadence index (0-based)",
+        valueAt: (row) => folded.sourceIndices[row],
+      },
+      ...(folded.fluxError
+        ? [
+            {
+              key: "error",
+              label: "Flux uncertainty",
+              valueAt: (row: number) => folded.fluxError![row],
+            },
+          ]
+        : []),
+    ],
+    [folded],
+  );
   const selectedIndex = cadenceIndex === null ? -1 : folded.sourceIndices.indexOf(cadenceIndex);
   const markers = useMemo(
     () =>
@@ -220,6 +243,8 @@ function FoldedFluxChart({ folded, yLabel }: { folded: FoldedFlux; yLabel: strin
   );
   return (
     <AnalysisChart
+      title="Folded Flux"
+      extraColumns={extraColumns}
       pickMode="point"
       x={folded.time}
       y={folded.flux}

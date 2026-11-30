@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import { ChartActions } from "./chart-actions";
+import { useChartFilters } from "../hooks/use-chart-filters";
+import { matchingChartRows } from "../model/chart-data";
+import { pixelChartData } from "../model/chart-data-adapters";
 import { ChartContainer } from "@/components/ui/chart";
 import type { ChartConfig } from "@/components/ui/chart";
 import type { FitsPixelFrames } from "../model/fits";
@@ -43,6 +47,18 @@ export function PixelChart({
     () => (aperturePixels ? new Set(aperturePixels) : null),
     [aperturePixels],
   );
+  const { filters, setFilters } = useChartFilters("pixel-coordinates");
+  const data = useMemo(
+    () => pixelChartData(pixels, width, unit, apertureMask),
+    [pixels, width, unit, apertureMask],
+  );
+  const matchingRows = useMemo(() => matchingChartRows(data, filters), [data, filters]);
+  const eligible = useMemo(() => {
+    const mask = new Uint8Array(pixels.length);
+    if (matchingRows) for (const row of matchingRows) mask[row] = 1;
+    else mask.fill(1);
+    return mask;
+  }, [pixels.length, matchingRows]);
   const interactive = apertureMask === null;
   const min = apertureMask ? Math.min(0, frames.min) : frames.min;
   const max = apertureMask ? Math.max(0, frames.max) : frames.max;
@@ -56,7 +72,10 @@ export function PixelChart({
   const { hoveredIndex, setHoveredIndex, preview, pointerHandlers } = usePixelDrag(
     width,
     height,
-    onSelectPixels,
+    (indices, mode) => {
+      const matching = indices.filter((index) => eligible[index]);
+      if (matching.length) onSelectPixels(matching, mode);
+    },
     onHoverPixel,
   );
   const hoveredPixel =
@@ -66,7 +85,9 @@ export function PixelChart({
           flux: apertureMask && !apertureMask.has(hoveredIndex) ? 0 : pixels[hoveredIndex],
         }
       : null;
-  const hoverLabel = hoveredPixel && pixelLabel(hoveredPixel, unit);
+  const hoverLabel =
+    hoveredPixel &&
+    `${pixelLabel(hoveredPixel, unit)}${hoveredIndex !== null && !eligible[hoveredIndex] ? " · filtered out" : ""}`;
 
   useEffect(() => {
     const context = canvas.current?.getContext("2d");
@@ -88,143 +109,160 @@ export function PixelChart({
             ? low[channel] + fraction * (high[channel] - low[channel])
             : missing[channel];
         }
-        image.data[offset + 3] = 255;
+        image.data[offset + 3] = eligible[index] ? 255 : 25;
       }
     }
     context.putImageData(image, 0, 0);
-  }, [height, max, min, pixels, width, apertureMask]);
+  }, [height, max, min, pixels, width, apertureMask, eligible]);
 
   return (
-    <ChartContainer
-      config={config}
-      className="relative min-h-0 aspect-auto min-w-0 flex-1 overflow-hidden"
-    >
-      <div className="absolute inset-0 flex min-h-0 min-w-0 flex-col gap-1.5">
-        <div className="relative min-h-0 flex-1">
-          <canvas
-            ref={canvas}
-            role="img"
-            aria-label={`${caption}, ${width} by ${height} pixel flux image${interactive ? "" : ", aperture applied"}`}
-            aria-description={
-              interactive
-                ? "Click a pixel to select it, and click it again to clear it. Drag a box to select an area. Command-click toggles a pixel, and Command-drag adds an area. Use the arrow keys to move and Enter to select."
-                : "Hover or use the arrow keys to inspect pixels. Pixels outside the aperture have zero flux."
-            }
-            className={`absolute inset-0 size-full object-contain select-none [image-rendering:pixelated] focus-visible:outline-2 focus-visible:outline-ring ${interactive ? "touch-none cursor-crosshair" : ""}`}
-            width={width}
-            height={height}
-            tabIndex={0}
-            onFocus={(event) => {
-              if (event.currentTarget.matches(":focus-visible")) {
-                setHoveredIndex((current) => current ?? 0);
-                onHoverPixel?.(hoveredIndex ?? 0);
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
+      <ChartActions
+        title="Pixels"
+        description={caption}
+        data={data}
+        filters={filters}
+        onFiltersChange={setFilters}
+        matchingRows={matchingRows}
+      />
+      {matchingRows !== null ? (
+        <p role="status" className="text-[0.625rem] text-muted-foreground">
+          {matchingRows.length} matching pixels · filtered pixels are dimmed
+        </p>
+      ) : null}
+      <ChartContainer
+        config={config}
+        className="relative min-h-0 aspect-auto min-w-0 flex-1 overflow-hidden"
+      >
+        <div className="absolute inset-0 flex min-h-0 min-w-0 flex-col gap-1.5">
+          <div className="relative min-h-0 flex-1">
+            <canvas
+              ref={canvas}
+              role="img"
+              aria-label={`${caption}, ${width} by ${height} pixel flux image${interactive ? "" : ", aperture applied"}`}
+              aria-description={
+                interactive
+                  ? "Click a pixel to select it, and click it again to clear it. Drag a box to select an area. Command-click toggles a pixel, and Command-drag adds an area. Use the arrow keys to move and Enter to select."
+                  : "Hover or use the arrow keys to inspect pixels. Pixels outside the aperture have zero flux."
               }
-            }}
-            onBlur={() => {
-              setHoveredIndex(null);
-              onHoverPixel?.(null);
-            }}
-            onKeyDown={(event) => {
-              const index = hoveredIndex ?? 0;
-              if (interactive && (event.key === "Enter" || event.key === " ")) {
-                event.preventDefault();
-                onSelectPixels([index], event.metaKey ? "toggle" : "single");
-                return;
-              }
-              const next = movePixelCursor(index, event.key, width, height);
-              if (next !== null) {
-                event.preventDefault();
-                setHoveredIndex(next);
-                onHoverPixel?.(next);
-              }
-            }}
-            {...(interactive
-              ? pointerHandlers
-              : {
-                  onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => {
-                    if (event.pointerType !== "touch")
-                      setHoveredIndex(pixelAtPointer(event, width, height));
-                  },
-                  onPointerLeave: () => setHoveredIndex(null),
-                })}
-          />
-          <svg
-            aria-hidden="true"
-            viewBox={`0 0 ${width} ${height}`}
-            className="pointer-events-none absolute inset-0 size-full"
-          >
-            <rect
-              ref={preview}
-              visibility="hidden"
-              fill="var(--color-sky-400)"
-              fillOpacity={0.24}
-              stroke="var(--color-sky-400)"
-              strokeDasharray="4 2"
-              vectorEffect="non-scaling-stroke"
+              className={`absolute inset-0 size-full object-contain select-none [image-rendering:pixelated] focus-visible:outline-2 focus-visible:outline-ring ${interactive ? "touch-none cursor-crosshair" : ""}`}
+              width={width}
+              height={height}
+              tabIndex={0}
+              onFocus={(event) => {
+                if (event.currentTarget.matches(":focus-visible")) {
+                  setHoveredIndex((current) => current ?? 0);
+                  onHoverPixel?.(hoveredIndex ?? 0);
+                }
+              }}
+              onBlur={() => {
+                setHoveredIndex(null);
+                onHoverPixel?.(null);
+              }}
+              onKeyDown={(event) => {
+                const index = hoveredIndex ?? 0;
+                if (interactive && (event.key === "Enter" || event.key === " ")) {
+                  event.preventDefault();
+                  if (eligible[index]) onSelectPixels([index], event.metaKey ? "toggle" : "single");
+                  return;
+                }
+                const next = movePixelCursor(index, event.key, width, height);
+                if (next !== null) {
+                  event.preventDefault();
+                  setHoveredIndex(next);
+                  onHoverPixel?.(next);
+                }
+              }}
+              {...(interactive
+                ? pointerHandlers
+                : {
+                    onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => {
+                      if (event.pointerType !== "touch")
+                        setHoveredIndex(pixelAtPointer(event, width, height));
+                    },
+                    onPointerLeave: () => setHoveredIndex(null),
+                  })}
             />
-            {interactive &&
-              Array.from(selectedPixels, ([index, color]) => (
+            <svg
+              aria-hidden="true"
+              viewBox={`0 0 ${width} ${height}`}
+              className="pointer-events-none absolute inset-0 size-full"
+            >
+              <rect
+                ref={preview}
+                visibility="hidden"
+                fill="var(--color-sky-400)"
+                fillOpacity={0.24}
+                stroke="var(--color-sky-400)"
+                strokeDasharray="4 2"
+                vectorEffect="non-scaling-stroke"
+              />
+              {interactive &&
+                Array.from(selectedPixels)
+                  .filter(([index]) => eligible[index])
+                  .map(([index, color]) => (
+                    <PixelOutline
+                      key={index}
+                      index={index}
+                      width={width}
+                      height={height}
+                      color={color}
+                    />
+                  ))}
+              {hoveredIndex !== null ? (
                 <PixelOutline
-                  key={index}
-                  index={index}
+                  index={hoveredIndex}
                   width={width}
                   height={height}
-                  color={color}
+                  color="var(--foreground)"
+                  hover
                 />
-              ))}
-            {hoveredIndex !== null ? (
-              <PixelOutline
-                index={hoveredIndex}
-                width={width}
-                height={height}
-                color="var(--foreground)"
-                hover
-              />
-            ) : null}
-            {interactive && highlightedIndex !== null && highlightedIndex !== hoveredIndex ? (
-              <PixelOutline
-                index={highlightedIndex}
-                width={width}
-                height={height}
-                color="var(--foreground)"
-                hover
-              />
-            ) : null}
-          </svg>
-        </div>
-        <div className="flex min-w-0 items-center justify-between gap-2 text-[0.625rem] leading-4 text-muted-foreground">
-          {hoverLabel ? (
-            <span className="truncate font-mono text-foreground tabular-nums" title={hoverLabel}>
-              {hoverLabel}
-            </span>
-          ) : (
-            <>
-              <span className="shrink-0 tabular-nums">
-                {width} × {height} px
+              ) : null}
+              {interactive && highlightedIndex !== null && highlightedIndex !== hoveredIndex ? (
+                <PixelOutline
+                  index={highlightedIndex}
+                  width={width}
+                  height={height}
+                  color="var(--foreground)"
+                  hover
+                />
+              ) : null}
+            </svg>
+          </div>
+          <div className="flex min-w-0 items-center justify-between gap-2 text-[0.625rem] leading-4 text-muted-foreground">
+            {hoverLabel ? (
+              <span className="truncate font-mono text-foreground tabular-nums" title={hoverLabel}>
+                {hoverLabel}
               </span>
-              {hasFinitePixels ? (
-                <div
-                  className="flex min-w-0 items-center gap-1 font-mono tabular-nums"
-                  title={`Flux${unit ? ` (${unit})` : ""}: ${min} to ${max}`}
-                >
-                  <span className="truncate">{scaleFormat.format(min)}</span>
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-6 min-w-2 shrink rounded-full"
-                    style={{
-                      background: "linear-gradient(90deg, var(--color-low), var(--color-high))",
-                    }}
-                  />
-                  <span className="truncate">{scaleFormat.format(max)}</span>
-                </div>
-              ) : (
-                <span>No finite pixels</span>
-              )}
-            </>
-          )}
+            ) : (
+              <>
+                <span className="shrink-0 tabular-nums">
+                  {width} × {height} px
+                </span>
+                {hasFinitePixels ? (
+                  <div
+                    className="flex min-w-0 items-center gap-1 font-mono tabular-nums"
+                    title={`Flux${unit ? ` (${unit})` : ""}: ${min} to ${max}`}
+                  >
+                    <span className="truncate">{scaleFormat.format(min)}</span>
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-6 min-w-2 shrink rounded-full"
+                      style={{
+                        background: "linear-gradient(90deg, var(--color-low), var(--color-high))",
+                      }}
+                    />
+                    <span className="truncate">{scaleFormat.format(max)}</span>
+                  </div>
+                ) : (
+                  <span>No finite pixels</span>
+                )}
+              </>
+            )}
+          </div>
         </div>
-      </div>
-    </ChartContainer>
+      </ChartContainer>
+    </div>
   );
 }
 

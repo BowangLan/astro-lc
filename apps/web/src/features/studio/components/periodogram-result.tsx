@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import type { PeriodSearchResult } from "@/lib/periodogram/period-search/period-search-types";
 import type { PeriodAnalysisSettings } from "../model/period-analysis";
+import type { ChartDataColumn } from "../model/chart-data";
 import { AnalysisChart } from "./analysis-chart";
 
 export function PeriodogramResult({
@@ -17,6 +18,13 @@ export function PeriodogramResult({
   onSelect: (index: number) => void;
   onReset: () => void;
 }) {
+  const extraColumns = useMemo<ChartDataColumn[]>(
+    () => [
+      { key: "duration", label: "Transit duration (days)", valueAt: (row) => result.duration[row] },
+      { key: "epoch", label: "Transit epoch (days)", valueAt: (row) => result.transitTime[row] },
+    ],
+    [result],
+  );
   const manual = settings.selectedIndex !== null;
   const selectedMaximum = manual && index === result.bestIndex;
   const markers = useMemo(
@@ -55,6 +63,8 @@ export function PeriodogramResult({
         ) : null}
       </div>
       <AnalysisChart
+        title="Periodogram"
+        extraColumns={extraColumns}
         x={result.period}
         y={result.power}
         xLabel="Period (days)"

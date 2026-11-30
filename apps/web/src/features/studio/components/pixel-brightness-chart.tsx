@@ -1,4 +1,8 @@
 import { useMemo } from "react";
+import { ChartActions } from "./chart-actions";
+import { useChartFilters } from "../hooks/use-chart-filters";
+import { matchingChartRows } from "../model/chart-data";
+import { brightnessChartData } from "../model/chart-data-adapters";
 import { pixelCoordinates } from "../model/pixel-selection";
 
 const format = new Intl.NumberFormat("en", { maximumSignificantDigits: 4 });
@@ -30,16 +34,34 @@ export function PixelBrightnessChart({
         .sort((a, b) => a.value - b.value || a.index - b.index),
     [values],
   );
-  if (!data.length) return <p className="text-xs text-muted-foreground">No finite median pixels</p>;
-  const min = Math.min(0, data[0].value);
-  const max = Math.max(0, data[data.length - 1].value);
+  const { filters, setFilters } = useChartFilters(unit ?? "Flux");
+  const chartData = useMemo(() => brightnessChartData(data, width, unit), [data, unit, width]);
+  const matchingRows = useMemo(() => matchingChartRows(chartData, filters), [chartData, filters]);
+  const visible = useMemo(
+    () => (matchingRows ? matchingRows.map((row) => data[row]) : data),
+    [data, matchingRows],
+  );
+  const min = Math.min(0, visible[0]?.value ?? 0);
+  const max = Math.max(0, visible.at(-1)?.value ?? 0);
   const range = max - min || 1;
   const y = (value: number) => 90 - ((value - min) / range) * 80;
   const zero = y(0);
-  const barWidth = 1000 / data.length;
+  const barWidth = 1000 / Math.max(1, visible.length);
   const cutoffVisible = Number.isFinite(cutoff) && cutoff >= min && cutoff <= max;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1">
+      <ChartActions
+        title="Pixel Brightness"
+        data={chartData}
+        filters={filters}
+        onFiltersChange={setFilters}
+        matchingRows={matchingRows}
+      />
+      {!visible.length ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          No pixels match these filters.
+        </p>
+      ) : null}
       <span className="text-[0.625rem] text-muted-foreground">
         Median pixel brightness{unit ? ` (${unit})` : ""} · sorted
       </span>
@@ -58,7 +80,7 @@ export function PixelBrightnessChart({
           stroke="var(--border)"
           vectorEffect="non-scaling-stroke"
         />
-        {data.map(({ value, index }, i) => {
+        {visible.map(({ value, index }, i) => {
           const { column, row } = pixelCoordinates(index, width);
           const top = y(Math.max(0, value));
           const bottom = y(Math.min(0, value));
@@ -107,8 +129,8 @@ export function PixelBrightnessChart({
         ) : null}
       </svg>
       <div className="flex justify-between gap-2 text-[0.625rem] text-muted-foreground tabular-nums">
-        <span>{format.format(data[0].value)}</span>
-        <span>{format.format(data[data.length - 1].value)}</span>
+        <span>{format.format(visible[0]?.value ?? 0)}</span>
+        <span>{format.format(visible.at(-1)?.value ?? 0)}</span>
       </div>
     </div>
   );

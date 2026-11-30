@@ -1,3 +1,7 @@
+import { ChartActions } from "./chart-actions";
+import { useChartFilters } from "../hooks/use-chart-filters";
+import { matchingChartRows } from "../model/chart-data";
+import { histogramChartData } from "../model/chart-data-adapters";
 import { readLayerCadences } from "../model/layer-cadences";
 import type { Cadence } from "../model/layer-cadences";
 import { Plus } from "lucide-react";
@@ -618,10 +622,27 @@ function DistributionPanel({
     return { bins: histogram(points), count: points.length };
   }, [time, flux, qualityFilter, removeOutliers]);
   const fluxLabel = unit ? `Flux (${unit})` : "Flux";
+  const { filters, setFilters } = useChartFilters(`${name}:${fluxLabel}`);
+  const data = useMemo(() => histogramChartData(bins, fluxLabel), [bins, fluxLabel]);
+  const matchingRows = useMemo(() => matchingChartRows(data, filters), [data, filters]);
+  const visibleBins = useMemo(
+    () => (matchingRows ? matchingRows.map((row) => bins[row]) : bins),
+    [bins, matchingRows],
+  );
   const step = bins.length > 1 ? bins[1].center - bins[0].center : 0;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <ChartActions
+        title="Flux Distribution"
+        data={data}
+        filters={filters}
+        onFiltersChange={setFilters}
+        matchingRows={matchingRows}
+      />
+      <p className="text-[0.6875rem] text-muted-foreground">
+        X filters bin centers; Y filters cadence counts. Raw Data lists all histogram bins.
+      </p>
       {series.length > 1 ? (
         <Label className="flex items-center gap-2">
           Flux Column
@@ -646,7 +667,7 @@ function DistributionPanel({
           {processing.message}
         </p>
       ) : null}
-      {count ? (
+      {visibleBins.length ? (
         <ChartContainer
           config={distributionConfig}
           className="min-h-0 aspect-auto w-full min-w-0 flex-1 [&_.recharts-cartesian-axis-tick_text]:font-mono"
@@ -654,7 +675,7 @@ function DistributionPanel({
           <BarChart
             accessibilityLayer
             title="Flux Distribution"
-            data={bins}
+            data={visibleBins}
             margin={{ top: 18, right: 20, bottom: 12, left: 8 }}
           >
             <CartesianGrid stroke="var(--studio-chart-grid)" strokeDasharray="3 3" />
@@ -706,7 +727,9 @@ function DistributionPanel({
           role="status"
           className="min-h-0 grid flex-1 place-items-center px-3 text-center text-xs text-muted-foreground"
         >
-          No finite flux values match the quality filter.
+          {count
+            ? "No bins match these filters. Clear a filter to see the distribution."
+            : "No finite flux values match the quality filter."}
         </p>
       )}
       <CadenceSummary

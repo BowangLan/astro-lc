@@ -4,6 +4,15 @@ import type { KeyboardEvent, PointerEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ChartContainer } from "@/components/ui/chart";
 import type { ChartConfig } from "@/components/ui/chart";
+import { ChartActions } from "./chart-actions";
+import { useChartFilters } from "../hooks/use-chart-filters";
+import {
+  chartAxisDomain,
+  hasAxisFilter,
+  matchesAxisFilter,
+  matchingChartRows,
+} from "../model/chart-data";
+import { cadenceChartData } from "../model/chart-data-adapters";
 import { formatPlotNumber } from "../model/chart-format";
 import type { Cadence } from "../model/layer-cadences";
 import { CadenceReadout } from "./cadence-readout";
@@ -52,6 +61,23 @@ export function LightCurveChart({
   timeline: Timeline;
 }) {
   const [size, setSize] = useState(initialDimension);
+  const { filters, setFilters } = useChartFilters(`${xLabel}:${yLabel}`);
+  const data = useMemo(() => cadenceChartData(series, xLabel, yLabel), [series, xLabel, yLabel]);
+  const matchingRows = useMemo(() => matchingChartRows(data, filters), [data, filters]);
+  const filteredSeries = useMemo(
+    () =>
+      !hasAxisFilter(filters.x) && !hasAxisFilter(filters.y)
+        ? series
+        : series.map((item) => ({
+            ...item,
+            points: item.points.filter(
+              (point) =>
+                matchesAxisFilter(point.time, filters.x) &&
+                matchesAxisFilter(point.flux, filters.y),
+            ),
+          })),
+    [series, filters],
+  );
   const [zoom, setZoom] = useState<Domain | null>(null);
   const { times } = timeline;
   const cadence = useCadenceReadout(times, timeline.index, timeline.onSelect);
@@ -72,7 +98,7 @@ export function LightCurveChart({
     let minFlux = Infinity;
     let maxFlux = -Infinity;
     const visible: PlotSeries[] = [];
-    for (const item of series) {
+    for (const item of filteredSeries) {
       const points = zoom ? sliceRange(item.points, zoom) : item.points;
       for (const { flux } of points) {
         minFlux = Math.min(minFlux, flux);
@@ -80,13 +106,21 @@ export function LightCurveChart({
       }
       visible.push({ ...item, points });
     }
-    const x: Domain = zoom ?? paddedDomain(minTime, maxTime, 0);
-    const y = paddedDomain(minFlux, maxFlux, 0.09);
+    const filteredX = chartAxisDomain(times, filters.x);
+    const x: Domain = zoom
+      ? [Math.max(zoom[0], filteredX[0]), Math.min(zoom[1], filteredX[1])]
+      : filteredX;
+    const y = chartAxisDomain([minFlux, maxFlux], filters.y, 0.09);
     return { visible, x, y, hasTimeRange: maxTime > minTime };
-  }, [series, times, zoom]);
+  }, [filteredSeries, times, zoom, filters]);
 
   const timeAt = (x: number) => plot.x[0] + ((x - frame.x) / frame.width) * (plot.x[1] - plot.x[0]);
-  const controls = timelineControls(timeline, plot.x, xLabel);
+  const eligibleIndices = useMemo(() => {
+    const indices = new Set<number>();
+    for (const item of plot.visible) for (const point of item.points) indices.add(point.index);
+    return [...indices].sort((a, b) => a - b);
+  }, [plot.visible]);
+  const controls = timelineControls(timeline, xLabel, eligibleIndices);
   const { hover, clearHover, rangePreview, pointerHandlers } = usePlotGestures(
     size,
     frame,
@@ -117,6 +151,17 @@ export function LightCurveChart({
 
   return (
     <figure className="flex min-h-0 flex-1 flex-col gap-2">
+      <ChartActions
+        title="Light Curve"
+        data={data}
+        filters={filters}
+        onFiltersChange={(next) => {
+          clearHover();
+          setZoom(null);
+          setFilters(next);
+        }}
+        matchingRows={matchingRows}
+      />
       <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         {readoutIndex !== null ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs tabular-nums">
@@ -162,7 +207,7 @@ export function LightCurveChart({
             type="button"
             variant="outline"
             size="xs"
-            disabled={!plot.hasTimeRange}
+            disabled={!plot.hasTimeRange || !hasPoints}
             onClick={() => zoomToRange(frame.x + frame.width / 4, frame.x + frame.width * 0.75)}
           >
             <ZoomIn aria-hidden="true" /> Zoom In
@@ -463,41 +508,54 @@ function pointsAtTime(series: PlotSeries[], time: number, index: number) {
 
 function timelineControls(
   { times, index, onSelect, idleLabel }: Timeline,
-  [min, max]: Domain,
   label: string,
+  eligibleIndices: readonly number[],
 ) {
-  const first = searchTime(times, min);
-  const last = searchTime(times, max, true) - 1;
+  const visible = eligibleIndices;
+  const first = 0;
+  const last = visible.length - 1;
+  const position = index === null ? -1 : visible.indexOf(index);
   const clamp = (position: number) => Math.max(first, Math.min(last, position));
   const selectedTime = index === null ? undefined : times[index];
 
   function nearestIndex(time: number) {
     if (first > last) return null;
-    const right = clamp(searchTime(times, time));
+    let lo = first,
+      hi = last;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (times[visible[mid]] < time) lo = mid + 1;
+      else hi = mid;
+    }
+    const right = lo;
     const left = Math.max(first, right - 1);
-    return time - times[left] <= times[right] - time ? left : right;
+    return time - times[visible[left]] <= times[visible[right]] - time
+      ? visible[left]
+      : visible[right];
   }
 
   function onKeyDown(event: KeyboardEvent<SVGSVGElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onSelect(null);
+      return;
+    }
     if (first > last) return;
     let next: number | null;
     switch (event.key) {
       case "Home":
-        next = first;
+        next = visible[first];
         break;
       case "End":
-        next = last;
+        next = visible[last];
         break;
       case "ArrowLeft":
       case "ArrowDown":
-        next = clamp((index ?? first) - 1);
+        next = visible[clamp(position - 1)];
         break;
       case "ArrowRight":
       case "ArrowUp":
-        next = clamp((index ?? first - 1) + 1);
-        break;
-      case "Escape":
-        next = null;
+        next = visible[clamp(position + 1)];
         break;
       default:
         return;
@@ -512,10 +570,7 @@ function timelineControls(
       const next = nearestIndex(time);
       if (next !== null) onSelect(next);
     },
-    visibleTime:
-      selectedTime !== undefined && selectedTime >= min && selectedTime <= max
-        ? selectedTime
-        : undefined,
+    visibleTime: selectedTime !== undefined && position >= 0 ? selectedTime : undefined,
     attributes: {
       role: "slider",
       "aria-label": `Cadence timeline, ${label}`,
@@ -528,12 +583,6 @@ function timelineControls(
       onKeyDown,
     },
   };
-}
-
-function paddedDomain(min: number, max: number, padding: number): Domain {
-  if (!Number.isFinite(min) || !Number.isFinite(max)) return [0, 1];
-  const margin = max === min ? Math.max(Math.abs(min) * 0.005, 0.001) : (max - min) * padding;
-  return [min - margin, max + margin];
 }
 
 function ticks([min, max]: Domain, count: number) {
