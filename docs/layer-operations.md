@@ -49,7 +49,7 @@ The operation derives a rejection mask and plotted points. It does not replace `
 
 - Statistical extremes can be real transits, flares, or other astronomical signals. Inspect the clipped curve before interpreting it.
 - The UI does not expose separate lower/upper thresholds, alternative center/spread estimators, or other optional arguments supported by Lightkurve's method.
-- The current implementation filters chart inputs. It does not yet supply a transformed scientific result to downstream operations or processed-data exports. Lightkurve's method returns a new filtered `LightCurve`.
+- Clipping also filters the chosen source for Periodogram and Folded Flux. Processed-data exports and arbitrary configurable operation chains are not available. Lightkurve's method returns a new filtered `LightCurve`.
 - The setting is not persisted to IndexedDB or the FITS file.
 
 #### Implementation Reference
@@ -64,7 +64,7 @@ The operation derives a rejection mask and plotted points. It does not replace `
 
 ### Execution Order
 
-Remove Outliers is currently the only supported layer operation. The studio has no configurable operation chain or reordering UI.
+Remove Outliers is the per-layer operation. Periodogram and Folded Flux additionally support flattening as a shared analysis setting, enabled by default. The studio has no arbitrary configurable operation chain or reordering UI.
 
 The current evaluation order is:
 

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { evaluateThresholdMask } from "@/lib/photometry/sap/sap-photometry";
 import { CadenceReadout } from "./cadence-readout";
+import { ActiveLayerTitle } from "./active-layer-title";
 import type { FitsObservation, FitsPixelFrames } from "../model/fits";
 import { canonicalPixels } from "../model/light-curve-layer";
 import { PixelBrightnessChart } from "./pixel-brightness-chart";
@@ -42,18 +43,11 @@ export function PixelWindow() {
     <StudioWindow
       label="Pixels"
       titleAccessory={
-        activeLayer ? (
-          <span className="inline-flex min-w-0 items-center gap-1.5" title={activeLayer.label}>
-            <span
-              aria-hidden="true"
-              className="size-2 shrink-0 rounded-full"
-              style={{ backgroundColor: activeLayer.color }}
-            />
-            <span className="truncate">{activeLayer.label}</span>
-          </span>
-        ) : visibleLayerCount === 0 && hasDataset ? (
-          <span className="min-w-0 truncate">No visible layers</span>
-        ) : null
+        <ActiveLayerTitle
+          layer={activeLayer}
+          visibleLayerCount={visibleLayerCount}
+          hasDataset={hasDataset}
+        />
       }
       actions={
         frames && !builderOpen ? (

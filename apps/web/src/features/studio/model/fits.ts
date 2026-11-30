@@ -60,6 +60,8 @@ export interface FitsObservation {
   filename?: string | null;
   time: Float64Array;
   timeLabel: string;
+  /** Stored FITS time unit (TUNIT/TIMEUNIT), before any analysis conversion. */
+  timeUnit?: string | null;
   series: FluxSeries[];
   quality: { name: string; flags: Float64Array } | null;
   cadenceno?: Int32Array | null;
@@ -430,6 +432,18 @@ export function extractObservation({ view, hdus }: FitsFile): FitsObservation | 
       mission,
       time: timeArray,
       timeLabel: timeAxisLabel(timeColumn.name, timeColumn.unit, header, primary),
+      timeUnit:
+        timeColumn.unit ??
+        header.get("TIMEUNIT") ??
+        primary.get("TIMEUNIT") ??
+        (/^(?:TMID_BJD|BJD|BTJD|BKJD|MJD|JD)$/.test(timeColumn.name) ||
+        /KEPLER|TESS/i.test(primary.get("TELESCOP") ?? header.get("TELESCOP") ?? "") ||
+        header.has("BJDREFI") ||
+        primary.has("BJDREFI") ||
+        header.has("BJDREF") ||
+        primary.has("BJDREF")
+          ? "d"
+          : null),
       series,
       quality: qualityColumn
         ? {

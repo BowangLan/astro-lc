@@ -10,6 +10,10 @@ import { emptyPixelSelection, selectPixels } from "../model/pixel-selection";
 import type { PixelSelection, PixelSelectionMode } from "../model/pixel-selection";
 import type { ApertureOrigin, SavedAperture } from "../model/saved-aperture";
 
+import { defaultPeriodAnalysis } from "../model/period-analysis";
+import type { PeriodAnalysisSettings } from "../model/period-analysis";
+import { PeriodAnalysisStore } from "./period-analysis-store";
+
 export const emptyLayers: readonly LightCurveLayer[] = [];
 export const emptyApertures: readonly SavedAperture[] = [];
 
@@ -33,6 +37,7 @@ export interface StudioDataset {
   nextApertureId?: number;
   hiddenLayers: ReadonlySet<string>;
   outlierLayers?: ReadonlySet<string>;
+  analysis?: PeriodAnalysisSettings;
 }
 
 export interface ApertureBuilderState {
@@ -61,6 +66,7 @@ export interface StudioState {
 }
 
 export interface StudioActions {
+  configureAnalysis: (changes: Partial<PeriodAnalysisSettings>) => void;
   addDataset: (
     file: File,
     product: SearchProduct | null,
@@ -139,6 +145,7 @@ function resetTransientState(state: StudioState, activeId: number | null): Studi
 export class StudioStore {
   private state: StudioState = initialState;
   private listeners = new Set<() => void>();
+  private analysisStores = new Map<number, PeriodAnalysisStore>();
   private extractionStores = new Map<number, LayerExtractionStore>();
   private playbackTimer: ReturnType<typeof setInterval> | null = null;
   private previewTimer: ReturnType<typeof setTimeout> | null = null;
@@ -154,6 +161,7 @@ export class StudioStore {
       options?.createExtractionStore ?? ((observation) => new LayerExtractionStore(observation));
 
     this.actions = {
+      configureAnalysis: this.configureAnalysis,
       addDataset: this.addDataset,
       activateDataset: this.activateDataset,
       removeDataset: this.removeDataset,
@@ -197,6 +205,16 @@ export class StudioStore {
     return this.extractionStores.get(datasetId) ?? null;
   }
 
+  getAnalysisStore(datasetId: number | null): PeriodAnalysisStore | null {
+    if (datasetId === null) return null;
+    let store = this.analysisStores.get(datasetId);
+    if (!store) {
+      store = new PeriodAnalysisStore();
+      this.analysisStores.set(datasetId, store);
+    }
+    return store;
+  }
+
   private ensureExtractionStore(dataset: StudioDataset): LayerExtractionStore | null {
     if (!dataset.observation) return null;
     const existing = this.extractionStores.get(dataset.id);
@@ -207,6 +225,7 @@ export class StudioStore {
   }
 
   dispose() {
+    for (const store of this.analysisStores.values()) store.close();
     this.clearPlaybackTimer();
     this.clearPreviewTimer();
     for (const store of this.extractionStores.values()) {
@@ -339,6 +358,8 @@ export class StudioStore {
   };
 
   private removeDataset = (id: number) => {
+    this.analysisStores.get(id)?.close();
+    this.analysisStores.delete(id);
     const extractionStore = this.extractionStores.get(id);
     if (extractionStore) {
       extractionStore.close();
@@ -601,6 +622,27 @@ export class StudioStore {
       ),
     }));
     this.syncActiveExtractions();
+  };
+
+  private configureAnalysis = (changes: Partial<PeriodAnalysisSettings>) => {
+    this.updateActiveDataset((item) => {
+      const previous = item.analysis ?? defaultPeriodAnalysis;
+      const invalidate =
+        (changes.search !== undefined && changes.search !== previous.search) ||
+        (changes.hideFlagged !== undefined && changes.hideFlagged !== previous.hideFlagged);
+      return {
+        ...item,
+        analysis: {
+          ...previous,
+          ...changes,
+          selectedIndex: invalidate
+            ? null
+            : changes.selectedIndex === undefined
+              ? previous.selectedIndex
+              : changes.selectedIndex,
+        },
+      };
+    });
   };
 
   private toggleOutliers = (id: string) => {

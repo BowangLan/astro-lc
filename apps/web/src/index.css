@@ -138,11 +138,11 @@
 
 .studio-page {
   height: 100dvh;
-  min-height: 49.5rem;
+  min-height: 100rem;
 }
 
 @media (min-width: 48rem) {
   .studio-page {
-    min-height: 29rem;
+    min-height: 48rem;
   }
 }

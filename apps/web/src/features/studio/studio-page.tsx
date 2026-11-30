@@ -4,7 +4,7 @@ import { DownloadHistory } from "@/features/archive-search/download-history";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { CreateLayerDialog } from "./components/create-layer-dialog";
 import { DatasetWindow } from "./components/dataset-window";
-import { OperationsWindow } from "./components/operations-window";
+import { PeriodAnalysisWindows } from "./components/period-analysis-windows";
 import { PixelWindow } from "./components/pixel-window";
 import { StudioChartPanel } from "./components/studio-chart-panel";
 import { StudioToolbar } from "./components/studio-toolbar";
@@ -44,55 +44,60 @@ function StudioWorkspaceLayout() {
         >
           <ResizablePanel
             id="studio-chart"
-            minSize={wide ? "24rem" : "27rem"}
+            minSize={wide ? "26rem" : "27rem"}
             className={chartPanelClass}
             style={panelStyle}
           >
             <ResizablePanelGroup orientation="vertical" className="touch-pan-y!">
               <ResizablePanel
-                id="light-curve"
-                minSize={wide ? "14rem" : "16rem"}
+                id="flux-workspace"
+                defaultSize="60%"
+                minSize={wide ? "18rem" : "29rem"}
                 className={chartPanelClass}
                 style={panelStyle}
               >
-                <StudioChartPanel />
-              </ResizablePanel>
-              <ResizableHandle
-                withHandle
-                aria-label="Resize light curve and pixel workspace"
-                className={handleClass}
-              />
-              <ResizablePanel
-                id="pixel-workspace"
-                defaultSize={wide ? "40vh" : "12.25rem"}
-                minSize="10rem"
-                className={panelClass}
-                style={panelStyle}
-              >
-                <ResizablePanelGroup orientation="horizontal">
+                <ResizablePanelGroup
+                  orientation={wide ? "horizontal" : "vertical"}
+                  className="touch-pan-y!"
+                >
+                  <ResizablePanel
+                    id="light-curve"
+                    defaultSize={wide ? "70%" : "60%"}
+                    minSize="16rem"
+                    className={chartPanelClass}
+                    style={panelStyle}
+                  >
+                    <StudioChartPanel />
+                  </ResizablePanel>
+                  <ResizableHandle
+                    withHandle
+                    aria-label="Resize light curve and pixels"
+                    className={handleClass}
+                  />
                   <ResizablePanel
                     id="pixels"
-                    defaultSize={wide ? "36vh" : "11rem"}
-                    minSize="7rem"
+                    defaultSize={wide ? "30%" : "40%"}
+                    minSize={wide ? "9rem" : "12rem"}
                     className={panelClass}
                     style={panelStyle}
                   >
                     <PixelWindow />
                   </ResizablePanel>
-                  <ResizableHandle
-                    withHandle
-                    aria-label="Resize pixels and operations"
-                    className={handleClass}
-                  />
-                  <ResizablePanel
-                    id="operations"
-                    minSize="6rem"
-                    className={panelClass}
-                    style={panelStyle}
-                  >
-                    <OperationsWindow />
-                  </ResizablePanel>
                 </ResizablePanelGroup>
+              </ResizablePanel>
+              <ResizableHandle
+                withHandle
+                aria-label="Resize flux workspace and period analysis"
+                className={handleClass}
+              />
+              <ResizablePanel
+                id="period-analysis"
+                defaultSize="40%"
+                minSize={wide ? "24rem" : "48rem"}
+                className={panelClass}
+                style={panelStyle}
+              >
+                <PeriodAnalysisWindows />
               </ResizablePanel>
             </ResizablePanelGroup>
           </ResizablePanel>
