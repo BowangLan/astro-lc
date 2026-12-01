@@ -121,9 +121,10 @@ Some existing APIs perform different work:
   shortest duration. Native Lightkurve wraps Astropy's BLS. Native compiler
   fused multiply-add can still differ from TypeScript floating-point arithmetic;
   this is not a bitwise-equivalence claim.
-- TypeScript Lomb–Scargle reports explained-variance power; native Lightkurve uses
-  its fast implementation and amplitude normalization. Both search the same grid;
-  native fast LS reverses that period set to meet its ascending-frequency requirement.
+- TypeScript Lomb–Scargle follows Lightkurve's equal-weight amplitude normalization
+  and Astropy 8's fast low-rank NUFFT method. FFT/reduction implementations can
+  still differ at floating-point precision. Both search the same grid; native
+  fast LS reverses that period set to meet its ascending-frequency requirement.
 - TypeScript outlier removal returns a rejection mask. Native
   `LightCurve.remove_outliers(return_mask=True)` also constructs a filtered curve.
 - Native PRF uses actual `KeplerPRF`, `TPFModel`, and `TPFModel.fit` sequentially.

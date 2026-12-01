@@ -161,7 +161,7 @@ def prepare_callable(data, case, validation=False):
     if method == "bls":
         notes.append("Common trial-period grid generated inside timing; native Lightkurve uses Astropy BLS, TypeScript ports its fast likelihood search; native fused multiply-add may differ.")
         return lambda: lc.to_periodogram(method="bls", period=trial_periods(lc, options, "bls"), duration=options["durations"]), notes
-    notes.append("Common trial-period grid generated inside timing; native Lightkurve amplitude normalization/fast LS differs from TypeScript explained-variance normalization.")
+    notes.append("Common trial-period grid generated inside timing; both providers use equal-weight amplitude normalization and fast low-rank NUFFT LS; FFT/reduction rounding may differ.")
     notes.append("Native fast LS requires ascending frequencies, so the shared period grid is reversed without changing its trial set.")
     return lambda: lc.to_periodogram(method="lombscargle", period=trial_periods(lc, options, "lomb-scargle")[::-1], normalization="amplitude", ls_method="fast"), notes
 

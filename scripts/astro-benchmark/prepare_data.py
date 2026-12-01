@@ -338,7 +338,7 @@ def prepare(cache: Path, download=False):
         {"id": "lomb-scargle-tess-grid1024", "operation": "periodogram.lomb-scargle", "datasetId": "tess-curve-4096",
          "options": period_options(values["tess-curve-4096"], "lomb-scargle", 1024),
          "notes": ["1024 common trial periods, 0.5–10 days; no flattening.",
-                   "TypeScript reports explained-variance power; Lightkurve reports amplitude normalization using its fast method."]},
+                   "Both providers report equal-weight amplitude power using fast low-rank NUFFT LS; floating-point implementations may differ."]},
     ]
     manifest = {"schemaVersion": 1, "selectionVersion": SELECTION_VERSION, "preparation": producer,
                 "description": "Representative real-data algorithm timing workloads; not correctness tests.",

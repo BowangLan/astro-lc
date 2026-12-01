@@ -47,7 +47,7 @@ const blsOptions: PeriodSearchOptions = {
   frequencyFactor: 10,
 };
 
-test("weighted floating-mean Lomb–Scargle agrees with native Astropy for uneven, gapped timestamps", () => {
+test("equal-weight amplitude Lomb–Scargle agrees with native Lightkurve fast LS for gapped timestamps", () => {
   const input = curve(reference.time, reference.flux, reference.fluxError);
   const options: PeriodSearchOptions = {
     ...blsOptions,
@@ -57,12 +57,25 @@ test("weighted floating-mean Lomb–Scargle agrees with native Astropy for uneve
     frequencyFactor: reference.frequencyFactor,
   };
   const result = searchPeriods(input, options);
-  expect(result.weighting).toBe("weighted");
+  expect(result.weighting).toBe("unweighted");
   expect(result.period.length).toBe(reference.period.length);
   for (let i = 0; i < result.power.length; i++) {
     expect(Math.abs(result.period[i] - reference.period[i])).toBeLessThan(1e-12);
-    expect(Math.abs(result.power[i] - reference.power[i])).toBeLessThan(1e-10);
   }
+  // Lightkurve 2.6.0 / Astropy 8.0.3, to_periodogram(period=reference.period[::-1],
+  // normalization="amplitude", ls_method="fast"), canonicalized to ascending period.
+  // These ordinary regression tolerances do not change the benchmark's exact comparator.
+  const expected = [
+    [0, 0.0003726723338941503],
+    [1, 0.0004410004411513108],
+    [13, 0.000352585946137991],
+    [77, 0.00159687920698295],
+    [111, 0.0017668236812616205],
+    [150, 0.003956722979855293],
+    [157, 0.0018586185713768634],
+  ];
+  for (const [index, amplitude] of expected)
+    expect(Math.abs(result.power[index] - amplitude)).toBeLessThan(1e-12);
   expect(result.period[result.bestIndex]).toBeCloseTo(2.7, 1);
 });
 
@@ -114,7 +127,7 @@ test("period grids are finite and uniform in frequency; impossible or oversized 
   );
 });
 
-test("invalid uncertainties use explicit equal weights", () => {
+test("Lomb–Scargle uses equal weights for valid, invalid, and absent uncertainties", () => {
   const input = curve(
     reference.time,
     reference.flux,
@@ -129,8 +142,13 @@ test("invalid uncertainties use explicit equal weights", () => {
     { ...input, fluxError: undefined },
     { ...blsOptions, method: "lomb-scargle", frequencyFactor: 1 },
   );
+  const validErrors = searchPeriods(
+    { ...input, fluxError: Float64Array.from(reference.fluxError) },
+    { ...blsOptions, method: "lomb-scargle", frequencyFactor: 1 },
+  );
   expect(result.weighting).toBe("unweighted");
   expect(result.power).toEqual(noErrors.power);
+  expect(validErrors.power).toEqual(noErrors.power);
   expect(result.warnings.join(" ")).toContain("equal weights");
 });
 

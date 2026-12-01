@@ -284,8 +284,9 @@ describe("browser astronomy engine", () => {
       expect(actual.result.period).toEqual(expected.period);
       expect(actual.result.curve).toEqual(input);
       expect(actual.result.curve.flux).not.toBe(input.flux);
+      expect(actual.result.powerUnit).toBe(method === "bls" ? null : "e-/s");
       expect(actual.result.powerNormalization).toBe(
-        method === "bls" ? "box-log-likelihood" : "fraction-of-variance",
+        method === "bls" ? "box-log-likelihood" : "amplitude",
       );
     }
     await engine.dispose();

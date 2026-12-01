@@ -62,8 +62,8 @@ function periodogram(
       fluxUnit: options.flatten ? "relative" : input.fluxUnit,
     },
     method,
-    powerNormalization: method === "bls" ? "box-log-likelihood" : "fraction-of-variance",
-    powerUnit: null,
+    powerNormalization: method === "bls" ? "box-log-likelihood" : "amplitude",
+    powerUnit: method === "bls" ? null : options.flatten ? "relative" : (input.fluxUnit ?? null),
   };
 }
 

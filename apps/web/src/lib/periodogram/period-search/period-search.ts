@@ -1,11 +1,12 @@
 /*! Automatic BLS frequency grid adapted from Lightkurve, MIT License; see LICENSE.
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/periodogram.py
- * Floating-mean sinusoidal weighted fits are independently implemented.
+ * BLS and Lomb–Scargle use their dedicated algorithm modules.
  */
+import { lombScargleAmplitude } from "../lomb-scargle/lomb-scargle";
 import { flattenLightCurve } from "../../lightcurve/flatten/flatten-lightcurve";
 import { validatePeriodSearchInput } from "./period-search-validation";
 import { searchBls } from "./bls-search";
-import { median, solveLinear } from "./period-search-numerics";
+import { median } from "./period-search-numerics";
 import type { FluxInput } from "../../lightcurve/light-curve-data";
 import type { PeriodSearchOptions, PeriodSearchResult } from "./period-search-types";
 
@@ -58,6 +59,25 @@ export function searchPeriods(input: FluxInput, options: PeriodSearchOptions): P
     ? flattenLightCurve(input, { windowLength: options.windowLength }).curve
     : input;
   const period = periodGrid(curve, options);
+  if (options.method === "lomb-scargle") {
+    const power = lombScargleAmplitude(curve.time, curve.flux, period);
+    let bestIndex = 0;
+    for (let i = 1; i < power.length; i++) if (power[i] > power[bestIndex]) bestIndex = i;
+    if (!power.every(Number.isFinite) || !(power[bestIndex] > 0))
+      throw new Error("No finite positive-power period was found for this flux layer.");
+    return {
+      curve,
+      period,
+      power,
+      transitTime: new Float64Array(period.length).fill(curve.time[0]),
+      duration: new Float64Array(period.length),
+      bestIndex,
+      weighting: "unweighted",
+      warnings: [
+        "Lomb–Scargle uses equal weights and a floating mean; power is amplitude in flux units (Lightkurve normalization).",
+      ],
+    };
+  }
   const weighted = Boolean(curve.fluxError?.every((value) => Number.isFinite(value) && value > 0));
   const weights = Float64Array.from(curve.time, (_, i) =>
     weighted ? 1 / curve.fluxError![i] ** 2 : 1,
@@ -71,64 +91,21 @@ export function searchPeriods(input: FluxInput, options: PeriodSearchOptions): P
   const variance = centered.reduce((sum, value, i) => sum + weights[i] * (value - mean) ** 2, 0);
   if (!(variance > 0))
     throw new Error("This flux layer is constant; there is no periodic signal to search.");
-  const bls =
-    options.method === "bls"
-      ? searchBls(
-          Float64Array.from(curve.time, (value) => value - curve.time[0]),
-          centered,
-          weights,
-          period,
-          options.durations,
-        )
-      : null;
-  const power = bls?.power ?? new Float64Array(period.length),
-    transitTime = bls?.transitTime ?? new Float64Array(period.length),
-    duration = bls?.duration ?? new Float64Array(period.length);
-  if (bls) {
-    for (let i = 0; i < transitTime.length; i++) transitTime[i] += curve.time[0];
-  } else {
-    transitTime.fill(curve.time[0]);
-    for (let trial = 0; trial < period.length; trial++) {
-      const p = period[trial];
-      const normal = [
-          [0, 0, 0],
-          [0, 0, 0],
-          [0, 0, 0],
-        ],
-        rhs = [0, 0, 0];
-      for (let i = 0; i < curve.time.length; i++) {
-        const angle = (2 * Math.PI * (curve.time[i] - curve.time[0])) / p;
-        const row = [1, Math.cos(angle), Math.sin(angle)],
-          value = centered[i] - mean;
-        for (let j = 0; j < 3; j++) {
-          rhs[j] += weights[i] * value * row[j];
-          for (let k = 0; k < 3; k++) normal[j][k] += weights[i] * row[j] * row[k];
-        }
-      }
-      const fit = solveLinear(
-        normal.map((row) => row.map((value) => value / weightSum)),
-        rhs.map((value) => value / weightSum),
-      );
-      power[trial] = fit
-        ? Math.max(
-            0,
-            Math.min(1, fit.reduce((sum, value, i) => sum + value * rhs[i], 0) / variance),
-          )
-        : 0;
-    }
-  }
+  const { power, transitTime, duration } = searchBls(
+    Float64Array.from(curve.time, (value) => value - curve.time[0]),
+    centered,
+    weights,
+    period,
+    options.durations,
+  );
+  for (let i = 0; i < transitTime.length; i++) transitTime[i] += curve.time[0];
   let bestIndex = 0;
   for (let i = 1; i < power.length; i++) if (power[i] > power[bestIndex]) bestIndex = i;
   if (!(power[bestIndex] > 0))
     throw new Error("No finite positive-power period was found for this flux layer.");
-  const warnings =
-    options.method === "bls"
-      ? [
-          "BLS uses the Astropy fast box search (10 phase bins per shortest duration); power is box-model log-likelihood improvement.",
-        ]
-      : [
-          "Lomb–Scargle uses a floating-mean sinusoid; power is the fraction of weighted variance explained.",
-        ];
+  const warnings = [
+    "BLS uses the Astropy fast box search (10 phase bins per shortest duration); power is box-model log-likelihood improvement.",
+  ];
   if (!weighted)
     warnings.push("Flux uncertainties are missing or invalid; this search uses equal weights.");
   return {
