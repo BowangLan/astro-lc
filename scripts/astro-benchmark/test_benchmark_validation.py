@@ -3,8 +3,10 @@
 import math
 import unittest
 
+from benchmark_cases import BENCHMARK_CASES, build_cases
 from benchmark_validation import (
     CASE_VALIDATION_POLICIES,
+    REQUIRED_FIELDS,
     compare_fields,
     compare_fields_with_policy,
     normalize_validation_policy,
@@ -127,6 +129,54 @@ class ExactOutputTests(unittest.TestCase):
             with self.subTest(case_id=case_id):
                 normalized = normalize_validation_policy(policy)
                 self.assertEqual(normalized["mode"], "tolerance")
+
+    def test_benchmark_case_catalog_has_unique_ids_known_operations_and_valid_policies(self):
+        ids = [spec["id"] for spec in BENCHMARK_CASES]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(len(BENCHMARK_CASES), 13)
+        for spec in BENCHMARK_CASES:
+            with self.subTest(case_id=spec["id"]):
+                self.assertIn(spec["operation"], REQUIRED_FIELDS)
+                if "validation" in spec:
+                    self.assertEqual(CASE_VALIDATION_POLICIES[spec["id"]], spec["validation"])
+                    normalize_validation_policy(spec["validation"])
+
+    def test_build_cases_resolves_options_and_emits_isolated_validation_policies(self):
+        from types import SimpleNamespace
+        import numpy as np
+
+        fake_native = SimpleNamespace(
+            targetid=12345,
+            estimate_centroids=lambda aperture_mask: (
+                SimpleNamespace(value=np.array([10.0, 10.5])),
+                SimpleNamespace(value=np.array([20.0, 20.5])),
+            ),
+            flux=SimpleNamespace(value=np.array([[[100.0, 200.0]]])),
+            flux_bkg=SimpleNamespace(value=np.array([[[5.0, 6.0]]])),
+        )
+        datasets = {
+            "kepler-pixels-473": {"time": {"values": [1.0, 2.0]}},
+            "k2-pixels-512": {"time": {"values": [1.0, 2.0]}},
+            "kepler-cbv-469": {"time": {"values": [1.0, 2.0]}},
+            "kepler-prf-8": {"time": {"values": [1.0, 2.0]}},
+            "tess-curve-4096": {"time": {"values": [1354.0, 1381.0]}},
+        }
+        cases = build_cases(datasets, {"kepler-prf-8": fake_native})
+        by_id = {case["id"]: case for case in cases}
+        self.assertEqual(len(cases), len(BENCHMARK_CASES))
+        self.assertEqual(by_id["fold-tess-period3"]["options"], {"period": 3.0, "epoch": 1354.0})
+        self.assertEqual(by_id["prf-kepler-powell8"]["options"]["star_priors"][0]["targetId"], 12345)
+        self.assertEqual(by_id["lomb-scargle-tess-grid1024"]["validation"], CASE_VALIDATION_POLICIES["lomb-scargle-tess-grid1024"])
+        self.assertNotIn("validation", by_id["sap-kepler-sum"])
+        # Mutating built cases must not mutate catalog definitions.
+        by_id["sap-kepler-sum"]["options"]["flux_method"] = "mutated"
+        by_id["lomb-scargle-tess-grid1024"]["validation"]["fieldTolerances"]["power"]["rtol"] = 999
+        self.assertEqual(BENCHMARK_CASES[0]["options"]["flux_method"], "sum")
+        self.assertEqual(CASE_VALIDATION_POLICIES["lomb-scargle-tess-grid1024"]["fieldTolerances"]["power"]["rtol"], 1e-12)
+        with self.assertRaisesRegex(ValueError, "unknown prepared dataset"):
+            build_cases({}, {})
+        with self.assertRaisesRegex(ValueError, "TargetPixelFile"):
+            build_cases(datasets, {})
 
 
 if __name__ == "__main__":

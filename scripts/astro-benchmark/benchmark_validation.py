@@ -3,6 +3,8 @@
 import math
 
 
+from benchmark_cases import CASE_VALIDATION_POLICIES
+
 SPECIAL_VALUES = {"NaN", "+Infinity", "-Infinity", "-0"}
 REQUIRED_FIELDS = {
     "photometry.sap": {"flux", "fluxError", "centroidCol", "centroidRow"},
@@ -15,60 +17,6 @@ REQUIRED_FIELDS = {
     "lightcurve.outliers": {"mask"},
     "periodogram.bls": {"period", "power", "transitTime", "duration"},
     "periodogram.lomb-scargle": {"period", "power"},
-}
-
-# Deterministic cases default to zero-tolerance bitwise ("exact") equality.
-# Only solver/FFT/spline-backed cases with documented backend precision differences
-# or upstream API asymmetries declare explicit per-field tolerances or optional fields.
-CASE_VALIDATION_POLICIES = {
-    "prf-kepler-powell8": {
-        "mode": "tolerance",
-        "fieldTolerances": {
-            "flux": {"rtol": 1e-6, "atol": 1e-2},
-            "fluxError": {"rtol": 1e-5, "atol": 1e-2},
-        },
-        "optionalFields": ["fluxError"],
-        "reason": (
-            "FITPACK bicubic spline / libm log differences perturb Powell's line search "
-            "(measured max rel ~4.2e-8 in flux); native Lightkurve TPFModel.fit omits fluxError."
-        ),
-    },
-    "flatten-tess-window101": {
-        "mode": "tolerance",
-        "fieldTolerances": {
-            "flux": {"rtol": 1e-11, "atol": 1e-12},
-            "fluxError": {"rtol": 1e-11, "atol": 1e-12},
-            "trend": {"rtol": 1e-11, "atol": 1e-12},
-        },
-        "reason": (
-            "Clipping masks, segment cuts, anchors, interpolation, and division match identically; "
-            "residual differences (~1.5e-13 rel) come from SciPy LAPACK dgelsd Savitzky-Golay coefficients "
-            "and NI_Correlate1D / NumPy reduction order."
-        ),
-    },
-    "flatten-tess-window301": {
-        "mode": "tolerance",
-        "fieldTolerances": {
-            "flux": {"rtol": 1e-10, "atol": 1e-12},
-            "fluxError": {"rtol": 1e-10, "atol": 1e-12},
-            "trend": {"rtol": 1e-10, "atol": 1e-12},
-        },
-        "reason": (
-            "Clipping masks, segment cuts, anchors, interpolation, and division match identically; "
-            "residual differences (~2.2e-12 rel) are dominated by SciPy's unscaled Vandermonde dgelsd "
-            "Savitzky-Golay solve, which has larger coefficient error than TypeScript's scaled solver."
-        ),
-    },
-    "lomb-scargle-tess-grid1024": {
-        "mode": "tolerance",
-        "fieldTolerances": {
-            "power": {"rtol": 1e-12, "atol": 1e-13},
-        },
-        "reason": (
-            "Trial period grid is exact; residual power differences (~1.1e-14 rel, max abs ~5.3e-15) "
-            "come from NumPy PocketFFT / BLAS / libm trigonometric moment construction in Astropy 8 LRA NUFFT."
-        ),
-    },
 }
 
 

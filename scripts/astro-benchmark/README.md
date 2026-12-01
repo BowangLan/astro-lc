@@ -87,9 +87,11 @@ PLD and first-order PLD with four PCA components; SFF with twenty windows/five b
 CBV Gaussian-prior correction with eight vectors; flatten windows 101 and 301;
 three-day folding; iterative five-sigma outlier rejection; and BLS/Lomb–Scargle
 searches on a shared 1,024-trial period grid with preprocessing disabled.
-PRF uses eight frames and explicitly bounded Powell fitting. The generated
-`manifest.cases[].options` stores the actual settings; `manifest.cases[].notes`
-describes workload-specific limitations.
+PRF uses eight frames and explicitly bounded Powell fitting. The case catalog,
+derived-option builders, and per-case validation policies live in
+`benchmark_cases.py`; `prepare_data.py` resolves them into the generated
+`manifest.cases[].options`, `.notes`, and `.validation` fields without invalidating
+cached dataset receipts when only cases change.
 
 ## Timing boundary
 
@@ -166,8 +168,9 @@ retain their order.
 
 Four solver/FFT/spline-backed cases declare explicit per-field numerical tolerances
 (checked via `|a - b| <= atol + rtol * max(|a|, |b|)`, never permitting nonfinite
-mismatches) and/or allowlisted optional fields in `benchmark_validation.py`
-(`CASE_VALIDATION_POLICIES`, overridable per case via `manifest.cases[].validation`):
+mismatches) and/or allowlisted optional fields in `benchmark_cases.py`
+(`BENCHMARK_CASES` / `CASE_VALIDATION_POLICIES`, emitted into and overridable via
+`manifest.cases[].validation`):
 
 | Case                         | Tolerated fields                                                          | Optional fields | Rationale                                                                                      |
 | ---------------------------- | ------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------- |
@@ -241,6 +244,25 @@ The CLI exits zero when all cases are `exact`, `within-tolerance`, or `not-compa
 with no errors, and exits nonzero for `mismatch`, `unavailable`, failed timing cells,
 or if no supported measurement succeeded. Reports retain all completed measurements,
 including timings for differing outputs.
+
+## Add or edit benchmark cases
+
+Benchmark cases, dataset-derived option builders (`prf_priors`, `period_options`,
+`fold_options`), and per-case validation policies live together in
+`benchmark_cases.py` (`BENCHMARK_CASES`).
+
+1. Add or edit an entry in `BENCHMARK_CASES` (omit `validation` to keep
+   zero-tolerance exact equality; add `validation` only for documented
+   solver/FFT/spline tolerances or one-sided optional fields).
+2. If introducing a brand-new operation name, also add its required output
+   columns to `REQUIRED_FIELDS` in `benchmark_validation.py` and implement the
+   operation in the providers.
+3. Keep `benchmark_cases.py` module-level imports stdlib-only (import `numpy`
+   lazily inside dataset-derived helpers) so `benchmark.py` continues to run
+   under standard Python.
+4. Run `bun run benchmark:astro:prepare` (offline) to regenerate
+   `.cache/astro-benchmark/manifest.json`; cached dataset JSONs and receipts are
+   reused unchanged because dataset preparation only hashes `prepare_data.py`.
 
 ## Add Rust, Go, WASM, or another implementation
 

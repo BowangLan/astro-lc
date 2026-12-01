@@ -331,6 +331,7 @@ def run(args):
                         "cpuCount": os.cpu_count(), "orchestratorPython": platform.python_version(), "git": git_metadata()},
         "providers": providers, "cases": cases,
         "harness": {"runnerSha256": digest(HERE / "benchmark.py"),
+                    "casesSha256": digest(HERE / "benchmark_cases.py"),
                     "timingSha256": digest(HERE / "benchmark_timing.py"),
                     "validationSha256": digest(HERE / "benchmark_validation.py"),
                     "registry": {"path": str(args.registry.resolve()), "sha256": digest(args.registry)}},

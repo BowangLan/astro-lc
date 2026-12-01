@@ -17,6 +17,7 @@ import requests
 from astropy.io import fits
 
 from benchmark import validate_artifact_path
+from benchmark_cases import build_cases
 
 ROOT = Path(__file__).resolve().parents[2]
 PRODUCTS = ROOT / "scripts/lightkurve-parity/products.json"
@@ -210,37 +211,6 @@ def attach_cbvs(dataset, native, path, source):
     dataset["provenance"]["sources"].append(source)
 
 
-def prf_priors(native):
-    centroid_col, centroid_row = native.estimate_centroids(aperture_mask="pipeline")
-    flux = native.flux.value
-    background = native.flux_bkg.value
-    return {
-        "star_priors": [{"col": {"kind": "gaussian", "mean": float(np.nanmedian(centroid_col.value)),
-                                  "variance": float(np.nanstd(centroid_col.value) ** 2)},
-                         "row": {"kind": "gaussian", "mean": float(np.nanmedian(centroid_row.value)),
-                                  "variance": float(np.nanstd(centroid_row.value) ** 2)},
-                         "flux": {"kind": "uniform", "lower": float(0.5 * np.nanmax(flux[0])),
-                                   "upper": float(2 * np.nansum(flux[0]) + 1e-10)},
-                         "targetId": int(native.targetid)}],
-        "background_prior": {"flux": {"kind": "gaussian", "mean": float(np.nanmedian(background)),
-                                       "variance": float(max(np.nanstd(background) ** 2, 1e-12))}},
-        "fit_background": True, "fit_focus": False, "fit_motion": False,
-        "loss_function": "poisson", "optimizer_method": "powell", "max_iter": 50, "tol": 1e-4,
-    }
-
-
-def period_options(dataset, method, trials):
-    time = np.asarray(dataset["time"]["values"])
-    span = float(time[-1] - time[0])
-    minimum, maximum = 0.5, 10.0
-    # Place the desired last grid point strictly inside the range so both IEEE-754
-    # implementations produce the same bounded workload even at floor boundaries.
-    step = (1 / minimum - 1 / maximum) / (trials - 0.5)
-    factor = step * span ** 2 / 0.1 if method == "bls" else step * 5 * span
-    return {"minimumPeriod": minimum, "maximumPeriod": maximum, "frequencyFactor": factor,
-            "durations": [0.1, 0.2], "flatten": False, "windowLength": 101}
-
-
 def producer_identity():
     import astropy
     import lightkurve
@@ -304,45 +274,15 @@ def prepare(cache: Path, download=False):
                          "sha256": digest(target), "provenance": data["provenance"]})
         natives[identifier] = native
         values[identifier] = data
-    cases = [
-        {"id": "sap-kepler-sum", "operation": "photometry.sap", "datasetId": "kepler-pixels-473",
-         "options": {"aperture_mask": "pipeline", "flux_method": "sum", "centroid_method": "moments"}},
-        {"id": "sap-k2-mean", "operation": "photometry.sap", "datasetId": "k2-pixels-512",
-         "options": {"aperture_mask": "pipeline", "flux_method": "mean", "centroid_method": "moments"}},
-        {"id": "pld-kepler-default", "operation": "correctors.pld", "datasetId": "kepler-pixels-473",
-         "options": {"random_seed": 42}},
-        {"id": "pld-k2-order1-pca4", "operation": "correctors.pld", "datasetId": "k2-pixels-512",
-         "options": {"pld_order": 1, "pca_components": 4, "random_seed": 42}},
-        {"id": "sff-k2-windows20", "operation": "correctors.sff", "datasetId": "k2-pixels-512",
-         "options": {"windows": 20, "bins": 5, "timescale": 1.5, "restore_trend": False, "random_seed": 42},
-         "notes": ["Fixed pipeline SAP input and centroids prepared once outside timing."]},
-        {"id": "cbv-kepler-gaussian8", "operation": "correctors.cbv", "datasetId": "kepler-cbv-469",
-         "options": {"solver": "gaussian_prior", "cbv_type": ["SingleScale"], "cbv_indices": [list(range(1, 9))], "alpha": 1e-4}},
-        {"id": "prf-kepler-powell8", "operation": "photometry.prf", "datasetId": "kepler-prf-8",
-         "options": prf_priors(natives["kepler-prf-8"]),
-         "notes": ["Eight real cadences, one star, background fitted; 50 Powell iterations maximum.",
-                   "Both initialize each frame from priors by default. TypeScript also estimates flux uncertainties and supports opt-in warm starts; native TPFModel.fit returns no uncertainties.",
-                   "Native calls Lightkurve TPFModel.fit sequentially; PRFPhotometry.run(parallel=False) uses removed itertools.imap in Lightkurve 2.6.0."]},
-        {"id": "flatten-tess-window101", "operation": "lightcurve.flatten", "datasetId": "tess-curve-4096",
-         "options": {"windowLength": 101, "polyorder": 2, "breakTolerance": 5, "iterations": 3, "sigma": 3}},
-        {"id": "flatten-tess-window301", "operation": "lightcurve.flatten", "datasetId": "tess-curve-4096",
-         "options": {"windowLength": 301, "polyorder": 2, "breakTolerance": 5, "iterations": 3, "sigma": 3}},
-        {"id": "fold-tess-period3", "operation": "lightcurve.fold", "datasetId": "tess-curve-4096",
-         "options": {"period": 3.0, "epoch": float(values["tess-curve-4096"]["time"]["values"][0])}},
-        {"id": "outliers-tess-sigma5", "operation": "lightcurve.outliers", "datasetId": "tess-curve-4096",
-         "options": {}, "notes": ["Production TypeScript mask uses iterative 5-sigma clipping, up to five iterations."]},
-        {"id": "bls-tess-grid1024", "operation": "periodogram.bls", "datasetId": "tess-curve-4096",
-         "options": period_options(values["tess-curve-4096"], "bls", 1024),
-         "notes": ["1024 common trial periods, 0.5–10 days, durations 0.1 and 0.2 days; no flattening.",
-                   "TypeScript ports the Astropy fast BLS likelihood search and reference ARM64 contracted multiply-add operations."]},
-        {"id": "lomb-scargle-tess-grid1024", "operation": "periodogram.lomb-scargle", "datasetId": "tess-curve-4096",
-         "options": period_options(values["tess-curve-4096"], "lomb-scargle", 1024),
-         "notes": ["1024 common trial periods, 0.5–10 days; no flattening.",
-                   "Both providers report equal-weight amplitude power using fast low-rank NUFFT LS; floating-point implementations may differ."]},
-    ]
-    manifest = {"schemaVersion": 1, "selectionVersion": SELECTION_VERSION, "preparation": producer,
-                "description": "Representative real-data algorithm timing workloads; not correctness tests.",
-                "datasets": datasets, "cases": cases}
+    cases = build_cases(values, natives)
+    manifest = {
+        "schemaVersion": 1,
+        "selectionVersion": SELECTION_VERSION,
+        "preparation": {**producer, "casesSha256": digest(Path(__file__).with_name("benchmark_cases.py"))},
+        "description": "Representative real-data algorithm timing workloads; not correctness tests.",
+        "datasets": datasets,
+        "cases": cases,
+    }
     path = cache / "manifest.json"
     write_json(path, manifest)
     print(f"Prepared {len(datasets)} datasets and {len(cases)} cases: {path}", file=sys.stderr)
