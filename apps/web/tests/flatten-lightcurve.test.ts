@@ -53,6 +53,31 @@ test("flatten preserves constant and short curves and missing flux row identitie
   expect(flattenLightCurve(curve([])).trend.length).toBe(0);
 });
 
+test("flatten scales uncertainties by the signed trend, as Lightkurve does", () => {
+  // Lightkurve 2.6.0: flux_err / trend_signal, also for negative flux baselines.
+  const input = curve([-4, -4, -4, -4, -4]);
+  const { curve: flat, trend } = flattenLightCurve(input);
+  expect([...trend]).toEqual([-4, -4, -4, -4, -4]);
+  expect([...flat.flux]).toEqual([1, 1, 1, 1, 1]);
+  expect([...flat.fluxError!]).toEqual([-0.005, -0.005, -0.005, -0.005, -0.005]);
+  expect([...input.fluxError!]).toEqual([0.02, 0.02, 0.02, 0.02, 0.02]);
+});
+
+test("flatten matches SciPy extrapolation of clipped rows between short segments", () => {
+  const input = curve([90, 10, 11, 12, 13, 14, 20, 21, 22, 23, 24, -90]);
+  input.time = Float64Array.from(input.time, (_, i) => i * 0.13 + (i >= 6 ? 2.7 : 0));
+  const { curve: flat, trend } = flattenLightCurve(input, { sigma: 2 });
+  // Generated independently with installed Lightkurve 2.6.0 / SciPy 1.18.1:
+  // LightCurve(time=input.time, flux=input.flux, flux_err=[.02]*12)
+  //   .flatten(window_length=101, sigma=2, return_trend=True)
+  // The excursions at either end are clipped. Each short segment is fit by
+  // its median, isolating interpolation from polynomial-solver roundoff.
+  expect([...trend]).toEqual([12, 12, 12, 12, 12, 12, 22, 22, 22, 22, 22, 21.999999999999996]);
+  expect(flat.flux[0]).toBe(7.5);
+  expect(flat.flux[11]).toBe(-4.090909090909092);
+  expect(flat.sourceIndices).toBe(input.sourceIndices);
+});
+
 test("flatten rejects unusable contracts and invalid scientific settings", () => {
   const input = curve([1, 2, 3, 4, 5]);
   expect(() => flattenLightCurve(input, { iterations: 0 })).toThrow("iterations");

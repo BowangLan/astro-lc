@@ -1,5 +1,8 @@
 /*! Gap-aware iterative flattening adapted from Lightkurve, MIT License; see LICENSE.
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/lightcurve.py
+ * Linear interpolation evaluation adapted from SciPy 1.18.1, BSD-3-Clause;
+ * see SCIPY-LICENSE.
+ * https://github.com/scipy/scipy/blob/e4e854eaa8f18d807cd3496028e257e36caa93cc/scipy/interpolate/_interpolate.py
  * The Savitzky–Golay polynomial projection is independently implemented here.
  */
 import type { FluxInput } from "../light-curve-data";
@@ -145,9 +148,16 @@ export function flattenLightCurve(input: FluxInput, options: FlattenOptions = {}
       const leftAnchor = anchors[right - 1],
         rightAnchor = anchors[right];
       const leftTime = input.time[rows[leftAnchor]],
-        delta = input.time[rows[rightAnchor]] - leftTime;
-      const fraction = delta > 0 ? (input.time[i] - leftTime) / delta : 0;
-      trend[i] = fitted[leftAnchor] + fraction * (fitted[rightAnchor] - fitted[leftAnchor]);
+        rightTime = input.time[rows[rightAnchor]],
+        delta = rightTime - leftTime;
+      // SciPy's interp1d uses two independently computed de Boor weights,
+      // including for extrapolation. Rewriting as left + fraction * (right -
+      // left), or using 1 - fraction, changes its floating-point evaluation.
+      trend[i] =
+        delta > 0
+          ? ((input.time[i] - leftTime) / delta) * fitted[rightAnchor] +
+            ((rightTime - input.time[i]) / delta) * fitted[leftAnchor]
+          : fitted[leftAnchor];
     }
     if (!changed) break;
   }
@@ -161,7 +171,7 @@ export function flattenLightCurve(input: FluxInput, options: FlattenOptions = {}
       ...input,
       flux: Float64Array.from(input.flux, (value, i) => value / trend[i]),
       fluxError: input.fluxError
-        ? Float64Array.from(input.fluxError, (value, i) => value / Math.abs(trend[i]))
+        ? Float64Array.from(input.fluxError, (value, i) => value / trend[i])
         : undefined,
     },
     trend,
