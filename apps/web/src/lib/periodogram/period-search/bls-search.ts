@@ -2,11 +2,14 @@
  * https://github.com/astropy/astropy/blob/b31ef844b284a16ce40ad44468de233ccf8be052/astropy/timeseries/periodograms/bls/bls.c
  * https://github.com/astropy/astropy/blob/b31ef844b284a16ce40ad44468de233ccf8be052/astropy/timeseries/periodograms/bls/core.py
  */
+import { fusedMultiplyAdd } from "../../numerics/ieee754/ieee754-arithmetic";
 
 /** Astropy's fast BLS likelihood objective, with its default ten-bin oversampling.
  * Inputs are relative days, median-centered flux, and inverse flux variances.
  * Keep prefix sums, phase padding, loop order and likelihood multiplication order
  * aligned with run_bls; changing them changes the fitted model or floating point.
+ * Explicit FMA follows the contracted operations in the native arm64 build;
+ * prefix sums, weight sums, divisions and likelihood products stay unfused.
  */
 export function searchBls(
   time: Float64Array,
@@ -35,7 +38,7 @@ export function searchBls(
   let total = 0;
   let weightSum = 0;
   for (let i = 0; i < time.length; i++) {
-    total += centered[i] * weights[i];
+    total = fusedMultiplyAdd(centered[i], weights[i], total);
     weightSum += weights[i];
   }
   for (let trial = 0; trial < periods.length; trial++) {
@@ -44,9 +47,9 @@ export function searchBls(
     sum.fill(0, 0, bins + 1);
     count.fill(0, 0, bins + 1);
     for (let i = 0; i < time.length; i++) {
-      const phase = time[i] - period * Math.floor(time[i] / period);
+      const phase = fusedMultiplyAdd(-period, Math.floor(time[i] / period), time[i]);
       const bin = Math.trunc(phase / binDuration) + 1;
-      sum[bin] += centered[i] * weights[i];
+      sum[bin] = fusedMultiplyAdd(centered[i], weights[i], sum[bin]);
       count[bin] += weights[i];
     }
     // This reproduces run_bls's boundary convention, including the partial last bin.
@@ -74,7 +77,7 @@ export function searchBls(
         if (outsideMean >= insideMean && score > best) {
           best = score;
           duration[trial] = width * binDuration;
-          transitTime[trial] = (start * binDuration + 0.5 * duration[trial]) % period;
+          transitTime[trial] = fusedMultiplyAdd(start, binDuration, 0.5 * duration[trial]) % period;
         }
       }
     }

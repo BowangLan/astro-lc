@@ -33,6 +33,25 @@ test("fast BLS matches Astropy weighted likelihood, duration grid, and padded ph
   expect([...result.transitTime]).toEqual([0.075, 0.1, 0.36250000000000004, 0.8875000000000001]);
 });
 
+test("fast BLS preserves native contracted weighted sums for nonbinary uncertainties", () => {
+  // Astropy 8.0.3 arm64 fast BLS reference, using the synthetic sequence above.
+  // Separate multiply/add loses last bits in both global and phase-bin sums.
+  const uncertainties = Float64Array.from(time, (_, i) => [0.3, 0.7, 1.1][i % 3]);
+  const nonbinaryFlux = Float64Array.from(flux, (value, i) => value + [0.03, 0.07, 0.11][i % 3]);
+  const result = searchBls(
+    time,
+    Float64Array.from(nonbinaryFlux, (value) => value - median(nonbinaryFlux)),
+    Float64Array.from(uncertainties, (e) => 1 / (e * e)),
+    periods,
+    durations,
+  );
+  expect([...result.power]).toEqual([
+    41.134808024791255, 7.626292711128832, 11.012140017644784, 18.809995602505843,
+  ]);
+  expect([...result.duration]).toEqual([0.125, 0.2, 0.2, 0.125]);
+  expect([...result.transitTime]).toEqual([0.075, 0.1, 0.36250000000000004, 0.8875000000000001]);
+});
+
 test("fast BLS matches Astropy without uncertainties", () => {
   const result = searchBls(
     time,

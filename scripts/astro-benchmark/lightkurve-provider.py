@@ -159,7 +159,7 @@ def prepare_callable(data, case, validation=False):
         return lambda: lc.remove_outliers(sigma=5, maxiters=5, return_mask=True), notes
     method = "bls" if operation == "periodogram.bls" else "lombscargle"
     if method == "bls":
-        notes.append("Common trial-period grid generated inside timing; native Lightkurve uses Astropy BLS, TypeScript ports its fast likelihood search; native fused multiply-add may differ.")
+        notes.append("Common trial-period grid generated inside timing; native Lightkurve uses Astropy BLS, TypeScript ports its fast likelihood search and reference ARM64 contracted multiply-add operations.")
         return lambda: lc.to_periodogram(method="bls", period=trial_periods(lc, options, "bls"), duration=options["durations"]), notes
     notes.append("Common trial-period grid generated inside timing; both providers use equal-weight amplitude normalization and fast low-rank NUFFT LS; FFT/reduction rounding may differ.")
     notes.append("Native fast LS requires ascending frequencies, so the shared period grid is reversed without changing its trial set.")
