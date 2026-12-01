@@ -3,7 +3,14 @@
 import math
 import unittest
 
-from benchmark_validation import compare_fields, validate_case_outputs, validation_fields
+from benchmark_validation import (
+    CASE_VALIDATION_POLICIES,
+    compare_fields,
+    compare_fields_with_policy,
+    normalize_validation_policy,
+    validate_case_outputs,
+    validation_fields,
+)
 
 
 class ExactOutputTests(unittest.TestCase):
@@ -42,6 +49,78 @@ class ExactOutputTests(unittest.TestCase):
         self.assertIn("Reference reference unavailable", other["validation"]["reason"])
         with self.assertRaisesRegex(ValueError, "No scientific output contract"):
             validation_fields(other, "future.operation")
+
+    def test_tolerance_policy_allows_bounded_drift_and_keeps_other_fields_exact(self):
+        policy = {"mode": "tolerance", "fieldTolerances": {"power": {"rtol": 1e-12, "atol": 1e-13}}}
+        # Exact values remain exact (no toleratedFields recorded).
+        diffs, tolerated, skipped = compare_fields_with_policy({"period": [1.0], "power": [2.0]}, {"period": [1.0], "power": [2.0]}, policy)
+        self.assertEqual((diffs, tolerated, skipped), ([], [], []))
+        # Small drift in power passes with stats; 1-ULP drift in unlisted period still fails.
+        diffs, tolerated, _ = compare_fields_with_policy({"period": [1.0], "power": [2.0]}, {"period": [1.0], "power": [2.0 + 1e-12]}, policy)
+        self.assertEqual(diffs, [])
+        self.assertEqual(tolerated[0]["field"], "validationOutput.fields.power")
+        self.assertEqual(tolerated[0]["differingCount"], 1)
+        diffs, _, _ = compare_fields_with_policy({"period": [1.0], "power": [2.0]}, {"period": [math.nextafter(1.0, math.inf)], "power": [2.0]}, policy)
+        self.assertEqual(diffs[0]["field"], "validationOutput.fields.period")
+        # Exceeding power tolerance fails and reports tolerance + max diffs.
+        diffs, _, _ = compare_fields_with_policy({"period": [1.0], "power": [2.0]}, {"period": [1.0], "power": [2.0 + 1e-9]}, policy)
+        self.assertEqual(diffs[0]["field"], "validationOutput.fields.power")
+        self.assertEqual(diffs[0]["tolerance"], {"rtol": 1e-12, "atol": 1e-13})
+        self.assertGreater(diffs[0]["maxAbsDiff"], 0)
+
+    def test_tolerance_mode_never_accepts_nonfinite_mismatches_but_allows_signed_zero(self):
+        policy = {"mode": "tolerance", "fieldTolerances": {"flux": {"rtol": 1e-6, "atol": 1e-6}}}
+        diffs, tolerated, _ = compare_fields_with_policy({"flux": ["-0", "NaN", "+Infinity"]}, {"flux": [0, "NaN", "+Infinity"]}, policy)
+        self.assertEqual(diffs, [])
+        self.assertEqual(tolerated[0]["differingCount"], 1)
+        for bad in [["NaN", "NaN", "+Infinity"], [0, 0, "+Infinity"], [0, "NaN", "-Infinity"]]:
+            diffs, _, _ = compare_fields_with_policy({"flux": [0, "NaN", "+Infinity"]}, {"flux": bad}, policy)
+            self.assertEqual(len(diffs), 1)
+
+    def test_optional_field_skipped_when_one_sided_but_checked_when_present_on_both(self):
+        policy = {
+            "mode": "tolerance",
+            "fieldTolerances": {"flux": {"rtol": 1e-6, "atol": 1e-2}, "fluxError": {"rtol": 1e-5, "atol": 1e-2}},
+            "optionalFields": ["fluxError"],
+        }
+        diffs, tolerated, skipped = compare_fields_with_policy({"flux": [100.0]}, {"flux": [100.0], "fluxError": [1.0]}, policy)
+        self.assertEqual((diffs, tolerated), ([], []))
+        self.assertEqual(skipped, [{"field": "validationOutput.fields.fluxError", "missingFrom": "reference"}])
+        # Present on both sides -> compared using its tolerance.
+        diffs, _, skipped = compare_fields_with_policy({"flux": [100.0], "fluxError": [1.0]}, {"flux": [100.0], "fluxError": [5.0]}, policy)
+        self.assertEqual(skipped, [])
+        self.assertEqual(diffs[0]["field"], "validationOutput.fields.fluxError")
+
+    def test_strict_exact_overrides_case_tolerance_and_optional_fields(self):
+        reference = {"provider": {"id": "lightkurve", "version": "2.6.0"}, "status": "ok",
+                     "validationOutput": {"schemaVersion": 1, "fields": {"flux": [60000.0]}}}
+        other = {"provider": {"id": "typescript", "version": "ts-1"}, "status": "ok",
+                 "validationOutput": {"schemaVersion": 1, "fields": {"flux": [60000.001], "fluxError": [12.0]}}}
+        case = {"id": "prf-kepler-powell8", "operation": "photometry.prf"}
+        tolerant = validate_case_outputs(case, [reference, other], "lightkurve", strict_exact=False)
+        self.assertEqual(tolerant["status"], "within-tolerance")
+        self.assertEqual(other["validation"]["status"], "within-tolerance")
+        strict = validate_case_outputs(case, [reference, other], "lightkurve", strict_exact=True)
+        self.assertEqual(strict["status"], "mismatch")
+        self.assertEqual(len(other["validation"]["differences"]), 2)
+
+    def test_invalid_validation_policies_are_rejected(self):
+        for bad in [
+            "exact",
+            {"mode": "approximate"},
+            {"mode": "exact", "fieldTolerances": {"flux": {"rtol": 1e-6}}},
+            {"mode": "exact", "optionalFields": ["fluxError"]},
+            {"mode": "tolerance", "fieldTolerances": {"flux": {"rtol": -1}}},
+            {"mode": "tolerance", "fieldTolerances": {"flux": {"atol": float("nan")}}},
+            {"mode": "tolerance", "fieldTolerances": {"flux": {"rtol": True}}},
+            {"mode": "tolerance", "optionalFields": [""]},
+        ]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                normalize_validation_policy(bad)
+        for case_id, policy in CASE_VALIDATION_POLICIES.items():
+            with self.subTest(case_id=case_id):
+                normalized = normalize_validation_policy(policy)
+                self.assertEqual(normalized["mode"], "tolerance")
 
 
 if __name__ == "__main__":

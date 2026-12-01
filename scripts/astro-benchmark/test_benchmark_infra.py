@@ -129,8 +129,41 @@ class BenchmarkRunnerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         report = self.read_report()
         self.assertEqual(report["configuration"]["referenceProviderId"], "lightkurve")
+        self.assertEqual(report["configuration"]["strictExact"], False)
         self.assertEqual(report["validationCounts"]["exact"], 1)
         self.assertEqual([value["providerId"] for value in report["validation"][0]["comparisons"]], ["good", "same"])
+
+    def test_case_tolerance_policy_passes_and_strict_exact_overrides_it(self):
+        manifest = json.loads(self.manifest.read_text())
+        manifest["cases"][0]["validation"] = {
+            "mode": "tolerance",
+            "fieldTolerances": {"flux": {"rtol": 1e-12, "atol": 1e-12}},
+            "reason": "Allow tiny floating-point drift in flux for stub test.",
+        }
+        self.manifest.write_text(json.dumps(manifest))
+        self.providers("good", "mismatch")
+        ok = self.run_cli("--case", "sap-basic", "--reference-provider", "good")
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+        report = self.read_report()
+        self.assertEqual(report["validationCounts"]["within-tolerance"], 1)
+        self.assertEqual(report["validation"][0]["status"], "within-tolerance")
+        self.assertEqual(report["validation"][0]["comparisons"][0]["toleratedFields"][0]["field"], "validationOutput.fields.flux")
+        self.assertIn("within tolerance", ok.stdout)
+        strict = self.run_cli("--case", "sap-basic", "--reference-provider", "good", "--strict-exact")
+        self.assertEqual(strict.returncode, 1)
+        strict_report = self.read_report()
+        self.assertEqual(strict_report["configuration"]["strictExact"], True)
+        self.assertEqual(strict_report["validationCounts"]["mismatch"], 1)
+
+    def test_invalid_manifest_validation_policy_fails_before_running_providers(self):
+        manifest = json.loads(self.manifest.read_text())
+        manifest["cases"][0]["validation"] = {"mode": "exact", "fieldTolerances": {"flux": {"rtol": 1e-6}}}
+        self.manifest.write_text(json.dumps(manifest))
+        self.providers("good")
+        result = self.run_cli("--case", "sap-basic")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("fieldTolerances", result.stderr)
+        self.assertFalse(self.report.exists())
 
     def test_missing_output_or_failed_reference_never_passes_equality(self):
         for modes, reference in [(('good', 'missing-validation'), 'good'), (('reported-error', 'good'), 'reported-error')]:

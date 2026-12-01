@@ -1,10 +1,11 @@
 # Core astronomy benchmarks
 
 Performance benchmarks for the production TypeScript algorithms and the installed
-native Lightkurve package, with an exact scientific-output check for every selected
-case/version. Validation runs outside timing and uses the same small workload catalog;
-it does not enumerate parameters. No browser, application server, or worker transport
-is required.
+native Lightkurve package, with an untimed scientific-output check for every selected
+case/version (zero-tolerance exact by default, with explicit per-case tolerances for
+solver/FFT/spline-backed cases). Validation runs outside timing and uses the same
+small workload catalog; it does not enumerate parameters. No browser, application
+server, or worker transport is required.
 
 ## Run
 
@@ -20,8 +21,9 @@ bun run benchmark:astro:prepare
 bun run benchmark:astro list
 bun run benchmark:astro run
 
-# Smaller selection or longer measurement runs.
+# Smaller selection, strict 0-ULP audit, or longer measurement runs.
 bun run benchmark:astro run --case '*pld*' --samples 10 --warmup 3
+bun run benchmark:astro run --strict-exact
 bun run benchmark:astro run --provider typescript --case '*flatten*'
 bun run benchmark:astro run --samples 10 --threads 1 --timeout 300
 
@@ -140,7 +142,7 @@ Some existing APIs perform different work:
 Read the case/provider notes alongside timing results. Faster API execution does
 not imply equal scientific outputs or accuracy.
 
-## Exact output checks
+## Scientific output checks
 
 Every provider reloads its input and runs the operation once outside timing.
 Stochastic operations reset to `case.options.random_seed` (42 by default), so the
@@ -154,12 +156,31 @@ is compared to that reference; if all match the reference they match one another
 A mismatch identifies disagreement with the reference, not which algorithm is correct.
 Single-provider runs explicitly report `not-compared`, never `exact`.
 
-Comparison uses exact numeric values with **zero tolerance and no rounding**.
-Storage dtypes are excluded; a float32 value promoted to float64 compares using its
-exact represented value. Signed zero and infinity signs are preserved; matching
-NaNs compare equal. No power normalization, fitted offsets, or epoch adjustment
-is applied. Periodogram columns are sorted together by ascending period because
-native fast LS emits the shared grid in reverse order. Duplicates retain their order.
+By default, all deterministic cases (SAP, PLD, SFF, CBV, fold, outliers, BLS, plus
+any unlisted field or new case) use **zero-tolerance exact numeric equality** with
+no rounding. Storage dtypes are excluded; a float32 value promoted to float64 compares
+using its exact represented value. Signed zero and infinity signs are preserved;
+matching NaNs compare equal. Periodogram columns are sorted together by ascending
+period because native fast LS emits the shared grid in reverse order. Duplicates
+retain their order.
+
+Four solver/FFT/spline-backed cases declare explicit per-field numerical tolerances
+(checked via `|a - b| <= atol + rtol * max(|a|, |b|)`, never permitting nonfinite
+mismatches) and/or allowlisted optional fields in `benchmark_validation.py`
+(`CASE_VALIDATION_POLICIES`, overridable per case via `manifest.cases[].validation`):
+
+| Case                         | Tolerated fields                                                          | Optional fields | Rationale                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------- |
+| `lomb-scargle-tess-grid1024` | `power` (`rtol=1e-12`, `atol=1e-13`); `period` is exact                   | —               | PocketFFT / BLAS / `libm` moment roundoff in Astropy 8 LRA NUFFT                               |
+| `flatten-tess-window101`     | `flux`, `fluxError`, `trend` (`rtol=1e-11`, `atol=1e-12`)                 | —               | SciPy LAPACK `dgelsd` Savitzky–Golay and convolution/reduction roundoff                        |
+| `flatten-tess-window301`     | `flux`, `fluxError`, `trend` (`rtol=1e-10`, `atol=1e-12`)                 | —               | SciPy unscaled Vandermonde `dgelsd` error (~1,645× larger than TS solve)                       |
+| `prf-kepler-powell8`         | `flux` (`rtol=1e-6`, `atol=1e-2`), `fluxError` (`rtol=1e-5`, `atol=1e-2`) | `fluxError`     | FITPACK spline / `libm` `log` perturbations in Powell; native `TPFModel.fit` omits `fluxError` |
+
+Optional fields are skipped only when absent from one side (recorded explicitly in
+`skippedOptionalFields`); when both providers emit an optional field (e.g. comparing
+TypeScript against a future Rust PRF provider), it is still validated. Pass
+`--strict-exact` to `benchmark.py run` to override all per-case tolerances and
+optional-field allowlists back to zero-tolerance bitwise equality on every case.
 
 The scientific output contract is:
 
@@ -167,7 +188,7 @@ The scientific output contract is:
 | ------------- | ----------------------------------------------------------------------------------------------- |
 | SAP           | `flux`, `fluxError`, `centroidCol`, `centroidRow`                                               |
 | PLD, SFF, CBV | `flux`, `fluxError`                                                                             |
-| PRF           | `flux`; TypeScript also returns `fluxError`, whose absence in native Lightkurve is flagged      |
+| PRF           | `flux`; `fluxError` is allowlisted optional because native `TPFModel.fit` omits it              |
 | Flatten       | `flux`, `fluxError`, `trend`                                                                    |
 | Fold          | `time` (phase in days), `originalTime`, `flux`, `fluxError`, `sourceIndices`, `period`, `epoch` |
 | Outliers      | `mask` (1 means rejected)                                                                       |
@@ -177,11 +198,10 @@ The scientific output contract is:
 Scalar `period`/`epoch` values use one-element arrays. Flux/time units follow the
 existing case APIs (days for time/period and e-/s for unnormalized flux). Input
 metadata, storage dtypes, implementation-specific diagnostics, and runtime metadata
-are excluded. Missing or additional scientific fields, different lengths, and any
-different element are flagged. Missing required columns, invalid values, failed
-validation executions, and failed/unsupported providers report `unavailable`.
-Existing BLS/LS/PRF method differences and even tiny floating-point differences will
-therefore flag strict equality; validation does not alter the algorithms to make them pass.
+are excluded. Non-allowlisted missing or additional scientific fields, different
+lengths, nonfinite mismatches, and any value exceeding its policy bound are flagged
+as `mismatch`. Missing required columns, invalid values, failed validation
+executions, and failed/unsupported providers report `unavailable`.
 
 ## Reports
 
@@ -199,23 +219,28 @@ ignored or external JSON path. Every provider/case has a separate `results[]` en
 - `results[].provider` identifies code/package/runtime versions;
   `.output` is a small workload summary. `.validationOutput.fields` saves the full
   columns from the separate validation execution in the ignored local report.
-- `results[].validation.status` is `reference`, `exact`, `mismatch`, or `unavailable`.
-  `.validation.differences[]` identifies each differing field, missing fields, array
-  lengths, mismatch count, and the first index with reference/actual values.
+- `results[].validation.status` is `reference`, `exact`, `within-tolerance`,
+  `mismatch`, or `unavailable`. `.validation.differences[]` identifies each failing
+  field, missing field, length mismatch, mismatch count, and first differing index;
+  `.validation.toleratedFields[]` records exact `differingCount`, `maxAbsDiff`, and
+  `maxRelDiff` for fields that passed within configured bounds;
+  `.validation.skippedOptionalFields[]` records allowlisted one-sided optional fields.
   `.validationError` preserves a provider's validation-execution error without
   discarding successful timing samples.
 - `results[].status` is `ok`, `unsupported`, or `error`; `.error`, `.reason`, and
   `.stderr` retain diagnostics. Failed/unsupported results never publish timings.
 
-`configuration` records measurement options, selected case/provider IDs, and thread
-controls. `environment` records OS/architecture/Git state. `manifest.sha256` and
-`datasets[].sha256` bind the exact local inputs. `configuration.referenceProviderId`
-records the comparison reference. `validation[]` summarizes each case and identifies
-each compared provider ID/version; `validationCounts` counts cases by comparison
-status. `counts` separately counts timing cells. The console flags mismatches and
-their first differing values. The CLI exits nonzero for mismatches, unavailable
-validation, failed timing cells, or if no supported measurement succeeded. Reports
-retain all completed measurements, including timings for differing outputs.
+`configuration` records measurement options, `strictExact`, selected case/provider
+IDs, and thread controls. `environment` records OS/architecture/Git state.
+`manifest.sha256` and `datasets[].sha256` bind the exact local inputs.
+`configuration.referenceProviderId` records the comparison reference. `validation[]`
+summarizes each case, its resolved `.policy`, and each compared provider ID/version;
+`validationCounts` counts cases by comparison status (`exact`, `within-tolerance`,
+`mismatch`, `unavailable`, `not-compared`). `counts` separately counts timing cells.
+The CLI exits zero when all cases are `exact`, `within-tolerance`, or `not-compared`
+with no errors, and exits nonzero for `mismatch`, `unavailable`, failed timing cells,
+or if no supported measurement succeeded. Reports retain all completed measurements,
+including timings for differing outputs.
 
 ## Add Rust, Go, WASM, or another implementation
 

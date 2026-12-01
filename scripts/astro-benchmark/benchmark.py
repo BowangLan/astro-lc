@@ -1,4 +1,4 @@
-"""Local, provider-neutral astronomy benchmarks with untimed exact-output checks."""
+"""Local, provider-neutral astronomy benchmarks with untimed scientific output checks."""
 
 import argparse
 import datetime as dt
@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 from benchmark_timing import summarize_benchmark, validate_timing_options
-from benchmark_validation import validate_case_outputs
+from benchmark_validation import normalize_validation_policy, validate_case_outputs
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -116,6 +116,8 @@ def load_manifest(path):
             raise ValueError(f"Case {case['id']} references unknown dataset {case['datasetId']}.")
         if not isinstance(case.get("options"), dict):
             raise ValueError(f"Case {case['id']} requires options:{{...}}.")
+        if "validation" in case:
+            normalize_validation_policy(case["validation"])
         seen.add(case["id"])
     if not value["cases"]:
         raise ValueError("Manifest has no benchmark cases.")
@@ -306,12 +308,25 @@ def run(args):
         raise ValueError("Report output must not overwrite a manifest, registry, or prepared dataset.")
     thread_environment = {key: str(args.threads) for key in THREAD_VARIABLES}
     environment = {**os.environ, **thread_environment}
+    validation_policy_text = (
+        "Fresh seeded untimed execution; strict zero-tolerance exact numeric equality on all cases "
+        "(--strict-exact), including signed zero; matching NaNs compare equal. Storage dtypes and "
+        "implementation diagnostics excluded. Periodogram columns ordered by ascending period. "
+        "Every selected version compared to the reference; missing/failed outputs never pass."
+        if args.strict_exact else
+        "Fresh seeded untimed execution; deterministic cases use zero-tolerance exact numeric equality "
+        "(including signed zero, matching NaNs equal), while solver/FFT/spline-backed cases declare "
+        "explicit per-field tolerances and allowlisted optional fields in validation[].policy. "
+        "Storage dtypes and implementation diagnostics excluded. Periodogram columns ordered by "
+        "ascending period. Every selected version compared to the reference; missing/failed outputs never pass."
+    )
     report = {
         "schemaVersion": 1, "startedAt": utc_now(),
         "manifest": {"path": str(manifest_path), "sha256": digest(manifest_path)},
         "configuration": {**timing, "timeoutSeconds": args.timeout, "threads": args.threads,
                           "threadEnvironment": thread_environment, "caseIds": [case["id"] for case in cases],
-                          "providerIds": provider_ids, "referenceProviderId": reference_id},
+                          "providerIds": provider_ids, "referenceProviderId": reference_id,
+                          "strictExact": args.strict_exact},
         "environment": {"os": platform.platform(), "architecture": platform.machine(),
                         "cpuCount": os.cpu_count(), "orchestratorPython": platform.python_version(), "git": git_metadata()},
         "providers": providers, "cases": cases,
@@ -320,8 +335,8 @@ def run(args):
                     "validationSha256": digest(HERE / "benchmark_validation.py"),
                     "registry": {"path": str(args.registry.resolve()), "sha256": digest(args.registry)}},
         "datasets": dataset_receipts,
-        "timingBoundary": "Prepared callable only; imports, input preparation, JSON/IPC, process startup, output summaries, and exact-output validation excluded. wallMs records full provider subprocess duration. Natural allocation and GC costs remain in timed calls.",
-        "validationPolicy": "Fresh seeded untimed execution; exact numeric equality without tolerances or rounding, including signed zero; matching NaNs compare equal. Storage dtypes and implementation diagnostics excluded. Periodogram columns ordered by ascending period. Every selected version compared to the reference; missing/failed outputs never pass.",
+        "timingBoundary": "Prepared callable only; imports, input preparation, JSON/IPC, process startup, output summaries, and output validation excluded. wallMs records full provider subprocess duration. Natural allocation and GC costs remain in timed calls.",
+        "validationPolicy": validation_policy_text,
         "validation": [],
         "results": [],
     }
@@ -336,16 +351,29 @@ def run(args):
                 print(f"  median {result['summary']['medianMs']:.6g} ms/call; p95 sample mean {result['summary']['p95Ms']:.6g} ms", flush=True)
             else:
                 print(f"  {result['status']}: {result.get('error', result.get('reason', ''))}", flush=True)
-        validation = validate_case_outputs(case, case_results, reference_id)
+        validation = validate_case_outputs(case, case_results, reference_id, strict_exact=args.strict_exact)
         report["validation"].append(validation)
-        print(f"  equality: {validation['status']} (reference {reference_id} {validation['referenceVersion']})", flush=True)
+        print(f"  validation: {validation['status']} (reference {reference_id} {validation['referenceVersion']})", flush=True)
         for comparison in validation["comparisons"]:
             print(f"    {comparison['providerId']} {comparison['version']}: {comparison['status']}", flush=True)
             for difference in comparison.get("differences", []):
                 first = difference.get("firstMismatch")
-                detail = (f"[{first['index']}]: reference={first['referenceValue']!r}, actual={first['actualValue']!r}; {difference['mismatchCount']} different"
-                          if first else f" missing from {difference['missingFrom']}")
+                if first:
+                    tol = difference.get("tolerance")
+                    tol_note = f" (exceeds atol={tol['atol']:g}, rtol={tol['rtol']:g}; max abs={difference['maxAbsDiff']:.3e}, max rel={difference['maxRelDiff']:.3e})" if tol else ""
+                    detail = f"[{first['index']}]: reference={first['referenceValue']!r}, actual={first['actualValue']!r}; {difference['mismatchCount']} different{tol_note}"
+                else:
+                    detail = f" missing from {difference['missingFrom']}"
                 print(f"      {difference['field']}{detail}", flush=True)
+            for item in comparison.get("toleratedFields", []):
+                tol = item["tolerance"]
+                print(
+                    f"      {item['field']}: within tolerance ({item['differingCount']}/{item['length']} differ; "
+                    f"max abs={item['maxAbsDiff']:.3e}, max rel={item['maxRelDiff']:.3e} <= atol={tol['atol']:g}, rtol={tol['rtol']:g})",
+                    flush=True,
+                )
+            for item in comparison.get("skippedOptionalFields", []):
+                print(f"      {item['field']}: allowlisted optional field omitted by {item['missingFrom']}", flush=True)
             if comparison.get("reason"):
                 print(f"      {comparison['reason']}", flush=True)
         if validation.get("reason"):
@@ -353,7 +381,7 @@ def run(args):
     report["completedAt"] = utc_now()
     report["counts"] = {status: sum(result["status"] == status for result in report["results"]) for status in ["ok", "unsupported", "error"]}
     report["validationCounts"] = {status: sum(value["status"] == status for value in report["validation"])
-                                  for status in ["exact", "mismatch", "unavailable", "not-compared"]}
+                                  for status in ["exact", "within-tolerance", "mismatch", "unavailable", "not-compared"]}
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = output.with_name(output.name + ".partial")
     temporary.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
@@ -392,6 +420,7 @@ def parser():
             command.add_argument("--case", action="append", help="case ID or shell-style glob; repeat to select several")
             command.add_argument("--provider", action="append", help="registered provider ID; repeat to select several")
             command.add_argument("--reference-provider", help="equality reference among selected providers; defaults to lightkurve, otherwise the first selected provider")
+            command.add_argument("--strict-exact", action="store_true", help="override per-case tolerances and require zero-tolerance exact equality on all cases")
             command.add_argument("--warmup", type=nonnegative_int, default=1)
             command.add_argument("--samples", type=positive_int, default=5)
             command.add_argument("--min-sample-ms", type=float, default=25)
