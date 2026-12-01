@@ -110,6 +110,8 @@ export interface PrfOptions {
   max_iter?: number;
   tol?: number;
   star_index?: number;
+  /** Opt in to cadence-to-cadence warm starts; upstream initializes every fit from priors. */
+  warm_start?: boolean;
 }
 
 /** Fitted parameters for a single star in a cadence. */

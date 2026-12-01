@@ -7,6 +7,7 @@
  * channel_to_module_output:
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/utils.py
  */
+import { pairwiseSum } from "../sap/sap-numerics";
 import type { PrfCalibrationData } from "./prf-types";
 
 /**
@@ -444,6 +445,11 @@ export class KeplerPrfModel {
     const refColumn = column + 0.5 * coldim;
     const refRow = row + 0.5 * rowdim;
 
+    // Lightkurve stores header coordinates and its weighted accumulator as float32,
+    // even when input calibration images are float64. NumPy weak scalar promotion
+    // also evaluates the distance arithmetic in float32. Preserve those stages
+    // before promoting to the float64 spline coefficients.
+    const singlePrecisionImages = calibration.hdus.every((hdu) => hdu.data instanceof Float32Array);
     for (let i = 0; i < calibration.hdus.length; i++) {
       const hdu = calibration.hdus[i];
       if (hdu.height !== hduHeight || hdu.width !== hduWidth) {
@@ -454,39 +460,39 @@ export class KeplerPrfModel {
           `PRF calibration HDU ${i} data length (${hdu.data.length}) does not match ${hduWidth}x${hduHeight}.`,
         );
       }
-      let prfWeight = Math.hypot(refColumn - hdu.crval1p, refRow - hdu.crval2p);
+      const dx = Math.fround(refColumn - Math.fround(hdu.crval1p));
+      const dy = Math.fround(refRow - Math.fround(hdu.crval2p));
+      let prfWeight = Math.sqrt(Math.fround(Math.fround(dx * dx) + Math.fround(dy * dy)));
       if (prfWeight < MIN_PRF_WEIGHT) {
         prfWeight = MIN_PRF_WEIGHT;
       }
-      const invWeight = 1 / prfWeight;
+      const divisor = singlePrecisionImages ? Math.fround(prfWeight) : prfWeight;
       const src = hdu.data;
       for (let p = 0; p < hduSize; p++) {
-        prf[p] += src[p] * invWeight;
+        const weighted = singlePrecisionImages ? Math.fround(src[p] / divisor) : src[p] / divisor;
+        prf[p] = Math.fround(prf[p] + weighted);
       }
     }
 
-    let prfSum = 0;
-    for (let p = 0; p < hduSize; p++) {
-      if (Number.isFinite(prf[p])) {
-        prfSum += prf[p];
-      }
-    }
-    const normFactor = prfSum * first.cdelt1p * first.cdelt2p;
+    const summands = Float32Array.from(prf, (value) => (Number.isNaN(value) ? 0 : value));
+    const prfSum = pairwiseSum(summands, 0, summands.length, Math.fround);
+    const cdeltCol = Math.fround(first.cdelt1p);
+    const cdeltRow = Math.fround(first.cdelt2p);
+    const normFactor = Math.fround(Math.fround(prfSum * cdeltCol) * cdeltRow);
     if (!Number.isFinite(normFactor) || normFactor <= 0) {
       throw new Error("Calibrated PRF normalization integral must be finite and positive.");
     }
-    const invNorm = 1 / normFactor;
     for (let p = 0; p < hduSize; p++) {
-      prf[p] *= invNorm;
+      prf[p] = Math.fround(prf[p] / normFactor);
     }
 
     const prfCol = new Float64Array(hduWidth);
     for (let c = 0; c < hduWidth; c++) {
-      prfCol[c] = (c + 0.5 - hduWidth / 2) * first.cdelt1p;
+      prfCol[c] = (c + 0.5 - hduWidth / 2) * cdeltCol;
     }
     const prfRow = new Float64Array(hduHeight);
     for (let r = 0; r < hduHeight; r++) {
-      prfRow[r] = (r + 0.5 - hduHeight / 2) * first.cdelt2p;
+      prfRow[r] = (r + 0.5 - hduHeight / 2) * cdeltRow;
     }
 
     const colCoord = new Float64Array(coldim);

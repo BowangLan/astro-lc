@@ -711,6 +711,7 @@ export class PrfPhotometry {
       optimizerMethod?: PrfOptimizerMethod;
       maxIter?: number;
       tol?: number;
+      warmStart?: boolean;
     } = {},
   ): TpfFitResult[] {
     const indices = options.cadences != null ? options.cadences : frames.map((_, idx) => idx);
@@ -729,7 +730,7 @@ export class PrfPhotometry {
         posCorr2,
         maxIter: options.maxIter,
         tol: options.tol,
-        warmStart,
+        warmStart: options.warmStart ? warmStart : null,
       });
       this.results.push(fit);
       if (Number.isFinite(fit.lossValue)) {
@@ -868,6 +869,10 @@ export function extractPrfLightCurve(input: PrfInput, options: PrfOptions = {}):
   const lossValues = new Float64Array(totalCadences).fill(NaN);
   const warnings: string[] = [EXPERIMENTAL_WARNING];
 
+  const roundImage =
+    frames.values instanceof Float32Array && frames.background instanceof Float32Array
+      ? Math.fround
+      : (value: number) => value;
   const frameBuffer = new Float64Array(frameSize);
   const hasErrors = frames.errors != null && frames.errors.length === frames.values.length;
   const errorBuffer = hasErrors ? new Float64Array(frameSize) : null;
@@ -883,7 +888,8 @@ export function extractPrfLightCurve(input: PrfInput, options: PrfOptions = {}):
     let finitePixels = 0;
     for (let p = 0; p < frameSize; p++) {
       const val = frames.values[offset + p];
-      const total = hasBackground ? val + frames.background![offset + p] : val;
+      // NumPy preserves float32 when both image operands have that dtype.
+      const total = hasBackground ? roundImage(val + frames.background![offset + p]) : val;
       frameBuffer[p] = total;
       if (Number.isFinite(total)) finitePixels++;
       if (errorBuffer != null) {
@@ -905,7 +911,7 @@ export function extractPrfLightCurve(input: PrfInput, options: PrfOptions = {}):
       posCorr2,
       maxIter: options.max_iter,
       tol,
-      warmStart,
+      warmStart: options.warm_start ? warmStart : null,
     });
 
     if (Number.isFinite(fit.lossValue)) {

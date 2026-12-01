@@ -2,15 +2,21 @@
  * (Powell direction-set and Nelder-Mead simplex) for Kepler PRF photometry.
  * Adapted from Lightkurve and oktopus, Copyright (c) 2018-2021 The Authors.
  * MIT License; see LICENSE.
+ * Powell/Brent/bracket adapted from SciPy, Copyright (c) 2001-2002 Enthought, Inc.
+ * BSD-3-Clause; see SCIPY-LICENSE.
+ * https://github.com/scipy/scipy/blob/e4e854eaa8f18d807cd3496028e257e36caa93cc/scipy/optimize/_optimize.py
  * Sources pinned to the port's reference revision:
+ * oktopus priors/likelihood, Copyright (c) 2017 Zé Vinícius; MIT, see OKTOPUS-LICENSE.
+ * https://github.com/mirca/oktopus/blob/0608ef58c3e43e05cff2b0fb283a159aea76eef1/oktopus/prior.py
+ * https://github.com/mirca/oktopus/blob/0608ef58c3e43e05cff2b0fb283a159aea76eef1/oktopus/likelihood.py
  * TPFModel & FixedValuePrior:
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/prf/tpfmodel.py
  */
+import { pairwiseSum } from "../sap/sap-numerics";
 import type { PrfPriorSpec } from "./prf-types";
 
-const TWO_PI = 2 * Math.PI;
-const GOLD = 1.618033988749895;
-const CGOLD = 0.3819660112501051;
+const GOLD = 1.618034;
+const CGOLD = 0.381966;
 const BRENT_ZEPS = 1e-11;
 
 export interface OptimizationOptions {
@@ -84,18 +90,19 @@ export function evaluatePrior(spec: PrfPriorSpec, value: number): number {
         return value === mean ? 0 : Infinity;
       }
       const diff = value - mean;
-      return 0.5 * ((diff * diff) / variance + Math.log(TWO_PI * variance));
+      // oktopus omits the Gaussian normalization constant.
+      return (diff * diff) / (2 * variance);
     }
     case "uniform": {
       const { lower, upper } = spec;
       if (!Number.isFinite(lower) || !Number.isFinite(upper) || lower > upper) {
         return Infinity;
       }
-      if (value < lower || value > upper) {
+      if (lower !== upper && (value < lower || value >= upper)) {
         return Infinity;
       }
       const span = upper - lower;
-      return span > 0 ? Math.log(span) : 0;
+      return span > 0 ? -Math.log(1 / span) : value === lower ? 0 : Infinity;
     }
   }
 }
@@ -110,7 +117,7 @@ export function poissonNegativeLogLikelihood(
   model: ArrayLike<number>,
 ): number {
   const n = data.length;
-  let loss = 0;
+  const terms = new Float64Array(n);
   let validCount = 0;
   for (let i = 0; i < n; i++) {
     const d = data[i];
@@ -119,10 +126,10 @@ export function poissonNegativeLogLikelihood(
     if (!Number.isFinite(m) || m <= 0) {
       return Infinity;
     }
-    loss += m - d * Math.log(m);
+    terms[i] = m - d * Math.log(m);
     validCount++;
   }
-  return validCount > 0 ? loss : Infinity;
+  return validCount > 0 ? pairwiseSum(terms) : Infinity;
 }
 
 /**
@@ -158,10 +165,7 @@ function safeEval(fn: (x: Float64Array) => number, x: Float64Array): number {
   return Number.isFinite(v) ? v : Infinity;
 }
 
-/**
- * 1D line minimization along `x + alpha * dir` using adaptive bracketing followed by
- * Brent's parabolic/golden-section search with safe `+Infinity` boundary handling.
- */
+/** SciPy's unbounded Powell line search: bracket (0, 1), then Brent. */
 function minimizeLine(
   fn: (x: Float64Array) => number,
   x: Float64Array,
@@ -171,234 +175,155 @@ function minimizeLine(
   scratch: Float64Array,
   evalCounter: { count: number },
 ): { alpha: number; fval: number } {
-  const n = x.length;
+  if (!dir.some((value) => value !== 0)) return { alpha: 0, fval: fx0 };
   const g = (alpha: number): number => {
-    for (let i = 0; i < n; i++) {
-      scratch[i] = x[i] + alpha * dir[i];
-    }
+    for (let i = 0; i < x.length; i++) scratch[i] = x[i] + alpha * dir[i];
     evalCounter.count++;
     return safeEval(fn, scratch);
   };
 
-  // Phase 1: Bracket a 1D minimum starting from alpha = 0 (with known finite value fx0).
   let ax = 0;
-  let fa = fx0;
-  let step = 1.0;
-
-  let bx = step;
+  let bx = 1;
+  let fa = g(ax);
   let fb = g(bx);
-  let hasBracket = false;
-  let cx = 0;
-  let fc = Infinity;
-
-  if (fb >= fa) {
-    const bxNeg = -step;
-    const fbNeg = g(bxNeg);
-    if (fbNeg < fa) {
-      bx = bxNeg;
-      fb = fbNeg;
-    } else if (Number.isFinite(fb) && Number.isFinite(fbNeg)) {
-      // Already bracketed on [-step, 0, +step].
-      ax = -step;
-      fa = fbNeg;
-      cx = step;
-      fc = fb;
-      bx = 0;
-      fb = fx0;
-      hasBracket = true;
-    } else {
-      // One or both sides hit a hard boundary (+Infinity); shrink step to locate feasible region.
-      let leftBound = -step;
-      let rightBound = step;
-      let foundBetter = false;
-      for (let shrink = 0; shrink < 14; shrink++) {
-        step *= 0.25;
-        const fPos = g(step);
-        if (fPos < fa) {
-          bx = step;
-          fb = fPos;
-          foundBetter = true;
-          break;
-        }
-        rightBound = step;
-        const fNeg = g(-step);
-        if (fNeg < fa) {
-          bx = -step;
-          fb = fNeg;
-          foundBetter = true;
-          break;
-        }
-        leftBound = -step;
-        if (Number.isFinite(fPos) && Number.isFinite(fNeg)) {
-          ax = -step;
-          fa = fNeg;
-          bx = 0;
-          fb = fx0;
-          cx = step;
-          fc = fPos;
-          hasBracket = true;
-          break;
-        }
-      }
-      if (!foundBetter && !hasBracket) {
-        ax = leftBound;
-        bx = 0;
-        fb = fx0;
-        cx = rightBound;
-        hasBracket = true;
-      }
-    }
+  if (fa < fb) {
+    [ax, bx] = [bx, ax];
+    [fa, fb] = [fb, fa];
   }
-
-  if (!hasBracket) {
-    // Expand downhill from ax -> bx (where fb < fa) until fc >= fb (including +Infinity walls).
-    cx = bx + GOLD * (bx - ax);
-    fc = g(cx);
-    for (let expand = 0; expand < 60 && fc < fb; expand++) {
-      // Optional safeguarded parabolic step when all three evaluations are finite.
-      let u: number;
-      if (Number.isFinite(fa) && Number.isFinite(fb) && Number.isFinite(fc)) {
-        const r = (bx - ax) * (fb - fc);
-        const q = (bx - cx) * (fb - fa);
-        const denom = 2 * Math.max(Math.abs(q - r), 1e-20) * (q - r >= 0 ? 1 : -1);
-        const uCand = bx - ((bx - cx) * q - (bx - ax) * r) / denom;
-        const uLim = bx + 20 * (cx - bx);
-        const dirSign = cx - bx >= 0 ? 1 : -1;
-        if ((uCand - bx) * dirSign > 0 && (uCand - cx) * dirSign < 0) {
-          const fu = g(uCand);
-          if (fu < fc) {
-            ax = bx;
-            fa = fb;
-            bx = uCand;
-            fb = fu;
-            break;
-          } else if (fu > fb) {
-            cx = uCand;
-            fc = fu;
-            break;
-          }
-          u = cx + GOLD * (cx - bx);
-        } else if ((uCand - cx) * dirSign > 0 && (uCand - uLim) * dirSign < 0) {
-          const fu = g(uCand);
-          if (fu < fc) {
-            bx = cx;
-            fb = fc;
-            cx = uCand;
-            fc = fu;
-            u = cx + GOLD * (cx - bx);
-          } else {
-            ax = bx;
-            fa = fb;
-            bx = cx;
-            fb = fc;
-            cx = uCand;
-            fc = fu;
-            break;
-          }
-        } else {
-          u = cx + GOLD * (cx - bx);
-        }
-      } else {
-        u = cx + GOLD * (cx - bx);
-      }
-
-      if (!Number.isFinite(u) || Math.abs(u) > 1e12) {
+  let cx = bx + GOLD * (bx - ax);
+  let fc = g(cx);
+  let expansions = 0;
+  while (fc < fb && expansions++ < 1000) {
+    const tmp1 = (bx - ax) * (fb - fc);
+    const tmp2 = (bx - cx) * (fb - fa);
+    const val = tmp2 - tmp1;
+    const denom = 2 * (Math.abs(val) < 1e-21 ? 1e-21 : val);
+    let w = bx - ((bx - cx) * tmp2 - (bx - ax) * tmp1) / denom;
+    const wlim = bx + 110 * (cx - bx);
+    let fw: number;
+    if ((w - cx) * (bx - w) > 0) {
+      fw = g(w);
+      if (fw < fc) {
+        ax = bx;
+        bx = w;
+        fa = fb;
+        fb = fw;
+        break;
+      } else if (fw > fb) {
+        cx = w;
+        fc = fw;
         break;
       }
-      ax = bx;
-      fa = fb;
-      bx = cx;
-      fb = fc;
-      cx = u;
-      fc = g(cx);
+      w = cx + GOLD * (cx - bx);
+      fw = g(w);
+    } else if ((w - wlim) * (wlim - cx) >= 0) {
+      w = wlim;
+      fw = g(w);
+    } else if ((w - wlim) * (cx - w) > 0) {
+      fw = g(w);
+      if (fw < fc) {
+        bx = cx;
+        cx = w;
+        w = cx + GOLD * (cx - bx);
+        fb = fc;
+        fc = fw;
+        fw = g(w);
+      }
+    } else {
+      w = cx + GOLD * (cx - bx);
+      fw = g(w);
     }
+    ax = bx;
+    bx = cx;
+    cx = w;
+    fa = fb;
+    fb = fc;
+    fc = fw;
   }
 
-  // Phase 2: Brent's 1D minimization on [a, b] starting from best interior point xMin = bx.
-  let a = ax < cx ? ax : cx;
-  let b = ax < cx ? cx : ax;
+  const valid =
+    ((fb < fc && fb <= fa) || (fb < fa && fb <= fc)) &&
+    ((ax < bx && bx < cx) || (cx < bx && bx < ax)) &&
+    [ax, bx, cx].every(Number.isFinite);
+  if (!valid) {
+    // Equivalent to scipy.optimize._recover_from_bracket_error.
+    if (fa <= fb && fa <= fc) return { alpha: ax, fval: fa };
+    return fb <= fc ? { alpha: bx, fval: fb } : { alpha: cx, fval: fc };
+  }
+
+  let a = Math.min(ax, cx);
+  let b = Math.max(ax, cx);
   let xMin = bx;
+  let w = bx;
+  let v = bx;
   let fx = fb;
-  if (fx > fx0) {
-    xMin = 0;
-    fx = fx0;
-  }
-  let w = xMin;
-  let v = xMin;
-  let fw = fx;
-  let fv = fx;
-  let d = 0;
-  let e = 0;
-
-  const lineTol = Math.min(Math.max(tol * 0.1, 1e-8), 1e-5);
-  for (let iter = 0; iter < 80; iter++) {
-    const xm = 0.5 * (a + b);
-    const tol1 = lineTol * Math.abs(xMin) + BRENT_ZEPS;
+  let fw = fb;
+  let fv = fb;
+  let delta = 0;
+  let step = 0;
+  for (let iter = 0; iter < 500; iter++) {
+    const tol1 = tol * Math.abs(xMin) + BRENT_ZEPS;
     const tol2 = 2 * tol1;
-    if (Math.abs(xMin - xm) <= tol2 - 0.5 * (b - a)) {
-      break;
-    }
-
-    let useGolden = true;
-    if (Math.abs(e) > tol1 && Number.isFinite(fx) && Number.isFinite(fw) && Number.isFinite(fv)) {
-      const r = (xMin - w) * (fx - fv);
-      let q = (xMin - v) * (fx - fw);
-      let p = (xMin - v) * q - (xMin - w) * r;
-      q = 2 * (q - r);
-      if (q > 0) p = -p;
-      q = Math.abs(q);
-      const etemp = e;
-      e = d;
-      if (Math.abs(p) < Math.abs(0.5 * q * etemp) && p > q * (a - xMin) && p < q * (b - xMin)) {
-        d = p / q;
-        const uCand = xMin + d;
-        if (uCand - a < tol2 || b - uCand < tol2) {
-          d = xm - xMin >= 0 ? tol1 : -tol1;
-        }
-        useGolden = false;
+    const mid = 0.5 * (a + b);
+    if (Math.abs(xMin - mid) < tol2 - 0.5 * (b - a)) break;
+    if (Math.abs(delta) <= tol1) {
+      delta = xMin >= mid ? a - xMin : b - xMin;
+      step = CGOLD * delta;
+    } else {
+      const tmp1 = (xMin - w) * (fx - fv);
+      let tmp2 = (xMin - v) * (fx - fw);
+      let p = (xMin - v) * tmp2 - (xMin - w) * tmp1;
+      tmp2 = 2 * (tmp2 - tmp1);
+      if (tmp2 > 0) p = -p;
+      tmp2 = Math.abs(tmp2);
+      const oldDelta = delta;
+      delta = step;
+      if (
+        p > tmp2 * (a - xMin) &&
+        p < tmp2 * (b - xMin) &&
+        Math.abs(p) < Math.abs(0.5 * tmp2 * oldDelta)
+      ) {
+        step = p / tmp2;
+        const u = xMin + step;
+        if (u - a < tol2 || b - u < tol2) step = mid - xMin >= 0 ? tol1 : -tol1;
+      } else {
+        delta = xMin >= mid ? a - xMin : b - xMin;
+        step = CGOLD * delta;
       }
     }
-
-    if (useGolden) {
-      e = xMin >= xm ? a - xMin : b - xMin;
-      d = CGOLD * e;
-    }
-
-    const u = Math.abs(d) >= tol1 ? xMin + d : xMin + (d >= 0 ? tol1 : -tol1);
+    const u = xMin + (Math.abs(step) < tol1 ? (step >= 0 ? tol1 : -tol1) : step);
     const fu = g(u);
-
-    if (fu <= fx) {
+    if (fu > fx) {
+      if (u < xMin) a = u;
+      else b = u;
+      if (fu <= fw || w === xMin) {
+        v = w;
+        w = u;
+        fv = fw;
+        fw = fu;
+      } else if (fu <= fv || v === xMin || v === w) {
+        v = u;
+        fv = fu;
+      }
+    } else {
       if (u >= xMin) a = xMin;
       else b = xMin;
       v = w;
-      fv = fw;
       w = xMin;
-      fw = fx;
       xMin = u;
+      fv = fw;
+      fw = fx;
       fx = fu;
-    } else {
-      if (u < xMin) a = u;
-      else b = u;
-      if (Number.isFinite(fu)) {
-        if (fu <= fw || w === xMin) {
-          v = w;
-          fv = fw;
-          w = u;
-          fw = fu;
-        } else if (fu <= fv || v === xMin || v === w) {
-          v = u;
-          fv = fu;
-        }
-      }
     }
   }
-
   return { alpha: xMin, fval: fx };
 }
 
 /**
- * Derivative-free minimization using Powell's conjugate direction-set method
- * (Powell 1964 / Numerical Recipes / `scipy.optimize.minimize(method="Powell")`).
+ * Unbounded scipy.optimize.minimize(method="Powell") semantics. Priors impose
+ * the feasible domain through the objective, not through SciPy bounds.
+ * `tol` supplies both xtol and ftol; Brent receives 100 * xtol.
+ * `initialSteps` is a Nelder-Mead option; Powell starts with unit directions.
  */
 export function minimizePowell(
   fn: (x: Float64Array) => number,
@@ -411,7 +336,6 @@ export function minimizePowell(
   const tol = options.tol ?? 1e-4;
   const evalCounter = { count: 1 };
   let fval = safeEval(fn, x);
-
   if (n === 0 || !Number.isFinite(fval)) {
     return {
       x,
@@ -421,106 +345,68 @@ export function minimizePowell(
       converged: n === 0 && Number.isFinite(fval),
     };
   }
-
-  // Initialize direction set scaled by characteristic parameter steps.
-  const directions: Float64Array[] = [];
-  for (let i = 0; i < n; i++) {
+  const directions: Float64Array[] = Array.from({ length: n }, (_, i) => {
     const dir = new Float64Array(n);
-    const step = options.initialSteps?.[i];
-    dir[i] = step !== undefined && Number.isFinite(step) && step > 0 ? step : 1.0;
-    directions.push(dir);
-  }
-
-  const xStart = new Float64Array(n);
-  const xExtrap = new Float64Array(n);
+    dir[i] = 1;
+    return dir;
+  });
+  const previous = x.slice();
+  const extrapolated = new Float64Array(n);
   const scratch = new Float64Array(n);
+  const lineSearch = (dir: Float64Array): Float64Array => {
+    const line = minimizeLine(fn, x, dir, fval, tol * 100, scratch, evalCounter);
+    fval = line.fval;
+    const displacement = new Float64Array(n);
+    for (let j = 0; j < n; j++) {
+      displacement[j] = line.alpha * dir[j];
+      x[j] += displacement[j];
+    }
+    return displacement;
+  };
   let iterations = 0;
   let converged = false;
-
-  for (let iter = 0; iter < maxIter; iter++) {
-    iterations = iter + 1;
-    xStart.set(x);
+  while (iterations < maxIter) {
     const fStart = fval;
     let bigIdx = 0;
     let maxDecrease = 0;
-
     for (let i = 0; i < n; i++) {
-      const dir = directions[i];
       const fPrev = fval;
-      const line = minimizeLine(fn, x, dir, fval, tol, scratch, evalCounter);
-      if (line.fval < fval && line.alpha !== 0) {
-        for (let j = 0; j < n; j++) {
-          x[j] += line.alpha * dir[j];
-        }
-        fval = line.fval;
-      }
-      const decrease = fPrev - fval;
-      if (decrease > maxDecrease) {
-        maxDecrease = decrease;
+      lineSearch(directions[i]);
+      if (fPrev - fval > maxDecrease) {
+        maxDecrease = fPrev - fval;
         bigIdx = i;
       }
     }
-
-    // Check convergence using both parameter movement and objective reduction so large
-    // negative Poisson log-likelihoods still converge tightly.
-    let maxRelDx = 0;
-    for (let j = 0; j < n; j++) {
-      const denom = Math.max(1, Math.abs(x[j]));
-      const rel = Math.abs(x[j] - xStart[j]) / denom;
-      if (rel > maxRelDx) maxRelDx = rel;
-    }
-    const fDrop = fStart - fval;
-    const fScale = Math.abs(fStart) + Math.abs(fval);
-    if (
-      (maxRelDx <= tol && fDrop <= Math.max(tol, 1e-8 * fScale)) ||
-      (maxRelDx <= tol * 0.01 && fDrop <= 1e-9)
-    ) {
-      converged = true;
+    iterations++;
+    if (2 * (fStart - fval) <= tol * (Math.abs(fStart) + Math.abs(fval)) + 1e-20) {
+      converged = iterations < maxIter;
       break;
     }
-
-    // Extrapolated point and Powell's modified direction replacement test.
-    const dNew = new Float64Array(n);
-    let dNormSq = 0;
+    if (iterations >= maxIter) break;
+    const direction = new Float64Array(n);
     for (let j = 0; j < n; j++) {
-      const dj = x[j] - xStart[j];
-      dNew[j] = dj;
-      dNormSq += dj * dj;
-      xExtrap[j] = 2 * x[j] - xStart[j];
+      direction[j] = x[j] - previous[j];
+      previous[j] = x[j];
+      extrapolated[j] = x[j] + direction[j];
     }
-
-    if (dNormSq === 0) {
-      converged = true;
-      break;
-    }
-
     evalCounter.count++;
-    const fExtrap = safeEval(fn, xExtrap);
-    if (fExtrap < fStart) {
-      const t =
-        2 * (fStart - 2 * fval + fExtrap) * (fStart - fval - maxDecrease) ** 2 -
-        maxDecrease * (fStart - fExtrap) ** 2;
+    const fExtrap = safeEval(fn, extrapolated);
+    if (fStart > fExtrap) {
+      let t = 2 * (fStart + fExtrap - 2 * fval);
+      let temp = fStart - fval - maxDecrease;
+      t *= temp * temp;
+      temp = fStart - fExtrap;
+      t -= maxDecrease * temp * temp;
       if (t < 0) {
-        const line = minimizeLine(fn, x, dNew, fval, tol, scratch, evalCounter);
-        if (line.fval < fval && line.alpha !== 0) {
-          for (let j = 0; j < n; j++) {
-            x[j] += line.alpha * dNew[j];
-          }
-          fval = line.fval;
+        const displacement = lineSearch(direction);
+        if (displacement.some((value) => value !== 0)) {
+          directions[bigIdx] = directions[n - 1];
+          directions[n - 1] = displacement;
         }
-        directions[bigIdx] = directions[n - 1];
-        directions[n - 1] = dNew;
       }
     }
   }
-
-  return {
-    x,
-    fun: fval,
-    iterations,
-    evaluations: evalCounter.count,
-    converged,
-  };
+  return { x, fun: fval, iterations, evaluations: evalCounter.count, converged };
 }
 
 /**

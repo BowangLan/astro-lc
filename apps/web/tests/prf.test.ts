@@ -7,7 +7,11 @@ import {
   poissonNegativeLogLikelihood,
   priorMean,
 } from "../src/lib/photometry/prf/prf-optimizer";
-import { extractPrfLightCurve, TpfModel } from "../src/lib/photometry/prf/prf-photometry";
+import {
+  extractPrfLightCurve,
+  PrfPhotometry,
+  TpfModel,
+} from "../src/lib/photometry/prf/prf-photometry";
 import {
   BivariateCubicSpline,
   channelToModuleOutput,
@@ -190,10 +194,9 @@ test("priors, likelihoods, and Powell/Nelder-Mead optimizers behave accurately",
   expect(evaluatePrior({ kind: "fixed", value: 3 }, 3.1)).toBe(Infinity);
   expect(evaluatePrior({ kind: "uniform", lower: 0, upper: 10 }, 5)).toBeCloseTo(Math.log(10), 12);
   expect(evaluatePrior({ kind: "uniform", lower: 0, upper: 10 }, -0.1)).toBe(Infinity);
-  expect(evaluatePrior({ kind: "gaussian", mean: 2, variance: 4 }, 2)).toBeCloseTo(
-    0.5 * Math.log(8 * Math.PI),
-    12,
-  );
+  expect(evaluatePrior({ kind: "gaussian", mean: 2, variance: 4 }, 2)).toBe(0);
+  expect(evaluatePrior({ kind: "gaussian", mean: 2, variance: 4 }, 4)).toBe(0.5);
+  expect(evaluatePrior({ kind: "uniform", lower: 0, upper: 10 }, 10)).toBe(Infinity);
   expect(priorMean({ kind: "uniform", lower: 2, upper: 8 })).toBe(5);
 
   expect(poissonNegativeLogLikelihood([10, 20], [10, 20])).toBeCloseTo(
@@ -272,7 +275,11 @@ test("extractPrfLightCurve accurately recovers true star flux curve, background,
     calibration: cal,
   };
 
-  const result = extractPrfLightCurve(input, { fit_background: true, fit_motion: false });
+  const result = extractPrfLightCurve(input, {
+    fit_background: true,
+    fit_motion: false,
+    tol: 1e-8,
+  });
 
   expect(result.diagnostics.method).toBe("prf");
   expect(result.diagnostics.channel).toBe(44);
@@ -297,6 +304,7 @@ test("extractPrfLightCurve accurately recovers true star flux curve, background,
   const flatBgResult = extractPrfLightCurve(input, {
     fit_background: true,
     background_prior: { flux: { kind: "uniform", lower: 1, upper: 500 } },
+    tol: 1e-8,
   });
   for (let c = 0; c < nCadences; c++) {
     expect(Math.abs(flatBgResult.flux[c] - trueFlux[c]) / trueFlux[c]).toBeLessThan(5e-4);
@@ -467,4 +475,152 @@ test("rejects TESS mission, missing/invalid channels, and missing calibration da
     extractPrfLightCurve({ ...baseInput, calibration: makeSyntheticCalibration(12) }),
   ).toThrow("does not match");
   expect(() => extractPrfLightCurve({ ...baseInput, pixelFrames: null })).toThrow("pixel frames");
+});
+
+// References from installed SciPy 1.18.1, _optimize.py revision
+// e4e854eaa8f18d807cd3496028e257e36caa93cc. Reproduce with
+// minimize(objective, x0, method="Powell", tol=tol, options={"maxiter": 50}).
+test("Powell preserves SciPy bracketing, offset-sensitive ftol, and iteration limits", () => {
+  const visited: number[][] = [];
+  const objective = (x: Float64Array) => {
+    visited.push(Array.from(x));
+    return (x[0] - 2.5) ** 2 + 4 * (x[1] + 1.25) ** 2 - 530000;
+  };
+  const result = minimizePowell(objective, [0, 0], {
+    tol: 1e-4,
+    maxIter: 50,
+    initialSteps: [0.0001, 10000], // Powell must still use unit directions.
+  });
+  expect(visited.slice(0, 4)).toEqual([
+    [0, 0],
+    [0, 0],
+    [1, 0],
+    [2.6180339999999998, 0],
+  ]);
+  expect(result.x[0]).toBe(2.499999999990334);
+  expect(result.x[1]).toBe(-1.2499999999947196);
+  expect(result.fun).toBe(-530000);
+  expect(result.iterations).toBe(1);
+  expect(result.evaluations).toBe(17);
+  expect(result.converged).toBe(true);
+
+  const curved = (x: Float64Array) => (x[0] - 3) ** 2 + 5 * (x[1] - x[0] ** 2) ** 2;
+  const limited = minimizePowell(curved, [0, 0], { tol: 1e-6, maxIter: 1 });
+  expect(limited.iterations).toBe(1);
+  expect(limited.converged).toBe(false);
+  const solved = minimizePowell(curved, [0, 0], { tol: 1e-6, maxIter: 50 });
+  expect(solved.x[0]).toBeCloseTo(3, 9);
+  expect(solved.x[1]).toBeCloseTo(9, 9);
+  expect(solved.iterations).toBe(12);
+
+  const wall = minimizePowell(
+    (x) => (x[0] >= 0 && x[0] < 0.7 ? (x[0] - 0.2) ** 2 : Infinity),
+    [0.4],
+    { tol: 1e-4, maxIter: 50 },
+  );
+  expect(wall.x[0]).toBe(0.2);
+  expect(wall.iterations).toBe(2);
+  expect(wall.evaluations).toBe(21);
+});
+
+test("KeplerPRF preserves upstream float32 calibration construction before spline fitting", () => {
+  // Lightkurve 2.6.0 KeplerPRF._prepare_prf on a synthetic 7x7 grid:
+  // HDU ext=1..5: array=float32([(p+1)*(ext+1)/31 for p in range(49)]),
+  // CRVAL=(10.3+ext,20.7+ext), CDELT=(0.2,0.3), shape=(3,3), origin=(11,21).
+  const hdus = Array.from({ length: 5 }, (_, i) => ({
+    width: 7,
+    height: 7,
+    data: Float32Array.from({ length: 49 }, (_, p) => ((p + 1) * (i + 2)) / 31),
+    crval1p: 11.3 + i,
+    crval2p: 21.7 + i,
+    cdelt1p: 0.2,
+    cdelt2p: 0.3,
+  }));
+  const model = createKeplerPrfModel({ channel: 44, module: 13, output: 4, hdus }, [3, 3], 11, 21);
+  const expected = [
+    0.013605441898107529, 0.027210883796215057, 0.04081632196903229, 0.054421767592430115,
+    0.06802720576524734, 0.08163264393806458, 0.095238097012043, 0.10884353518486023,
+    0.12244897335767746, 0.1360544115304947, 0.14965985715389252, 0.16326528787612915,
+    0.17687074840068817, 0.190476194024086, 0.20408162474632263, 0.21768707036972046,
+    0.23129253089427948, 0.24489794671535492, 0.25850337743759155, 0.2721088230609894,
+    0.2857142686843872, 0.29931971430778503, 0.31292515993118286, 0.3265305757522583,
+    0.3401360511779785, 0.35374149680137634, 0.3673468828201294, 0.380952388048172,
+    0.3945578336715698, 0.40816324949264526, 0.4217687249183655, 0.4353741407394409,
+    0.44897961616516113, 0.46258506178855896, 0.4761904776096344, 0.48979589343070984,
+    0.5034013390541077, 0.5170067548751831, 0.5306121706962585, 0.5442176461219788,
+    0.557823121547699, 0.5714285373687744, 0.5850340127944946, 0.5986394286155701,
+    0.6122449636459351, 0.6258503198623657, 0.6394557356834412, 0.6530611515045166,
+    0.6666666269302368,
+  ];
+  expect(Array.from(model.supersampledPrf)).toEqual(expected);
+});
+
+test("PRF extraction preserves float32 image addition and independent cadence initialization", () => {
+  const calibration = makeSyntheticCalibration();
+  const prfModel = createKeplerPrfModel(calibration, [9, 9], 545, 515);
+  const values = new Float32Array(3 * 81);
+  const background = new Float32Array(3 * 81);
+  for (let c = 0; c < 3; c++) {
+    const image = prfModel.evaluate(549.3, 519.7, 45000 - c * 1500);
+    for (let p = 0; p < 81; p++) {
+      values[c * 81 + p] = image[p];
+      background[c * 81 + p] = 120.123456 + c;
+    }
+  }
+  const input: PrfInput = {
+    time: new Float64Array([1, 2, 3]),
+    mission: "Kepler",
+    channel: 44,
+    calibration,
+    pixelFrames: {
+      width: 9,
+      height: 9,
+      column: 545,
+      row: 515,
+      values,
+      background,
+      cadenceRows: new Uint32Array([0, 1, 2]),
+    },
+  };
+  const options = {
+    star_priors: [
+      {
+        col: { kind: "fixed" as const, value: 549.3 },
+        row: { kind: "fixed" as const, value: 519.7 },
+        flux: { kind: "uniform" as const, lower: 0, upper: 100000 },
+      },
+    ],
+    background_prior: { flux: { kind: "gaussian" as const, mean: 120, variance: 10 } },
+    max_iter: 2,
+  };
+  const all = extractPrfLightCurve(input, options);
+  const combined = Float32Array.from(values, (value, i) => value + background[i]);
+  const preAdded = extractPrfLightCurve(
+    { ...input, pixelFrames: { ...input.pixelFrames!, values: combined, background: null } },
+    options,
+  );
+  expect(Array.from(all.flux)).toEqual(Array.from(preAdded.flux));
+  expect(Array.from(all.fluxError)).toEqual(Array.from(preAdded.fluxError));
+  const reversed = extractPrfLightCurve(input, { ...options, cadences: [2, 1, 0] });
+  expect(Array.from(all.flux)).toEqual(Array.from(reversed.flux));
+  const isolated = extractPrfLightCurve(input, { ...options, cadences: [2] });
+  expect(all.flux[2]).toBe(isolated.flux[2]);
+  const warm = extractPrfLightCurve(input, { ...options, warm_start: true });
+  expect(warm.flux[2]).not.toBe(all.flux[2]);
+
+  const model = new TpfModel({
+    prfModel,
+    starPriors: options.star_priors,
+    backgroundPrior: options.background_prior,
+  });
+  const frames = Array.from({ length: 3 }, (_, i) =>
+    Float64Array.from(combined.subarray(i * 81, (i + 1) * 81)),
+  );
+  const photometry = new PrfPhotometry(model);
+  const fits = photometry.run(frames, { maxIter: 2 });
+  for (let i = 0; i < frames.length; i++) {
+    expect(fits[i].parameters.stars[0].flux).toBe(
+      model.fit(frames[i], { maxIter: 2 }).parameters.stars[0].flux,
+    );
+  }
 });
