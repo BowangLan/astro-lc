@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { DownloadHistory } from "@/features/archive-search/download-history";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -22,7 +22,20 @@ const panelStyle = { overflow: "hidden" } as const;
 const handleClass =
   "w-3 bg-transparent aria-[orientation=horizontal]:h-3 [&>div]:bg-muted-foreground/40 hover:[&>div]:bg-muted-foreground focus-visible:[&>div]:bg-foreground";
 
+const DebugWorkspace = import.meta.env.DEV
+  ? lazy(() => import("./components/studio-debug-workspace"))
+  : null;
+
 export function StudioPage() {
+  if (DebugWorkspace && new URLSearchParams(location.search).has("debug")) {
+    return (
+      <Suspense fallback={<p>Loading data debugger…</p>}>
+        <DebugWorkspace>
+          <StudioWorkspaceLayout />
+        </DebugWorkspace>
+      </Suspense>
+    );
+  }
   return (
     <StudioProvider>
       <StudioWorkspaceLayout />

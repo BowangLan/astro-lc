@@ -3,6 +3,7 @@ import { extractPldFlux } from "../../correctors/pldcorrector/pldcorrector";
 import { correctSffLightCurve } from "../../correctors/sffcorrector/sffcorrector";
 import { flattenLightCurve } from "../../lightcurve/flatten/flatten-lightcurve";
 import { foldLightCurve } from "../../lightcurve/fold/fold-lightcurve";
+import { binLightCurve } from "../../lightcurve/bin/bin-lightcurve";
 import type { LightCurveData } from "../../lightcurve/light-curve-data";
 import { searchPeriods } from "../../periodogram/period-search/period-search";
 import type {
@@ -135,6 +136,7 @@ export function createTypeScriptAstroImplementation(): AstroImplementation {
           fluxUnit: request.input.fluxUnit,
         };
       },
+      "lightcurve.bin": (request) => binLightCurve(request.input, request.binSize),
       "periodogram.bls": (request) => periodogram(request.input, request.options, "bls"),
       "periodogram.lomb-scargle": (request) =>
         periodogram(request.input, request.options, "lomb-scargle"),

@@ -159,6 +159,7 @@ class ExactOutputTests(unittest.TestCase):
             "k2-pixels-512": {"time": {"values": [1.0, 2.0]}},
             "kepler-cbv-469": {"time": {"values": [1.0, 2.0]}},
             "kepler-prf-8": {"time": {"values": [1.0, 2.0]}},
+            "pi-mensae-pdc-sector1": {"time": {"values": [1325.3, 1353.2]}},
             "tess-curve-4096": {"time": {"values": [1354.0, 1381.0]}},
         }
         cases = build_cases(datasets, {"kepler-prf-8": fake_native})
@@ -171,7 +172,7 @@ class ExactOutputTests(unittest.TestCase):
         # Mutating built cases must not mutate catalog definitions.
         by_id["sap-kepler-sum"]["options"]["flux_method"] = "mutated"
         by_id["lomb-scargle-tess-grid1024"]["validation"]["fieldTolerances"]["power"]["rtol"] = 999
-        self.assertEqual(BENCHMARK_CASES[0]["options"]["flux_method"], "sum")
+        self.assertEqual(next(case for case in BENCHMARK_CASES if case["id"] == "sap-kepler-sum")["options"]["flux_method"], "sum")
         self.assertEqual(CASE_VALIDATION_POLICIES["lomb-scargle-tess-grid1024"]["fieldTolerances"]["power"]["rtol"], 1e-12)
         with self.assertRaisesRegex(ValueError, "unknown prepared dataset"):
             build_cases({}, {})

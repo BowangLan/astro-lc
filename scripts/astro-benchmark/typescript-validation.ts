@@ -25,6 +25,42 @@ export function canonicalTypeScriptOutput(
     return { schemaVersion: 1, fields };
   }
   const result = output as Record<string, unknown>;
+  if (operation === "workflow.transit") {
+    for (const name of ["flattened", "masked", "clipped", "folded"]) {
+      const curve = result[name] as Record<string, ArrayLike<number>>;
+      for (const key of ["time", "flux", "fluxError", "sourceIndices"])
+        column(`${name}.${key}`, curve[key]);
+    }
+    const folded = result.folded as Record<string, unknown>;
+    column("folded.originalTime", folded.originalTime);
+    column("period", [folded.period]);
+    column("epoch", [folded.epoch]);
+    const binned = result.binned as Record<string, unknown>;
+    for (const key of [
+      "time",
+      "flux",
+      "fluxError",
+      "counts",
+      "memberOffsets",
+      "memberSourceIndices",
+    ])
+      column(`binned.${key}`, binned[key]);
+    for (const key of ["binStart", "binSize"]) column(`binned.${key}`, [binned[key]]);
+    return { schemaVersion: 1, fields };
+  }
+  if (operation === "lightcurve.bin") {
+    for (const key of [
+      "time",
+      "flux",
+      "fluxError",
+      "counts",
+      "memberOffsets",
+      "memberSourceIndices",
+    ])
+      column(key, result[key]);
+    for (const key of ["binStart", "binSize"]) column(key, [result[key]]);
+    return { schemaVersion: 1, fields };
+  }
   if (operation.startsWith("periodogram.")) {
     // Ascending period is the canonical order; fast native LS emits the reverse order.
     const periods = result.period as Float64Array;

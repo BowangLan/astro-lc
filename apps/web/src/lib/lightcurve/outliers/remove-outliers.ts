@@ -2,7 +2,9 @@
  * sigma clipping. Defaults match LightCurve.remove_outliers(): 5 sigma and five
  * iterations. A nonzero mask entry means rejected; input values are never changed.
  */
-export function outlierMask(flux: ArrayLike<number>): Uint8Array {
+export function outlierMask(flux: ArrayLike<number>, sigma = 5): Uint8Array {
+  if (!(sigma > 0) || !Number.isFinite(sigma))
+    throw new Error("Outlier sigma must be finite and positive.");
   const rejected = Uint8Array.from({ length: flux.length }, (_, i) =>
     Number.isFinite(flux[i]) ? 0 : 1,
   );
@@ -19,7 +21,7 @@ export function outlierMask(flux: ArrayLike<number>): Uint8Array {
     for (const value of samples) meanOffset += (value - center) / samples.length;
     let variance = 0;
     for (const value of samples) variance += (value - center - meanOffset) ** 2 / samples.length;
-    const limit = 5 * Math.sqrt(variance);
+    const limit = sigma * Math.sqrt(variance);
     let changed = false;
     for (let i = 0; i < flux.length; i++) {
       if (!rejected[i] && Math.abs(flux[i] - center) > limit) {

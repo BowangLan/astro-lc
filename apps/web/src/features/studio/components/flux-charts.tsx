@@ -27,6 +27,7 @@ import { CurveLayers } from "./curve-layers";
 import type { CurveLayerControl } from "./curve-layers";
 import { LightCurveChart } from "./light-curve-chart";
 import { defaultPeriodAnalysis } from "../model/period-analysis";
+import { useStudioDebugDisplay } from "../hooks/use-studio-debug-record";
 
 import {
   useLayerSnapshot,
@@ -180,6 +181,7 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
     }
     return { curves, omitted, units, cadenceCount: indices.size, apertureLabels };
   }, [chartLayers, normalize]);
+  useStudioDebugDisplay({ normalizeFlux: normalize, curves });
   const unit = units.values().next().value;
   const yLabel = normalize
     ? "Normalized flux"

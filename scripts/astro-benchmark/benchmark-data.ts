@@ -7,6 +7,8 @@ import type {
 
 export interface BenchmarkArray {
   dtype: "float32" | "float64" | "int32" | "uint32";
+  /** Optional NumPy/FITS storage metadata; JS values are decoded numerically on the host. */
+  byteOrder?: "<" | ">" | "=" | "|";
   /** JSON null represents a missing floating-point value, never a numeric zero. */
   values: (number | null)[];
 }
@@ -44,6 +46,11 @@ function record(value: unknown, field: string): Record<string, unknown> {
 /** One language-neutral dataset encoding shared with Python and future native executables. */
 export function decodeBenchmarkArray(value: unknown, field: string) {
   const descriptor = record(value, field);
+  if (
+    descriptor.byteOrder !== undefined &&
+    !["<", ">", "=", "|"].includes(String(descriptor.byteOrder))
+  )
+    throw new Error(`${field}.byteOrder is not supported.`);
   const values = descriptor.values;
   if (
     !Array.isArray(values) ||

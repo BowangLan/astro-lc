@@ -83,6 +83,7 @@ export interface LayerSnapshotInputs {
   hiddenLayers: ReadonlySet<string>;
   outlierLayers?: ReadonlySet<string>;
   hideFlagged: boolean;
+  qualityBitmask?: number;
   activeLayerId: string | null;
   previewConfig: ActiveLayerConfig | null;
 }
@@ -265,12 +266,14 @@ export function processLayerFlux(
   raw: RawLayerFlux,
   hideFlagged: boolean,
   removeOutliers: boolean,
+  qualityBitmask?: number,
 ): Extract<LayerSnapshotData, { status: "ready" }> {
   const points = readLayerCadences(
     observation.time,
     (index) => raw.flux[index],
     hideFlagged ? observation.quality?.flags : undefined,
     removeOutliers,
+    qualityBitmask,
   );
   const curve: NativeLayerCurve = {
     time: Float64Array.from(points, (point) => point.time),

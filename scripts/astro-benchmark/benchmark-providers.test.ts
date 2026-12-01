@@ -26,6 +26,12 @@ test("benchmark codec preserves float storage and represents JSON null as NaN", 
   expect(decoded.flux).toBeInstanceOf(Float32Array);
   expect(decoded.time).toBeInstanceOf(Float64Array);
   expect(decoded.sourceIndices).toBeInstanceOf(Uint32Array);
+  expect(
+    decodeBenchmarkArray({ dtype: "float32", byteOrder: ">", values: [1.25] }, "fitsFlux"),
+  ).toEqual(Float32Array.of(1.25));
+  expect(() =>
+    decodeBenchmarkArray({ dtype: "float32", byteOrder: "invalid", values: [1] }, "fitsFlux"),
+  ).toThrow("byteOrder");
   const missing = decodeBenchmarkArray({ dtype: "float64", values: [null, 1] }, "missing");
   expect(Number.isNaN(missing[0])).toBe(true);
   expect(() => decodeBenchmarkArray({ dtype: "uint32", values: [null] }, "indices")).toThrow(

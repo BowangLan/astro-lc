@@ -77,7 +77,7 @@ describe("browser astronomy engine", () => {
       },
     });
     const engine = createTypeScriptAstroEngine([alternate], { "lightcurve.flatten": "rust-test" });
-    expect(engine.capabilities()).toHaveLength(10);
+    expect(engine.capabilities()).toHaveLength(11);
     expect(engine.supports("lightcurve.flatten", "rust-test")).toBe(true);
     expect(initialized).toBe(0);
     const alternateResult = await engine.run("lightcurve.flatten", { input: fluxInput() });
@@ -438,6 +438,7 @@ describe("browser astronomy engine", () => {
       "correctors.cbv",
       "correctors.pld",
       "correctors.sff",
+      "lightcurve.bin",
       "lightcurve.flatten",
       "lightcurve.fold",
       "periodogram.bls",

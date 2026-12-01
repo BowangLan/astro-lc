@@ -62,20 +62,25 @@ bun run --cwd apps/api start
 
 The API performs no scientific light-curve computation. Python scientific packages also support the offline reference and benchmark tools. Benchmark providers are separate from the production browser runtime; see the benchmark guide for TypeScript, native Lightkurve, Rust, and Python provider setup.
 
+## Browser data debugging
+
+Use `bun run debug:studio` to open the offline Pi Mensae case in the actual Studio, with a dev-only stage inspector and report export. If Vite is already running, open <http://localhost:5180/?debug=pi-mensae>. Use `?debug=1` to inspect any local FITS file. Run `bun run test:browser` for Chromium checks with screenshots, native-reference comparisons, JSON reports, and traces. See [browser debugging](docs/browser-debugging.md) for setup and the read-only LLM/DevTools API.
+
 ## Development and Verification
 
 Run commands from the repository root:
 
-| Command                        | Purpose                                               |
-| ------------------------------ | ----------------------------------------------------- |
-| `bun run dev`                  | Start both apps with reload                           |
-| `bun run build`                | Build the production frontend                         |
-| `bun run check`                | Run Oxlint, TypeScript, and formatting checks         |
-| `bun test apps/web/tests`      | Run FITS, numerical, engine, worker, and Studio tests |
-| `bun run format`               | Format the workspace with Oxfmt                       |
-| `bun run doctor`               | Run React Doctor on the frontend                      |
-| `bun run benchmark:astro:test` | Check benchmark infrastructure and provider protocol  |
-| `bun run parity:lightkurve`    | Run the Lightkurve parity harness                     |
+| Command                          | Purpose                                                              |
+| -------------------------------- | -------------------------------------------------------------------- |
+| `bun run dev`                    | Start both apps with reload                                          |
+| `bun run build`                  | Build the production frontend                                        |
+| `bun run check`                  | Run Oxlint, TypeScript, and formatting checks                        |
+| `bun test apps/web/tests`        | Run FITS, numerical, engine, worker, and Studio tests                |
+| `bun run format`                 | Format the workspace with Oxfmt                                      |
+| `bun run doctor`                 | Run React Doctor on the frontend                                     |
+| `bun run benchmark:astro:test`   | Check benchmark infrastructure and provider protocol                 |
+| `bun run parity:lightkurve:test` | Check parity infrastructure and fresh Pi Mensae worker/native parity |
+| `bun run parity:lightkurve`      | Run the Lightkurve parity harness                                    |
 
 Backend and parity-triage tests:
 

@@ -2,6 +2,7 @@ import type { CbvDiagnostics, CbvInput, CbvOptions } from "../../correctors/cbvc
 import type { PldDiagnostics, PldInput, PldOptions } from "../../correctors/pldcorrector/pld-types";
 import type { SffDiagnostics, SffInput, SffOptions } from "../../correctors/sffcorrector/sff-types";
 import type { FlattenOptions } from "../../lightcurve/flatten/flatten-lightcurve";
+import type { BinnedLightCurve } from "../../lightcurve/bin/bin-lightcurve";
 import type {
   FluxInput,
   FoldedFlux,
@@ -60,6 +61,7 @@ export interface AstroOperationRequests {
   "photometry.prf": AstroCurveContext & { input: PrfInput; options?: PrfOptions };
   "lightcurve.flatten": { input: FluxInput; options?: FlattenOptions };
   "lightcurve.fold": { input: FluxInput; period: number; epoch?: number };
+  "lightcurve.bin": { input: FluxInput; binSize: number };
   "periodogram.bls": { input: FluxInput; options: Omit<PeriodSearchOptions, "method"> };
   "periodogram.lomb-scargle": { input: FluxInput; options: Omit<PeriodSearchOptions, "method"> };
 }
@@ -72,6 +74,7 @@ export interface AstroOperationResults {
   "photometry.prf": AstroLightCurveResult<PrfDiagnostics>;
   "lightcurve.flatten": { curve: FluxInput; trend: Float64Array };
   "lightcurve.fold": FoldedFlux;
+  "lightcurve.bin": BinnedLightCurve;
   "periodogram.bls": AstroPeriodogramResult;
   "periodogram.lomb-scargle": AstroPeriodogramResult;
 }

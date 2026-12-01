@@ -4,6 +4,7 @@
  */
 import { lombScargleAmplitude } from "../lomb-scargle/lomb-scargle";
 import { flattenLightCurve } from "../../lightcurve/flatten/flatten-lightcurve";
+import { selectLightCurve } from "../../lightcurve/selection/select-lightcurve";
 import { validatePeriodSearchInput } from "./period-search-validation";
 import { searchBls } from "./bls-search";
 import { median } from "./period-search-numerics";
@@ -55,9 +56,11 @@ export function periodGrid(input: FluxInput, options: PeriodSearchOptions): Floa
 
 export function searchPeriods(input: FluxInput, options: PeriodSearchOptions): PeriodSearchResult {
   validatePeriodSearchInput(input);
-  const curve = options.flatten
+  const flattened = options.flatten
     ? flattenLightCurve(input, { windowLength: options.windowLength }).curve
     : input;
+  const curve = selectLightCurve(flattened, options.excludeTimeRanges, options.outlierSigma);
+  validatePeriodSearchInput(curve);
   const period = periodGrid(curve, options);
   if (options.method === "lomb-scargle") {
     const power = lombScargleAmplitude(curve.time, curve.flux, period);

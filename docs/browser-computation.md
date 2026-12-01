@@ -58,7 +58,7 @@ in `AstroImplementation.operations`. Supported operation IDs are:
 
 - `photometry.sap`, `photometry.prf`
 - `correctors.pld`, `correctors.sff`, `correctors.cbv`
-- `lightcurve.flatten`, `lightcurve.fold`
+- `lightcurve.flatten`, `lightcurve.fold`, `lightcurve.bin`
 - `periodogram.bls`, `periodogram.lomb-scargle`
 
 Use `AstroImplementation.initialize()` to load a module/runtime on first use and
@@ -170,3 +170,26 @@ The historical Lightkurve parity reports remain captured reference runs. This
 refactor does not refresh their pinned application-source hashes or claim new
 native-runtime/WASM parity. New language/runtime implementations must validate
 both algorithm results and adapter behavior against suitable scientific fixtures.
+
+## Folded phase binning
+
+`folded-flux.worker.ts` executes `computeFoldedFlux()` using `lightcurve.fold`
+and optional `lightcurve.bin` engine operations. `useFoldedFlux()` cancels
+superseded workers and hides stale results. The saved
+`PeriodAnalysisSettings.customEpoch` overrides the candidate epoch;
+`.binMinutes` selects equal-duration bins in phase, independently of chart width.
+
+`BinnedLightCurve.time[i]` is the bin midpoint, `.flux[i]` is the finite-flux
+mean, and `.fluxError[i]` is the RMS of finite input errors (population flux
+scatter when no input error is finite). Empty bins have NaN flux and error.
+`.counts[i]` counts member cadences; `.memberOffsets[i]` and
+`.memberOffsets[i + 1]` delimit that bin's members in `.memberSourceIndices`.
+There is no fabricated one-to-one cadence index for an averaged bin. The
+folded chart exports counts, errors, and edges and displays uncertainty bars.
+
+Post-flatten selection runs in `period-computation.ts`: inclusive excluded
+time intervals precede iterative sigma clipping. `PeriodSearchOptions` saves
+`.excludeTimeRanges` and `.outlierSigma`. These settings affect the shared
+period-search and fold input. Display sampling never computes bin averages;
+line decimation preserves extrema, while dense scatter uses deterministic
+uniform reservoir samples within each screen column.

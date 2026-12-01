@@ -66,21 +66,29 @@ metadata, and quality policy are recorded locally. Existing cached data is verif
 before reuse; native SAP/PLD also verify the referenced selected FITS checksum
 before opening it. Changing benchmark parameters does not require new downloads.
 
-The suite uses five prepared datasets shared across thirteen cases:
+The suite uses six prepared datasets shared across fifteen cases:
 
-| Dataset                                                  | Samples | Used for                                   |
-| -------------------------------------------------------- | ------: | ------------------------------------------ |
-| Kepler Q0 target-pixel file                              |     473 | SAP sum, default PLD                       |
-| K2 Campaign 6 target-pixel file                          |     512 | SAP mean, first-order PLD/PCA, SFF         |
-| TESS Sector 2 SAP light curve                            |   4,096 | Flatten, fold, outliers, BLS, Lomb–Scargle |
-| Kepler Q0 SAP light curve with eight real CBVs           |     469 | Gaussian-prior CBV correction              |
-| Kepler target pixels with five real PRF calibration HDUs |       8 | Single-star PRF fitting                    |
+| Dataset                                                  | Samples | Used for                                         |
+| -------------------------------------------------------- | ------: | ------------------------------------------------ |
+| Kepler Q0 target-pixel file                              |     473 | SAP sum, default PLD                             |
+| K2 Campaign 6 target-pixel file                          |     512 | SAP mean, first-order PLD/PCA, SFF               |
+| Pi Mensae Sector 1 SPOC PDC light curve                  |  18,264 | Full tutorial pipeline, standalone phase binning |
+| TESS Sector 2 SAP light curve                            |   4,096 | Flatten, fold, outliers, BLS, Lomb–Scargle       |
+| Kepler Q0 SAP light curve with eight real CBVs           |     469 | Gaussian-prior CBV correction                    |
+| Kepler target pixels with five real PRF calibration HDUs |       8 | Single-star PRF fitting                          |
 
-These counts describe selected observations, not full-sector/full-campaign runs.
+The Pi Mensae dataset retains the full eligible Sector 1 curve; the other counts describe selected observations, not full-sector/full-campaign runs.
 Selection retains original measurements in ascending time order, preserves source
 pixel dtypes, and keeps quality flags. Known invalid input rows are removed during
 preparation. `manifest.datasets[].provenance.selection` records the exact selected
 FITS rows and `manifest.datasets[].provenance.qualityPolicy` records the policy.
+
+Pi Mensae uses the checked-in official FITS fixture, verified against the source
+SHA256 in `apps/web/tests/fixtures/pi-mensae-sector1-reference.json`. Preparation
+records raw FITS row selection and observation-cadence `sourceIndices`, applies
+quality bitmask 17087, selects `PDCSAP_FLUX`, and performs no cadence subsampling.
+Its native reference is freshly executed; committed expected flux is not consumed
+by either benchmark provider.
 
 Common settings are deliberately limited: SAP sum/mean with pipeline masks; default
 PLD and first-order PLD with four PCA components; SFF with twenty windows/five bins;
@@ -166,18 +174,20 @@ matching NaNs compare equal. Periodogram columns are sorted together by ascendin
 period because native fast LS emits the shared grid in reverse order. Duplicates
 retain their order.
 
-Four solver/FFT/spline-backed cases declare explicit per-field numerical tolerances
+Six composed/solver/FFT/spline-backed cases declare explicit per-field numerical tolerances
 (checked via `|a - b| <= atol + rtol * max(|a|, |b|)`, never permitting nonfinite
 mismatches) and/or allowlisted optional fields in `benchmark_cases.py`
 (`BENCHMARK_CASES` / `CASE_VALIDATION_POLICIES`, emitted into and overridable via
 `manifest.cases[].validation`):
 
-| Case                         | Tolerated fields                                                          | Optional fields | Rationale                                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------- |
-| `lomb-scargle-tess-grid1024` | `power` (`rtol=1e-12`, `atol=1e-13`); `period` is exact                   | —               | PocketFFT / BLAS / `libm` moment roundoff in Astropy 8 LRA NUFFT                               |
-| `flatten-tess-window101`     | `flux`, `fluxError`, `trend` (`rtol=1e-11`, `atol=1e-12`)                 | —               | SciPy LAPACK `dgelsd` Savitzky–Golay and convolution/reduction roundoff                        |
-| `flatten-tess-window301`     | `flux`, `fluxError`, `trend` (`rtol=1e-10`, `atol=1e-12`)                 | —               | SciPy unscaled Vandermonde `dgelsd` error (~1,645× larger than TS solve)                       |
-| `prf-kepler-powell8`         | `flux` (`rtol=1e-6`, `atol=1e-2`), `fluxError` (`rtol=1e-5`, `atol=1e-2`) | `fluxError`     | FITPACK spline / `libm` `log` perturbations in Powell; native `TPFModel.fit` omits `fluxError` |
+| Case                         | Tolerated fields                                                                                                                                | Optional fields | Rationale                                                                                                                     |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `transit-pi-mensae-tutorial` | Each stage’s `flux` (`atol=5e-8`), unbinned `fluxError` (`atol=5e-12`), binned `fluxError` (`atol=3e-12`), bin midpoint `time` (`atol=1e-12` d) | —               | Source float32/SciPy flatten roundoff; all source indices, folding phases, bin counts, lineage, period and epoch remain exact |
+| `bin-pi-mensae-5min`         | Bin midpoint `time` (`atol=1e-12` d)                                                                                                            | —               | Astropy midpoint arithmetic; flux, errors and bin lineage remain exact                                                        |
+| `lomb-scargle-tess-grid1024` | `power` (`rtol=1e-12`, `atol=1e-13`); `period` is exact                                                                                         | —               | PocketFFT / BLAS / `libm` moment roundoff in Astropy 8 LRA NUFFT                                                              |
+| `flatten-tess-window101`     | `flux`, `fluxError`, `trend` (`rtol=1e-11`, `atol=1e-12`)                                                                                       | —               | SciPy LAPACK `dgelsd` Savitzky–Golay and convolution/reduction roundoff                                                       |
+| `flatten-tess-window301`     | `flux`, `fluxError`, `trend` (`rtol=1e-10`, `atol=1e-12`)                                                                                       | —               | SciPy unscaled Vandermonde `dgelsd` error (~1,645× larger than TS solve)                                                      |
+| `prf-kepler-powell8`         | `flux` (`rtol=1e-6`, `atol=1e-2`), `fluxError` (`rtol=1e-5`, `atol=1e-2`)                                                                       | `fluxError`     | FITPACK spline / `libm` `log` perturbations in Powell; native `TPFModel.fit` omits `fluxError`                                |
 
 Optional fields are skipped only when absent from one side (recorded explicitly in
 `skippedOptionalFields`); when both providers emit an optional field (e.g. comparing
@@ -187,16 +197,18 @@ optional-field allowlists back to zero-tolerance bitwise equality on every case.
 
 The scientific output contract is:
 
-| Operation     | `validationOutput.fields` columns                                                               |
-| ------------- | ----------------------------------------------------------------------------------------------- |
-| SAP           | `flux`, `fluxError`, `centroidCol`, `centroidRow`                                               |
-| PLD, SFF, CBV | `flux`, `fluxError`                                                                             |
-| PRF           | `flux`; `fluxError` is allowlisted optional because native `TPFModel.fit` omits it              |
-| Flatten       | `flux`, `fluxError`, `trend`                                                                    |
-| Fold          | `time` (phase in days), `originalTime`, `flux`, `fluxError`, `sourceIndices`, `period`, `epoch` |
-| Outliers      | `mask` (1 means rejected)                                                                       |
-| BLS           | `period`, `power`, `transitTime`, `duration`                                                    |
-| Lomb–Scargle  | `period`, `power`                                                                               |
+| Operation        | `validationOutput.fields` columns                                                                                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAP              | `flux`, `fluxError`, `centroidCol`, `centroidRow`                                                                                                                                      |
+| PLD, SFF, CBV    | `flux`, `fluxError`                                                                                                                                                                    |
+| PRF              | `flux`; `fluxError` is allowlisted optional because native `TPFModel.fit` omits it                                                                                                     |
+| Flatten          | `flux`, `fluxError`, `trend`                                                                                                                                                           |
+| Fold             | `time` (phase in days), `originalTime`, `flux`, `fluxError`, `sourceIndices`, `period`, `epoch`                                                                                        |
+| Bin              | `time`, `flux`, `fluxError`, `counts`, `memberOffsets`, `memberSourceIndices`, `binStart`, `binSize`                                                                                   |
+| Transit workflow | `flattened.*`, `masked.*`, `clipped.*`, `folded.*` (`time`, `flux`, `fluxError`, `sourceIndices`); `folded.originalTime`; scalar `period`, `epoch`; all bin columns prefixed `binned.` |
+| Outliers         | `mask` (1 means rejected)                                                                                                                                                              |
+| BLS              | `period`, `power`, `transitTime`, `duration`                                                                                                                                           |
+| Lomb–Scargle     | `period`, `power`                                                                                                                                                                      |
 
 Scalar `period`/`epoch` values use one-element arrays. Flux/time units follow the
 existing case APIs (days for time/period and e-/s for unnormalized flux). Input
@@ -381,3 +393,34 @@ configuration, dataset hashes, runtime versions, unrounded timing samples, and
 validation summaries there. Keep full scientific arrays and raw reports in ignored
 `.cache/`, and compiled outputs in ignored `target/` or `.fast/` directories.
 Commit messages do not need dates; Git supplies commit timestamps.
+
+## Pi Mensae tutorial workload
+
+```sh
+bun run benchmark:astro:prepare
+bun run benchmark:astro run --case '*pi-mensae*' --samples 5 --warmup 1
+```
+
+`transit-pi-mensae-tutorial` uses the benchmark composition operation
+`workflow.transit`: flatten at 1001 cadences → exclude 1346–1350 days → clip at
+6σ → fold at period 6.27 days / epoch 1325.504 → bin at five minutes. All five
+stages are timed and returned. Quality selection and FITS/JSON parsing happen
+before timing. This composition calls production numerical APIs directly; it
+is not a new AstroEngine operation or a timed period search. The untimed check
+validates all stages, including exact cadence membership and bin counts.
+
+`bin-pi-mensae-5min` measures only production binning. Known-period folding of
+the same float64, unflattened PDC values is prepared outside timing. It is a
+standalone operation workload, not the tutorial’s final normalized curve.
+
+Input descriptors optionally carry `byteOrder` (`">"`, `"<"`, `"="`, or `"|"`).
+Native NumPy inputs preserve this storage metadata when retaining source dtypes;
+TypeScript decodes the exact numerical values into host typed arrays. Preserving
+FITS `>f4` matters: SciPy’s Savitzky–Golay filter converts that dtype to float64,
+whereas host-endian float32 stays float32. Dropping the byte order changes the
+native reference’s intermediate precision. The native-adapter regression test
+compares its result against reading and processing the original FITS directly.
+
+See the [Pi Mensae parity suite](../lightkurve-parity/README.md#pi-mensae-transit-pipeline)
+for the corresponding real Studio worker replay. See [browser debugging](../../docs/browser-debugging.md)
+for the separate browser transport, chart, screenshot, and UI checks.

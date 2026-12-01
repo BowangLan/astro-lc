@@ -77,10 +77,49 @@ def fold_options(dataset, period):
     return {"period": period, "epoch": float(dataset["time"]["values"][0])}
 
 
+PI_MENSAE_OPTIONS = {
+    "windowLength": 1001, "excludeTimeRanges": [[1346, 1350]], "outlierSigma": 6,
+    "period": 6.27, "epoch": 1325.504, "binSize": 5 / 1440,
+}
+
+PI_MENSAE_VALIDATION = {
+    "mode": "tolerance",
+    "fieldTolerances": {
+        "binned.time": {"atol": 1e-12},
+        **{f"{stage}.flux": {"atol": 5e-8} for stage in ("flattened", "masked", "clipped", "folded", "binned")},
+        **{f"{stage}.fluxError": {"atol": 5e-12} for stage in ("flattened", "masked", "clipped", "folded")},
+        "binned.fluxError": {"atol": 3e-12},
+    },
+    "reason": "Native SPOC float32 flatten/division and SciPy Savitzky-Golay roundoff; frontend flux is float64. Cadence membership/counts, period and epoch remain exact. Only bin midpoint arithmetic allows 1e-12 days; folding phase is exact.",
+}
+
 # Deterministic cases omit "validation" and default to zero-tolerance bitwise ("exact") equality.
 # Only solver/FFT/spline-backed cases with documented backend precision differences
 # or upstream API asymmetries declare explicit per-field tolerances or optional fields.
 BENCHMARK_CASES = (
+    {
+        "id": "transit-pi-mensae-tutorial",
+        "operation": "workflow.transit",
+        "datasetId": "pi-mensae-pdc-sector1",
+        "options": PI_MENSAE_OPTIONS,
+        "validation": PI_MENSAE_VALIDATION,
+        "notes": [
+            "Full Sector 1 SPOC PDC input; quality bitmask 17087 applied during preparation, no cadence subsampling.",
+            "Timed: flatten 1001, exclude 1346–1350 d, clip 6 sigma, fold at 6.27 d / epoch 1325.504, bin 5 min.",
+            "Native retains SPOC float32 flux; TypeScript uses the frontend float64 contract. Validation checks every stage and exact many-to-one bin membership.",
+            "No period search is timed: this tutorial uses a known period and epoch. Browser/FITS transport is exercised separately by the parity suite.",
+        ],
+    },
+    {
+        "id": "bin-pi-mensae-5min",
+        "operation": "lightcurve.bin",
+        "datasetId": "pi-mensae-pdc-sector1",
+        "options": {"period": 6.27, "epoch": 1325.504, "binSize": 5 / 1440},
+        "validation": {"mode": "tolerance", "fieldTolerances": {
+            "time": {"atol": 1e-12},
+        }, "reason": "Astropy phase-bin midpoint time roundoff. Flux means, RMS uncertainties, counts, bin edges and cadence membership are exact."},
+        "notes": ["Known-period folding of the same float64 raw PDC values is prepared outside timing. Only 5-minute binning is timed; no flattening or clipping in this standalone operation.", "TypeScript constructs bin membership as part of its production API; native lineage is recovered only during untimed validation."],
+    },
     {
         "id": "sap-kepler-sum",
         "operation": "photometry.sap",

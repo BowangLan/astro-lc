@@ -2,6 +2,29 @@ import { expect, test } from "bun:test";
 import { analysisChartPoints } from "../src/features/studio/model/analysis-chart-data";
 import { nearestAnalysisPoint } from "../src/features/studio/model/analysis-chart-selection";
 
+test("dense folded scatter retains baseline density and a narrow transit instead of noise envelopes", () => {
+  const x = Float64Array.from({ length: 40_000 }, (_, index) => -3.135 + (index / 40_000) * 6.27);
+  let seed = 123;
+  const y = Float64Array.from(x, (phase) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return 1 + (seed / 4294967296 - 0.5) * 0.0004 - (Math.abs(phase) < 0.05 ? 0.0003 : 0);
+  });
+  for (const width of [240, 500, 1200]) {
+    const points = analysisChartPoints(x, y, null, width, "scatter");
+    const baseline = points.filter((point) => Math.abs(point.x) > 0.1);
+    // Min/max-only reduction leaves almost no points in the middle half of the noise.
+    const interior = baseline.filter((point) => Math.abs(point.y! - 1) < 0.0001);
+    expect(interior.length / baseline.length).toBeGreaterThan(0.4);
+    expect(interior.length / baseline.length).toBeLessThan(0.6);
+    expect(points.some((point) => Math.abs(point.x) < 0.05 && point.y! < 0.9997)).toBe(true);
+    expect(points.length).toBeLessThanOrEqual((width + 1) * 8 + 2);
+    expect(points.every((point) => point.y === y[point.index] && point.x === x[point.index])).toBe(
+      true,
+    );
+    expect(analysisChartPoints(x, y, null, width, "scatter")).toEqual(points);
+  }
+});
+
 test("resizing preserves narrow periodogram peaks, troughs, endpoints, and source values", () => {
   const x = Float64Array.from({ length: 20_000 }, (_, index) => index / 1000);
   const y = new Float64Array(x.length).fill(1);

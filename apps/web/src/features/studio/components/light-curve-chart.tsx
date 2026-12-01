@@ -17,6 +17,7 @@ import { formatPlotNumber } from "../model/chart-format";
 import type { Cadence } from "../model/layer-cadences";
 import { CadenceReadout } from "./cadence-readout";
 import { useCadenceReadout } from "../hooks/use-cadence-readout";
+import { useStudioDebugLightCurve } from "../hooks/use-studio-debug-record";
 
 interface PlotSeries {
   id: string;
@@ -113,6 +114,15 @@ export function LightCurveChart({
     const y = chartAxisDomain([minFlux, maxFlux], filters.y, 0.09);
     return { visible, x, y, hasTimeRange: maxTime > minTime };
   }, [filteredSeries, times, zoom, filters]);
+  useStudioDebugLightCurve({
+    width: size.width,
+    height: size.height,
+    filters,
+    zoom,
+    xDomain: plot.x,
+    yDomain: plot.y,
+    series: plot.visible,
+  });
 
   const timeAt = (x: number) => plot.x[0] + ((x - frame.x) / frame.width) * (plot.x[1] - plot.x[0]);
   const eligibleIndices = useMemo(() => {

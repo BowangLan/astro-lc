@@ -8,12 +8,13 @@ let jobs = Promise.resolve();
 async function analyze(data: PeriodAnalysisRequest) {
   let response: PeriodAnalysisResponse;
   try {
-    const { result, provenance, preprocessing } = await computePeriodAnalysis(
+    const { result, provenance, preprocessing, trace } = await computePeriodAnalysis(
       engine,
       data.input,
       data.options,
+      data.captureStages,
     );
-    response = { id: data.id, result, provenance, preprocessing };
+    response = { id: data.id, result, provenance, preprocessing, ...(trace ? { trace } : {}) };
   } catch (error) {
     response = {
       id: data.id,

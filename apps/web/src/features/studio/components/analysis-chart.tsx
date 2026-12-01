@@ -3,6 +3,7 @@ import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import {
   CartesianGrid,
   ComposedChart,
+  ErrorBar,
   Line,
   ReferenceDot,
   ReferenceLine,
@@ -26,6 +27,7 @@ import type { ChartDataColumn } from "../model/chart-data";
 import { numericChartData } from "../model/chart-data-adapters";
 import { formatPlotNumber } from "../model/chart-format";
 import type { AnalysisChartMode } from "../model/period-analysis";
+import { useStudioDebugChart } from "../hooks/use-studio-debug-record";
 
 export interface AnalysisChartMarker {
   index: number;
@@ -38,6 +40,7 @@ export interface AnalysisChartMarker {
 export function AnalysisChart({
   x: sourceX,
   y: sourceY,
+  yError,
   title = "Chart",
   extraColumns,
   xLabel,
@@ -57,6 +60,7 @@ export function AnalysisChart({
   extraColumns?: readonly ChartDataColumn[];
   x: Float64Array;
   y: Float64Array;
+  yError?: Float64Array;
   xLabel: string;
   yLabel: string;
   mode: AnalysisChartMode;
@@ -71,7 +75,8 @@ export function AnalysisChart({
   clearSelectionAnnouncement?: string;
 }) {
   const { filters, setFilters } = useChartFilters(`${xLabel}:${yLabel}`);
-  const [width, setWidth] = useState(500);
+  const [dimension, setDimension] = useState({ width: 500, height: 0 });
+  const { width, height } = dimension;
   // Keep the source identity with hover state so recomputation cannot show a stale sample.
   const [hover, setHover] = useState<{ x: Float64Array; y: Float64Array; index: number } | null>(
     null,
@@ -93,15 +98,47 @@ export function AnalysisChart({
     [sourceX, sourceY, rows],
   );
   const xDomain = useMemo(() => chartAxisDomain(x, filters.x), [x, filters.x]);
-  const yDomain = useMemo(() => chartAxisDomain(y, filters.y, 0.08), [y, filters.y]);
+  const yDomain = useMemo(() => {
+    if (!yError) return chartAxisDomain(y, filters.y, 0.08);
+    const bounds = Float64Array.from({ length: y.length * 2 }, (_, i) => {
+      const index = Math.floor(i / 2);
+      const error = yError[rows?.[index] ?? index];
+      return y[index] + (i % 2 ? 1 : -1) * (Number.isFinite(error) ? error : 0);
+    });
+    return chartAxisDomain(bounds, filters.y, 0.08);
+  }, [y, yError, rows, filters.y]);
   const points = useMemo(() => {
-    const sampled = analysisChartPoints(x, y, rows, width);
-    return mode === "scatter" ? sampled.filter((point) => point.y !== null) : sampled;
-  }, [x, y, rows, width, mode]);
+    const sampled = analysisChartPoints(x, y, rows, width, mode);
+    const visible = mode === "scatter" ? sampled.filter((point) => point.y !== null) : sampled;
+    return yError
+      ? visible.map((point) => ({
+          ...point,
+          error: Number.isFinite(yError[rows?.[point.index] ?? point.index])
+            ? yError[rows?.[point.index] ?? point.index]
+            : 0,
+        }))
+      : visible;
+  }, [x, y, yError, rows, width, mode]);
   const config = useMemo(
     () => ({ y: { label: yLabel, color: "var(--color-sky-400)" } }) satisfies ChartConfig,
     [yLabel],
   );
+  useStudioDebugChart({
+    title,
+    mode,
+    width,
+    height,
+    sourceX,
+    sourceY,
+    yError,
+    x,
+    y,
+    rows,
+    points,
+    filters,
+    xDomain,
+    yDomain,
+  });
   const visibleSelectedIndex =
     selectedIndex == null
       ? null
@@ -175,7 +212,11 @@ export function AnalysisChart({
         <ChartContainer
           config={config}
           className="min-h-44 w-full min-w-0 flex-1 aspect-auto outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2"
-          onChartResize={(nextWidth) => setWidth(nextWidth)}
+          onChartResize={(width, height) =>
+            setDimension((previous) =>
+              previous.width === width && previous.height === height ? previous : { width, height },
+            )
+          }
           role="group"
           aria-label={`${title}: ${yLabel} against ${xLabel}`}
           aria-describedby={`${helpId} ${readoutId}`}
@@ -280,10 +321,20 @@ export function AnalysisChart({
                 activeDot={false}
                 connectNulls={false}
                 isAnimationActive={false}
-              />
+              >
+                {yError ? (
+                  <ErrorBar
+                    dataKey="error"
+                    direction="y"
+                    width={0}
+                    strokeWidth={0.6}
+                    stroke="var(--color-y)"
+                  />
+                ) : null}
+              </Line>
             ) : (
               <>
-                <ZAxis range={[10, 10]} />
+                <ZAxis range={yError ? [2, 2] : [10, 10]} />
                 <Scatter
                   dataKey="y"
                   name="y"
@@ -291,7 +342,17 @@ export function AnalysisChart({
                   fillOpacity={0.7}
                   activeShape={false}
                   isAnimationActive={false}
-                />
+                >
+                  {yError ? (
+                    <ErrorBar
+                      dataKey="error"
+                      direction="y"
+                      width={0}
+                      strokeWidth={0.6}
+                      stroke="var(--color-y)"
+                    />
+                  ) : null}
+                </Scatter>
               </>
             )}
             {visibleMarkers.map((marker) => (

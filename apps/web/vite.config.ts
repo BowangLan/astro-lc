@@ -40,6 +40,7 @@ export default defineConfig(({ mode }) => {
   };
 
   return {
+    cacheDir: process.env.ASTRO_BROWSER_TEST === "1" ? "../../.cache/vite-browser" : undefined,
     plugins: [
       tanstackRouter({ target: "react", autoCodeSplitting: true }),
       react(),

@@ -12,6 +12,9 @@ import type { SffOptions } from "../../apps/web/src/lib/correctors/sffcorrector/
 import { flattenLightCurve } from "../../apps/web/src/lib/lightcurve/flatten/flatten-lightcurve";
 import type { FlattenOptions } from "../../apps/web/src/lib/lightcurve/flatten/flatten-lightcurve";
 import { foldLightCurve } from "../../apps/web/src/lib/lightcurve/fold/fold-lightcurve";
+import { binLightCurve } from "../../apps/web/src/lib/lightcurve/bin/bin-lightcurve";
+import { runTransitWorkload } from "./transit-workload";
+import type { TransitWorkloadOptions } from "./transit-workload";
 import type { FluxInput } from "../../apps/web/src/lib/lightcurve/light-curve-data";
 import { outlierMask } from "../../apps/web/src/lib/lightcurve/outliers/remove-outliers";
 import { searchPeriods } from "../../apps/web/src/lib/periodogram/period-search/period-search";
@@ -32,6 +35,8 @@ import { measureBenchmark } from "./benchmark-timing";
 import { canonicalTypeScriptOutput } from "./typescript-validation";
 
 export const typescriptBenchmarkOperations = [
+  "workflow.transit",
+  "lightcurve.bin",
   "photometry.sap",
   "photometry.prf",
   "correctors.pld",
@@ -66,6 +71,21 @@ export function prepareTypeScriptBenchmark(
     throw new Error("Case datasetId does not match dataset.id.");
   const options = benchmarkCase.options;
   switch (benchmarkCase.operation) {
+    case "workflow.transit": {
+      const input = curveInput(data);
+      return () => runTransitWorkload(input, options as unknown as TransitWorkloadOptions);
+    }
+    case "lightcurve.bin": {
+      if (
+        typeof options.period !== "number" ||
+        typeof options.epoch !== "number" ||
+        typeof options.binSize !== "number"
+      )
+        throw new Error("Binning requires numeric period, epoch, and binSize.");
+      const folded = foldLightCurve(curveInput(data), options.period, options.epoch);
+      const binSize = options.binSize;
+      return () => binLightCurve(folded, binSize);
+    }
     case "photometry.sap": {
       const input = { time: data.time, pixelFrames: data.pixelFrames ?? null };
       return () => extractSapLightCurve(input, options as SapOptions);
@@ -173,12 +193,13 @@ export function summarizeTypeScriptOutput(
   }
   if (!output || typeof output !== "object") throw new Error("Algorithm returned no data.");
   const result = output as {
+    binned?: { flux: Float64Array };
     flux?: Float64Array;
     curve?: FluxInput;
     period?: Float64Array;
     power?: Float64Array;
   };
-  const flux = result.flux ?? result.curve?.flux;
+  const flux = result.flux ?? result.curve?.flux ?? result.binned?.flux;
   if (!flux) throw new Error("Algorithm returned no flux column.");
   let finiteFlux = 0;
   let fluxSum = 0;
@@ -235,6 +256,7 @@ function providerMetadata(): BenchmarkProvider {
     "benchmark-timing.ts",
     "benchmark-protocol.ts",
     "typescript-validation.ts",
+    "transit-workload.ts",
   ]) {
     adapterHash
       .update(filename)

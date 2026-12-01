@@ -319,6 +319,19 @@ test("the actual period worker reuses its engine across jobs and recovers a reje
       id: 5,
       error: "This flux layer is constant; there is no periodic signal to search.",
     });
+    const captured = await run({
+      id: 6,
+      input: curve,
+      options: { ...flattenOptions, excludeTimeRanges: [[0.2, 0.4]] },
+      captureStages: true,
+    });
+    if ("error" in captured) throw new Error(captured.error);
+    expect(captured.trace?.input.flux).toEqual(curve.flux);
+    expect(captured.trace?.flattened.flux).toEqual(expectedFlattened.curve.flux);
+    expect(captured.trace?.masked.time.every((time) => time < 0.2 || time > 0.4)).toBe(true);
+    expect(captured.trace?.clipped.flux).toEqual(captured.result.curve.flux);
+    const withoutTrace = await run({ id: 7, input: curve, options });
+    expect("trace" in withoutTrace).toBe(false);
   } finally {
     worker.terminate();
   }

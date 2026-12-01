@@ -13,8 +13,10 @@ import time
 from pathlib import Path
 
 from benchmark_timing import measure_benchmark
+from transit_reference import run_native_transit, native_bin_columns, native_transit_columns
 
 OPERATIONS = {
+    "workflow.transit", "lightcurve.bin",
     "photometry.sap", "photometry.prf", "correctors.pld", "correctors.sff", "correctors.cbv",
     "lightcurve.flatten", "lightcurve.fold", "lightcurve.outliers", "periodogram.bls", "periodogram.lomb-scargle",
 }
@@ -22,7 +24,9 @@ OPERATIONS = {
 
 def numeric(descriptor, dtype=None):
     import numpy as np
-    target = dtype or descriptor["dtype"]
+    target = np.dtype(dtype or descriptor["dtype"])
+    if dtype is None:
+        target = target.newbyteorder(descriptor.get("byteOrder", "="))
     return np.asarray([np.nan if value is None else value for value in descriptor["values"]], dtype=target)
 
 
@@ -126,7 +130,14 @@ def prepare_callable(data, case, validation=False):
         lc = lightcurve(data, preserve_dtype=True)
         centroid_col, centroid_row = numeric(data["centroidCol"]), numeric(data["centroidRow"])
         return lambda: lk.correctors.SFFCorrector(lc).correct(centroid_col=centroid_col, centroid_row=centroid_row, **options), notes
-    lc = lightcurve(data)
+    lc = lightcurve(data, preserve_dtype=operation == "workflow.transit")
+    if operation in {"workflow.transit", "lightcurve.bin"}:
+        lc["source_index"] = numeric(data["sourceIndices"])
+        if operation == "workflow.transit":
+            return lambda: run_native_transit(lc, options), notes
+        import astropy.units as u
+        folded = lc.fold(period=options["period"], epoch_time=options["epoch"])
+        return lambda: {"folded": folded, "binned": folded.bin(time_bin_size=options["binSize"] * u.day)}, notes
     if validation and operation == "lightcurve.fold":
         lc["source_index"] = numeric(data["sourceIndices"])
     if operation == "correctors.cbv":
@@ -188,7 +199,13 @@ def canonical_output(operation, output):
     fields = {}
     def column(name, values):
         fields[name] = encode_validation_values(values.value if hasattr(values, "value") else values)
-    if operation == "lightcurve.outliers":
+    if operation == "workflow.transit":
+        for name, values in native_transit_columns(output).items():
+            column(name, values)
+    elif operation == "lightcurve.bin":
+        for name, values in native_bin_columns(output["folded"], output["binned"]).items():
+            column(name, values)
+    elif operation == "lightcurve.outliers":
         column("mask", output[1])
     elif operation.startswith("periodogram."):
         order = np.argsort(output.period.value, kind="stable")
@@ -220,6 +237,8 @@ def canonical_output(operation, output):
 
 def summarize_output(output, data):
     import numpy as np
+    if isinstance(output, dict) and "binned" in output:
+        output = output["binned"]
     if isinstance(output, tuple):
         output, mask = output
         if len(mask) == 0 or len(output) == 0:
@@ -251,7 +270,8 @@ def implementation_metadata():
     config = io.StringIO()
     with contextlib.redirect_stdout(config):
         np.show_config()
-    source_files = {"provider": Path(__file__), "timing": Path(__file__).with_name("benchmark_timing.py")}
+    source_files = {"provider": Path(__file__), "timing": Path(__file__).with_name("benchmark_timing.py"),
+                    "transitComposition": Path(__file__).with_name("transit_reference.py")}
     for name, obj in [("lightcurve", lk.LightCurve), ("targetpixelfile", lk.KeplerTargetPixelFile),
                       ("periodogram", Periodogram), ("pld", PLDCorrector),
                       ("sff", SFFCorrector), ("cbv", CBVCorrector),

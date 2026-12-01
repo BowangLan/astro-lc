@@ -15,13 +15,17 @@
 - **Change archive search, FITS download, or TESScut endpoints:** Edit `apps/api/astro_api/` and `apps/api/tests/`.
 - **Run or debug Lightkurve parity checks:** Start with `scripts/lightkurve-parity/README.md`.
 
+- **Debug a data/chart mismatch in the real browser:** Start with `docs/browser-debugging.md`. Use the dev-only `?debug=1` inspector or the offline `?debug=pi-mensae` recipe, inspect `window.__ASTRO_DEBUG__` summaries/pages, and run `bun run test:browser`. Verify the actual chart and worker lineage; do not infer browser correctness from a standalone numerical replay.
+
 ## Verification commands
 
 Run from the repository root:
 
 - `bun run check` — Oxlint, TypeScript (`tsc --noEmit`), and `oxfmt --check`.
 - `bun test apps/web/tests` — frontend FITS, numerical, `AstroEngine`, worker, and Studio tests.
+- `bun run test:browser` — real Chromium FITS/worker/chart checks and debug artifacts (install the Playwright Chromium binary first; see `docs/browser-debugging.md`).
 - `bun run build` — production frontend build.
+- `bun run parity:lightkurve:test` — parity harness checks and fresh native-versus-Studio-worker Pi Mensae transit pipeline.
 - `bun run benchmark:astro:test` — benchmark TypeScript, protocol, validation, and infrastructure tests.
 - `bun run benchmark:astro:prepare` / `bun run benchmark:astro run` — offline manifest regeneration (add `--download` only for missing raw FITS/calibrations) and benchmark execution.
 - `PYTHONPATH=apps/api uv run --locked --project apps/api python -m unittest discover -s apps/api/tests` — FastAPI backend tests.

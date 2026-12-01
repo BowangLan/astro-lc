@@ -7,6 +7,12 @@ from benchmark_cases import CASE_VALIDATION_POLICIES
 
 SPECIAL_VALUES = {"NaN", "+Infinity", "-Infinity", "-0"}
 REQUIRED_FIELDS = {
+    "lightcurve.bin": {"time", "flux", "fluxError", "counts", "memberOffsets", "memberSourceIndices", "binStart", "binSize"},
+    "workflow.transit": {
+        *{f"{stage}.{column}" for stage in ("flattened", "masked", "clipped", "folded") for column in ("time", "flux", "fluxError", "sourceIndices")},
+        "folded.originalTime", "period", "epoch",
+        *{f"binned.{column}" for column in ("time", "flux", "fluxError", "counts", "memberOffsets", "memberSourceIndices", "binStart", "binSize")},
+    },
     "photometry.sap": {"flux", "fluxError", "centroidCol", "centroidRow"},
     "photometry.prf": {"flux"},
     "correctors.pld": {"flux", "fluxError"},

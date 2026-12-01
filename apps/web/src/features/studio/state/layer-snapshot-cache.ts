@@ -69,6 +69,7 @@ export class LayerSnapshotCache {
         result.status === "ready" ? result.fluxError : null,
         result.status === "unavailable" ? result.message : null,
         inputs.hideFlagged,
+        inputs.qualityBitmask,
         metadata.removeOutliers,
       ];
       let data = previous?.layer.data;
@@ -80,6 +81,7 @@ export class LayerSnapshotCache {
                 result,
                 inputs.hideFlagged,
                 metadata.removeOutliers,
+                inputs.qualityBitmask,
               )
             : result.status === "unavailable"
               ? { status: "unavailable", message: result.message }

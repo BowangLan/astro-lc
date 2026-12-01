@@ -8,8 +8,11 @@ export type AnalysisChartMode = "scatter" | "line";
 export interface PeriodAnalysisSettings {
   search: PeriodSearchOptions;
   hideFlagged: boolean;
+  qualityBitmask?: number;
   selectedIndex: number | null;
   customPeriod: number | null;
+  customEpoch?: number | null;
+  binMinutes?: number | null;
   periodogramMode: AnalysisChartMode;
   foldedFluxMode: AnalysisChartMode;
 }

@@ -18,6 +18,7 @@ from astropy.io import fits
 
 from benchmark import validate_artifact_path
 from benchmark_cases import build_cases
+from pi_mensae_dataset import prepare_pi_mensae_dataset
 
 ROOT = Path(__file__).resolve().parents[2]
 PRODUCTS = ROOT / "scripts/lightkurve-parity/products.json"
@@ -215,6 +216,7 @@ def producer_identity():
     import astropy
     import lightkurve
     return {"sourceSha256": digest(Path(__file__)), "selectionVersion": SELECTION_VERSION,
+            "piMensaePreparationSha256": digest(Path(__file__).with_name("pi_mensae_dataset.py")),
             "dependencies": {"numpy": np.__version__, "astropy": astropy.__version__,
                              "lightkurve": lightkurve.__version__}}
 
@@ -274,6 +276,15 @@ def prepare(cache: Path, download=False):
                          "sha256": digest(target), "provenance": data["provenance"]})
         natives[identifier] = native
         values[identifier] = data
+    data, native = prepare_pi_mensae_dataset()
+    data["provenance"]["preparation"] = producer
+    target = cache / "datasets" / f"{data['id']}.json"
+    cache_dataset(target, data, producer)
+    datasets.append({"id": data["id"], "path": str(target.relative_to(cache)), "kind": data["kind"],
+                     "cadences": len(data["time"]["values"]), "mission": data["mission"],
+                     "sha256": digest(target), "provenance": data["provenance"]})
+    natives[data["id"]] = native
+    values[data["id"]] = data
     cases = build_cases(values, natives)
     manifest = {
         "schemaVersion": 1,

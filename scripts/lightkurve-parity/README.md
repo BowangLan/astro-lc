@@ -168,3 +168,58 @@ records original paths, hashes, and replacements for locally archived
 experiments. A clean checkout does not need that historical payload.
 Historical scripts assume their original relative paths; restore them to the
 manifest's `originalPath` before attempting a historical rerun.
+
+## Pi Mensae transit pipeline
+
+The separate `pi-mensae` suite covers the full tutorial light-curve workflow in
+addition to the historical correction matrices. It does not change the existing
+PLD/SFF/CBV plan or its ledger/counts.
+
+```sh
+# Typecheck the real worker replay, test parity infrastructure, and run the suite:
+bun run parity:lightkurve:test
+# Run only the fresh native-versus-worker comparison:
+bun run parity:lightkurve --suite pi-mensae
+# Optional zero-tolerance audit (expected to expose documented float roundoff):
+bun run parity:lightkurve --suite pi-mensae --strict-exact \
+  --report .cache/lightkurve-parity/pi-mensae/strict-report.json
+```
+
+No download or investigation cache is needed. The suite verifies the SHA256 of
+the checked-in full Sector 1 SPOC PDC FITS fixture, then generates a fresh native
+Lightkurve oracle. It compares against the actual Studio FITS worker, analysis
+worker (including captured intermediates), and fold/bin worker. The committed
+browser-reference flux arrays are not used as the oracle.
+
+`pi-mensae-parity.py` and `pi-mensae-replay.ts` share the benchmark case’s named
+field contract/policy, not native output values. Compared fields cover flattened,
+time-masked, clipped and folded `time`, `flux`, `fluxError`, and `sourceIndices`,
+plus original folded observation times and final bin means/errors/grid/counts
+and many-to-one cadence lineage. The full tutorial yields 16,169 retained
+cadences and 1,806 bins from 18,264 quality-selected input cadences.
+
+Folding phases, period, epoch, cadence identities, bin counts and membership are
+exact. Explicit flux/uncertainty tolerances cover source float32/SciPy flattening
+roundoff, with a 1e-12-day allowance only for Astropy bin midpoints. A tolerated
+comparison is reported `within-tolerance`, never `exact`. Negative tests reject
+even a one-ULP change to period, epoch, counts, or cadence membership, as well as
+missing required stage/lineage fields. Strict-exact mode overrides tolerances.
+
+Outputs default to `.cache/lightkurve-parity/pi-mensae/`:
+
+- `native.json`: newly computed native arrays and package/runtime versions.
+- `studio-worker.json`: actual worker arrays, applied settings, provenance, and
+  source fingerprints.
+- `report.json`: `validation.status`, per-field differences/tolerated metrics,
+  comparison policy, source identity, timestamps, and SHA256-bound array artifacts.
+
+`--report` selects another ignored/external report path; generated output cannot
+overwrite tracked data. Worker errors, missing fields, identity mismatches, and
+out-of-bound differences exit nonzero. Target/domain/import/cadence overrides
+are rejected: this suite intentionally runs the full checked-in source through
+actual Studio workers.
+
+The matching runtime cases are registered in the [benchmark catalog](../astro-benchmark/README.md#pi-mensae-tutorial-workload).
+The [browser checks](../../docs/browser-debugging.md) separately verify that the
+worker result reaches the real chart with its expected symbols and uncertainty
+geometry, and that changing the epoch causes reference comparison to fail.

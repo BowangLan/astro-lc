@@ -1,9 +1,10 @@
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { foldLightCurve } from "@/lib/lightcurve/fold/fold-lightcurve";
+import type { BinnedLightCurve } from "@/lib/lightcurve/bin/bin-lightcurve";
 import type { FoldedFlux } from "../../../lib/lightcurve/light-curve-data";
 import { usePeriodAnalysis } from "../hooks/use-period-analysis";
+import { useFoldedFlux } from "../hooks/use-folded-flux";
 import { useStudioActions, useStudioSelector } from "../hooks/use-studio-store";
 import { effectivePeriodIndex } from "../model/period-analysis";
 import type { AnalysisChartMode, PeriodAnalysisSettings } from "../model/period-analysis";
@@ -15,6 +16,7 @@ import { PeriodogramResult } from "./periodogram-result";
 import { PeriodogramSettingsDialog } from "./periodogram-settings-dialog";
 import { ActiveLayerTitle } from "./active-layer-title";
 import { FoldedPeriodControl } from "./folded-period-control";
+import { FoldedFluxSettingsDialog } from "./folded-flux-settings-dialog";
 
 export function PeriodAnalysisWindows() {
   const {
@@ -28,6 +30,7 @@ export function PeriodAnalysisWindows() {
     pendingMessage,
     configureAnalysis,
   } = usePeriodAnalysis();
+  const { configureFoldedAnalysis } = useStudioActions();
   const layerTitle = (
     <ActiveLayerTitle
       layer={activeLayer}
@@ -39,17 +42,20 @@ export function PeriodAnalysisWindows() {
   const index = result
     ? effectivePeriodIndex(settings.selectedIndex, result.bestIndex, result.period.length)
     : null;
-  const folded = useMemo(
+  const foldRequest = useMemo(
     () =>
       result && index !== null
-        ? foldLightCurve(
-            result.curve,
-            settings.customPeriod ?? result.period[index],
-            result.transitTime[index],
-          )
+        ? {
+            input: result.curve,
+            period: settings.customPeriod ?? result.period[index],
+            epoch: settings.customEpoch ?? result.transitTime[index],
+            binMinutes: settings.binMinutes ?? null,
+          }
         : null,
-    [result, index, settings.customPeriod],
+    [result, index, settings.customPeriod, settings.customEpoch, settings.binMinutes],
   );
+  const folding = useFoldedFlux(foldRequest);
+  const folded = folding.result?.folded ?? null;
   const pending = snapshot.status === "pending" || source?.data.status === "pending";
   const error = inputError ?? (snapshot.status === "error" ? snapshot.message : null);
   const recovery =
@@ -83,7 +89,9 @@ export function PeriodAnalysisWindows() {
                 {settings.search.flatten ? "Flattened flux" : "Source flux"}
               </span>
               <span>
-                {settings.hideFlagged ? "Flagged cadences excluded" : "All quality flags"}
+                {settings.hideFlagged
+                  ? `Quality rejection mask ${settings.qualityBitmask ?? 4294967295}`
+                  : "All quality flags"}
               </span>
               {result && !error ? (
                 <span>
@@ -123,6 +131,7 @@ export function PeriodAnalysisWindows() {
               aria-label="Folded Flux chart type"
               className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-muted p-0.5"
             >
+              <FoldedFluxSettingsDialog settings={settings} onApply={configureFoldedAnalysis} />
               {(["line", "scatter"] as const).map((mode) => (
                 <Button
                   key={mode}
@@ -145,10 +154,11 @@ export function PeriodAnalysisWindows() {
           }
         >
           <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
-            {folded && result && !error ? (
+            {folded && result && !error && !folding.error ? (
               <FoldedFluxResult
                 key={`${dataset?.id}:${source?.id}`}
                 folded={folded}
+                binned={folding.result?.binned ?? null}
                 settings={settings}
                 source={source}
                 timeReference={dataset?.observation?.timeLabel}
@@ -160,9 +170,9 @@ export function PeriodAnalysisWindows() {
               />
             ) : (
               <AnalysisStatus
-                pending={pending}
+                pending={pending || folding.pending}
                 pendingMessage={pendingMessage}
-                error={error}
+                error={error ?? folding.error}
                 recovery={recovery}
                 empty={empty}
               />
@@ -176,6 +186,7 @@ export function PeriodAnalysisWindows() {
 
 function FoldedFluxResult({
   folded,
+  binned,
   settings,
   source,
   timeReference,
@@ -184,6 +195,7 @@ function FoldedFluxResult({
   onPeriodChange,
 }: {
   folded: FoldedFlux;
+  binned: BinnedLightCurve | null;
   settings: PeriodAnalysisSettings;
   source: LayerSnapshot | null;
   timeReference: string | undefined;
@@ -209,21 +221,45 @@ function FoldedFluxResult({
       </div>
       <p className="shrink-0 text-[0.6875rem] text-muted-foreground">
         {settings.search.flatten ? "Flattened flux" : "Source flux"}
+        {settings.search.outlierSigma
+          ? ` · ${settings.search.outlierSigma}σ clipping after flattening`
+          : ""}
+        {binned ? ` · ${settings.binMinutes} min means with RMS uncertainties` : " · Unbinned"}
       </p>
-      <FoldedFluxChart
-        folded={folded}
-        mode={settings.foldedFluxMode}
-        yLabel={
-          settings.search.flatten
-            ? "Relative flux"
-            : source?.unit
-              ? `Flux (${source.unit})`
-              : "Flux"
-        }
-      />
+      {binned ? (
+        <BinnedFoldedFluxChart
+          curve={binned}
+          mode={settings.foldedFluxMode}
+          yLabel={
+            settings.search.flatten
+              ? "Relative flux"
+              : source?.unit
+                ? `Flux (${source.unit})`
+                : "Flux"
+          }
+        />
+      ) : (
+        <FoldedFluxChart
+          folded={folded}
+          mode={settings.foldedFluxMode}
+          yLabel={
+            settings.search.flatten
+              ? "Relative flux"
+              : source?.unit
+                ? `Flux (${source.unit})`
+                : "Flux"
+          }
+        />
+      )}
       <details className="shrink-0 text-[0.6875rem] text-muted-foreground">
         <summary className="cursor-pointer outline-ring focus-visible:outline-2">
-          0 = {hasTransit ? "BLS candidate center" : "first retained observation"} · Details
+          0 ={" "}
+          {settings.customEpoch != null
+            ? "custom epoch"
+            : hasTransit
+              ? "BLS candidate center"
+              : "first retained observation"}{" "}
+          · Details
         </summary>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 pt-2 tabular-nums">
           <dt>Period (days)</dt>
@@ -232,6 +268,12 @@ function FoldedFluxResult({
           <dd className="break-words">{folded.epoch}</dd>
           <dt>Retained samples</dt>
           <dd>{folded.time.length.toLocaleString()}</dd>
+          {binned ? (
+            <>
+              <dt>Phase bins</dt>
+              <dd>{binned.time.length.toLocaleString()}</dd>
+            </>
+          ) : null}
           <dt>Source time axis</dt>
           <dd className="break-words">{timeReference}</dd>
         </dl>
@@ -240,6 +282,50 @@ function FoldedFluxResult({
         </p>
       </details>
     </>
+  );
+}
+
+function BinnedFoldedFluxChart({
+  curve,
+  mode,
+  yLabel,
+}: {
+  curve: BinnedLightCurve;
+  mode: AnalysisChartMode;
+  yLabel: string;
+}) {
+  const extraColumns = useMemo<ChartDataColumn[]>(
+    () => [
+      { key: "error", label: "RMS flux uncertainty", valueAt: (row) => curve.fluxError[row] },
+      { key: "count", label: "Cadences in bin", valueAt: (row) => curve.counts[row] },
+      {
+        key: "start",
+        label: "Bin start (days)",
+        valueAt: (row) => curve.binStart + row * curve.binSize,
+      },
+      {
+        key: "end",
+        label: "Bin end (days)",
+        valueAt: (row) => curve.binStart + (row + 1) * curve.binSize,
+      },
+    ],
+    [curve],
+  );
+  return (
+    <AnalysisChart
+      title="Binned Folded Flux"
+      x={curve.time}
+      y={curve.flux}
+      yError={curve.fluxError}
+      xLabel="Phase Offset (days)"
+      yLabel={yLabel}
+      extraColumns={extraColumns}
+      mode={mode}
+      describePoint={(index) =>
+        `Cadences in bin: ${curve.counts[index]} · RMS uncertainty: ${curve.fluxError[index]}`
+      }
+      selectionHelp="Hover to inspect each bin’s mean flux, RMS uncertainty, and cadence count."
+    />
   );
 }
 

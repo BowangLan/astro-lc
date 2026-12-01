@@ -1,5 +1,6 @@
 import type { AstroExecutionProvenance } from "@/lib/astro/engine/astro-engine-types";
 import type { FluxInput } from "../../../lib/lightcurve/light-curve-data";
+import type { PeriodAnalysisTrace } from "../computation/period-computation";
 import type {
   PeriodSearchOptions,
   PeriodSearchResult,
@@ -17,6 +18,7 @@ export type PeriodAnalysisSnapshot =
       result: PeriodSearchResult;
       provenance?: AstroExecutionProvenance;
       preprocessing?: readonly AstroExecutionProvenance[];
+      trace?: PeriodAnalysisTrace;
     }
   | { status: "error"; message: string };
 export interface PeriodAnalysisWorker {
@@ -42,6 +44,7 @@ export class PeriodAnalysisStore {
       new Worker(new URL("../workers/period-analysis.worker.ts", import.meta.url), {
         type: "module",
       }),
+    private captureStages = false,
   ) {}
   getSnapshot = () => this.snapshot;
   matches(input: FluxInput | null, options: PeriodSearchOptions) {
@@ -74,7 +77,12 @@ export class PeriodAnalysisStore {
     if (this.activeId !== id) return true;
     try {
       const worker = this.worker ?? this.startWorker();
-      worker.postMessage({ id, input, options });
+      worker.postMessage({
+        id,
+        input,
+        options,
+        ...(this.captureStages ? { captureStages: true } : {}),
+      });
     } catch (error) {
       this.stopWorker();
       this.publish({
@@ -99,6 +107,7 @@ export class PeriodAnalysisStore {
           result: data.result,
           provenance: data.provenance,
           preprocessing: data.preprocessing,
+          ...(data.trace ? { trace: data.trace } : {}),
         });
       }
     };

@@ -101,6 +101,7 @@ export function parsePeriodogramSettings(
   if (Object.keys(errors).length) return { valid: false, errors };
 
   const search: PeriodSearchOptions = {
+    ...previous,
     method: draft.method,
     flatten: draft.flatten,
     minimumPeriod,

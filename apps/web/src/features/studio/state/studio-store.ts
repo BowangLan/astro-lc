@@ -77,6 +77,7 @@ export interface StudioState {
 
 export interface StudioActions {
   configureAnalysis: (changes: Partial<PeriodAnalysisSettings>) => void;
+  configureFoldedAnalysis: (settings: PeriodAnalysisSettings) => void;
   addDataset: (
     file: File,
     product: SearchProduct | null,
@@ -190,6 +191,7 @@ export class StudioStore {
 
     this.actions = {
       configureAnalysis: this.configureAnalysis,
+      configureFoldedAnalysis: this.configureFoldedAnalysis,
       activateLayer: this.activateLayer,
       addDataset: this.addDataset,
       activateDataset: this.activateDataset,
@@ -259,6 +261,7 @@ export class StudioStore {
         hiddenLayers: dataset.hiddenLayers,
         outlierLayers: dataset.outlierLayers,
         hideFlagged: (dataset.analysis ?? defaultPeriodAnalysis).hideFlagged,
+        qualityBitmask: dataset.analysis?.qualityBitmask,
         activeLayerId: dataset.activeLayerId,
         previewConfig: isActive ? this.state.previewConfig : null,
       },
@@ -824,6 +827,22 @@ export class StudioStore {
           ...changes,
         },
       };
+    });
+  };
+
+  private configureFoldedAnalysis = (settings: PeriodAnalysisSettings) => {
+    this.updateActiveDataset((item) => {
+      const outlierLayers = new Set(item.outlierLayers);
+      if (settings.search.outlierSigma !== undefined && item.activeLayerId)
+        outlierLayers.delete(item.activeLayerId);
+      return { ...item, outlierLayers, analysis: settings };
+    });
+    // Processing invalidation clears the previous manual period; retain the explicitly
+    // submitted period only after the new input has been scheduled.
+    this.configureAnalysis({
+      customPeriod: settings.customPeriod,
+      customEpoch: settings.customEpoch,
+      binMinutes: settings.binMinutes,
     });
   };
 

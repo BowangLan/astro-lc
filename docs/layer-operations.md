@@ -75,8 +75,20 @@ The current evaluation order is:
 
 ### Interactions With Filters and Display Controls
 
-**Hide Flagged Cadences** uses `observation.quality.flags[i] === 0` to select samples. **Remove Outliers** uses the flux statistics of the remaining samples. Changing the quality selection can therefore change the computed clipping mask. `StudioDataset.analysis.hideFlagged` saves the shared quality policy edited by the main chart and Periodogram Settings. `StudioStore` schedules recalculation when that policy, the active layer’s clipping setting, or its committed extraction input changes.
+**Hide Flagged Cadences** defaults to `observation.quality.flags[i] === 0`. When `StudioDataset.analysis.qualityBitmask` is configured, it retains samples where `(observation.quality.flags[i] & qualityBitmask) === 0`. **Remove Outliers** uses the flux statistics of the remaining samples. Changing the quality selection can therefore change the computed clipping mask. `StudioDataset.analysis.hideFlagged` saves the shared quality policy edited by the main chart and Periodogram Settings. `StudioStore` schedules recalculation when that policy, the active layer’s clipping setting, or its committed extraction input changes.
 
 PLD/SFF's `LightCurveLayer.config.sigma` and `LightCurveLayer.config.niters` control clipping during the correction fit, before this layer operation. They are independent of the fixed thresholds and iteration limit used by Remove Outliers.
 
 **Normalize Flux** divides each displayed curve by its retained samples' median after clipping. This is currently a display control, rather than a recorded `LightCurve.normalize()` operation. Zooming and layer visibility do not change the samples used to calculate the clipping mask.
+
+### Matching a post-flatten workflow
+
+**Fold Settings** adds a shared analysis stage after the layer input:
+flatten → exclude time ranges → clip at configurable sigma. Applying
+post-flatten clipping removes the active layer ID from
+`StudioDataset.outlierLayers`, avoiding the earlier fixed 5σ clipping.
+`StudioDataset.analysis.search.excludeTimeRanges` and `.outlierSigma` own
+these settings; they do not mutate the FITS data or extraction output.
+Optional `.customEpoch` and `.binMinutes` control folding and averaging.
+See [Studio guide](studio-guide.md#periodogram-and-folded-flux) for the
+Pi Mensae tutorial preset and binned-chart behavior.

@@ -6,6 +6,8 @@ export interface PeriodSearchOptions {
   method: PeriodogramMethod;
   flatten: boolean;
   windowLength: number;
+  excludeTimeRanges?: readonly (readonly [number, number])[];
+  outlierSigma?: number;
   minimumPeriod?: number;
   maximumPeriod?: number;
   frequencyFactor: number;

@@ -12,10 +12,11 @@ export function readLayerCadences(
   fluxAt: (index: number) => number,
   quality?: Float64Array,
   removeOutliers = false,
+  qualityBitmask = 0xffffffff,
 ): Cadence[] {
   const points: Cadence[] = [];
   for (let index = 0; index < time.length; index++) {
-    if (quality && quality[index] !== 0) continue;
+    if (quality && (quality[index] & qualityBitmask) !== 0) continue;
     const flux = fluxAt(index);
     if (Number.isFinite(time[index]) && Number.isFinite(flux))
       points.push({ index, time: time[index], flux });
