@@ -1,0 +1,2054 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-01T19:00:44.151766+00:00",
+  "manifest": {
+    "path": ".cache/astro-benchmark/manifest.json",
+    "sha256": "3f02ff6ba11dd20cea80362c1318cd4ede56b4446d543b288bbd872f7087ee1f"
+  },
+  "configuration": {
+    "warmup": 2,
+    "samples": 7,
+    "minSampleMs": 25,
+    "maxBatchIterations": 1000,
+    "timeoutSeconds": 180,
+    "threads": 1,
+    "threadEnvironment": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "BLIS_NUM_THREADS": "1",
+      "RAYON_NUM_THREADS": "1",
+      "GOMAXPROCS": "1"
+    },
+    "caseIds": ["transit-pi-mensae-tutorial", "bin-pi-mensae-5min"],
+    "providerIds": ["typescript", "lightkurve", "rust", "python-fast"],
+    "referenceProviderId": "lightkurve",
+    "strictExact": false
+  },
+  "environment": {
+    "os": "macOS-26.5.2-arm64-arm-64bit",
+    "architecture": "arm64",
+    "cpuCount": 10,
+    "orchestratorPython": "3.12.8",
+    "git": {
+      "head": "5fd4791c77396d260b2a5452f13939ce08e8b06b",
+      "dirty": true
+    }
+  },
+  "providers": [
+    {
+      "id": "typescript",
+      "command": ["bun", "scripts/astro-benchmark/typescript-provider.ts"]
+    },
+    {
+      "id": "lightkurve",
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "--extra",
+        "benchmark",
+        "--project",
+        "apps/api",
+        "python",
+        "scripts/astro-benchmark/lightkurve-provider.py"
+      ]
+    },
+    {
+      "id": "rust",
+      "command": ["scripts/astro-benchmark/rust-provider/target/release/astro-benchmark-rust"]
+    },
+    {
+      "id": "python-fast",
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "--extra",
+        "benchmark",
+        "--project",
+        "apps/api",
+        "python",
+        "scripts/astro-benchmark/python-fast-provider/provider.py"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "transit-pi-mensae-tutorial",
+      "operation": "workflow.transit",
+      "datasetId": "pi-mensae-pdc-sector1",
+      "options": {
+        "windowLength": 1001,
+        "excludeTimeRanges": [[1346, 1350]],
+        "outlierSigma": 6,
+        "period": 6.27,
+        "epoch": 1325.504,
+        "binSize": 0.003472222222222222
+      },
+      "notes": [
+        "Full Sector 1 SPOC PDC input; quality bitmask 17087 applied during preparation, no cadence subsampling.",
+        "Timed: flatten 1001, exclude 1346\u20131350 d, clip 6 sigma, fold at 6.27 d / epoch 1325.504, bin 5 min.",
+        "Lightkurve retains SPOC float32 flux and byteOrder; TypeScript, Rust, and PyO3 compute from exact represented values using the frontend float64 contract. Validation checks every stage and exact many-to-one bin membership.",
+        "No period search is timed: this tutorial uses a known period and epoch. Browser/FITS transport is exercised separately by the parity suite."
+      ],
+      "validation": {
+        "mode": "tolerance",
+        "fieldTolerances": {
+          "binned.time": {
+            "atol": 1e-12
+          },
+          "flattened.flux": {
+            "atol": 5e-8
+          },
+          "masked.flux": {
+            "atol": 5e-8
+          },
+          "clipped.flux": {
+            "atol": 5e-8
+          },
+          "folded.flux": {
+            "atol": 5e-8
+          },
+          "binned.flux": {
+            "atol": 5e-8
+          },
+          "flattened.fluxError": {
+            "atol": 5e-12
+          },
+          "masked.fluxError": {
+            "atol": 5e-12
+          },
+          "clipped.fluxError": {
+            "atol": 5e-12
+          },
+          "folded.fluxError": {
+            "atol": 5e-12
+          },
+          "binned.fluxError": {
+            "atol": 3e-12
+          }
+        },
+        "reason": "Native SPOC float32 flatten/division and SciPy Savitzky-Golay roundoff; frontend flux is float64. Cadence membership/counts, period and epoch remain exact. Only bin midpoint arithmetic allows 1e-12 days; folding phase is exact."
+      }
+    },
+    {
+      "id": "bin-pi-mensae-5min",
+      "operation": "lightcurve.bin",
+      "datasetId": "pi-mensae-pdc-sector1",
+      "options": {
+        "period": 6.27,
+        "epoch": 1325.504,
+        "binSize": 0.003472222222222222
+      },
+      "notes": [
+        "Known-period folding of the same float64 raw PDC values is prepared outside timing. Only 5-minute binning is timed; no flattening or clipping in this standalone operation.",
+        "TypeScript, Rust, and PyO3 include bin membership in the timed API; Lightkurve lineage is recovered only during untimed validation."
+      ],
+      "validation": {
+        "mode": "tolerance",
+        "fieldTolerances": {
+          "time": {
+            "atol": 1e-12
+          }
+        },
+        "reason": "Astropy phase-bin midpoint time roundoff. Flux means, RMS uncertainties, counts, bin edges and cadence membership are exact."
+      }
+    }
+  ],
+  "harness": {
+    "runnerSha256": "a4d6d3e46bcb5358f716063e9e4b30f49270964c78db5b003103a697d811b56f",
+    "casesSha256": "d9acc780feb8c4fc9b00190056195f1e7b449a1f61803f8e0dffbcd66a852859",
+    "timingSha256": "55cc0a21c7841f0f33060db159c3e09dea756d14e2a01a67fb60f60d62eaab91",
+    "validationSha256": "d067b82a2957398b00445b286f7ca1c0a243fae0c061db334989aeb9a959a993",
+    "registry": {
+      "path": "scripts/astro-benchmark/native-providers.json",
+      "sha256": "cd7d756ea2b31961863aed7c2d88ebfc4199d802acaa23736cfc1d2e9f545ad2"
+    }
+  },
+  "datasets": [
+    {
+      "id": "pi-mensae-pdc-sector1",
+      "path": ".cache/astro-benchmark/datasets/pi-mensae-pdc-sector1.json",
+      "kind": "lightcurve",
+      "cadences": 18264,
+      "mission": "TESS",
+      "sha256": "73e016f39375679b6eff7bfe9a24a1f93206ec58de2881484bf5fbd3430e3c3c",
+      "provenance": {
+        "sources": [
+          {
+            "id": "pi-mensae-pdc-sector1",
+            "path": "apps/web/tests/fixtures/pi-mensae-sector1-lc.fits.gz",
+            "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:TESS/product/tess2018206045859-s0001-0000000261136679-0120-s_lc.fits",
+            "sha256": "f3b7b9ab73bdc8a7d42e61c877d142a5c66150948bacccc164cbc933e582d04b",
+            "fitsSha256": "1eecffff3afa7e8c4ad763b6907e62447bacf339968292d86be45acd9bf1d609",
+            "origin": "checked-in-fixture"
+          }
+        ],
+        "selection": {
+          "sourceSha256": "1eecffff3afa7e8c4ad763b6907e62447bacf339968292d86be45acd9bf1d609",
+          "selectionVersion": 1,
+          "fluxColumn": "PDCSAP_FLUX",
+          "requestedCadences": "full-sector"
+        },
+        "qualityPolicy": {
+          "column": "QUALITY",
+          "rejectBitmask": 17087
+        },
+        "preparation": {
+          "sourceSha256": "f74401572d4e0a36355e2504d23bc945b358b2112a7883667a771e5d92a0be89",
+          "selectionVersion": 1,
+          "piMensaePreparationSha256": "2b41606a1cb2975f52158241242308647c73e60f9feda5ec43dfd085eddaa54b",
+          "dependencies": {
+            "numpy": "2.5.5",
+            "astropy": "8.0.3",
+            "lightkurve": "2.6.0"
+          }
+        }
+      }
+    }
+  ],
+  "timingBoundary": "Prepared callable only; imports, input preparation, JSON/IPC, process startup, output summaries, and output validation excluded. wallMs records full provider subprocess duration. Natural allocation and GC costs remain in timed calls.",
+  "validationPolicy": "Fresh seeded untimed execution; deterministic cases use zero-tolerance exact numeric equality (including signed zero, matching NaNs equal), while solver/FFT/spline-backed cases declare explicit per-field tolerances and allowlisted optional fields in validation[].policy. Storage dtypes and implementation diagnostics excluded. Periodogram columns ordered by ascending period. Every selected version compared to the reference; missing/failed outputs never pass.",
+  "completedAt": "2026-12-01T19:00:51.802804+00:00",
+  "counts": {
+    "ok": 8,
+    "unsupported": 0,
+    "error": 0
+  },
+  "validationCounts": {
+    "exact": 0,
+    "within-tolerance": 2,
+    "mismatch": 0,
+    "unavailable": 0,
+    "not-compared": 0
+  },
+  "archive": {
+    "format": "compact-native-benchmark-v1",
+    "archivedAt": "2026-12-01T19:03:38.540189+00:00",
+    "rawReportSha256": "aaa7ecb4ccf75039f6dd9dd0c9d84a05268c75bf6f9bb4172a263925af79d004",
+    "rawReportPath": ".cache/astro-benchmark/pi-mensae-native.json",
+    "omittedFields": [
+      "results[].validationOutput",
+      "results[].output",
+      "results[].stderr",
+      "datasets[].provenance.selection.rows"
+    ],
+    "notes": [
+      "Timing samples and validation summaries are preserved without rounding. Full scientific arrays remain only in the ignored raw report.",
+      "results[].validationFieldLengths are derived while archiving from each original validationOutput.fields array, not measured timings.",
+      "environment.git records the measured checkout, including its dirty state. Compiler versions and source hashes below were observed at archival; two source header comments were clarified after the run without changing executable code."
+    ],
+    "toolchainsObservedAtArchival": {
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)"
+    },
+    "sourceSha256ObservedAtArchival": {
+      "scripts/astro-benchmark/rust-provider/src/main.rs": "d6fa16e53a77731739cfb3c8ea7183d3557dee1377a7d7f47c82fad16dda7b72",
+      "scripts/astro-benchmark/rust-provider/src/ops/mod.rs": "313d38d387abc7c64d22ffa6db4326464e38ee009c01f6669b8c3e36726a5f26",
+      "scripts/astro-benchmark/rust-provider/src/ops/flatten.rs": "e849ed604d622c4d39cf0627f5ccb506292f3aa3e45c0255cc21038da3886f6d",
+      "scripts/astro-benchmark/rust-provider/src/ops/transit.rs": "0c0be7f9916db2c60c1211e50e33e8b918caa32acc69de18a3264e5eb5cc9638",
+      "scripts/astro-benchmark/rust-provider/src/ops/bin.rs": "8ea0af9d254abf1be64f4eab30dcdb1e4962cd502891380570a1aa10d2eabbde",
+      "scripts/astro-benchmark/rust-provider/Cargo.lock": "4539447c5e9bf00b99c7951a3bd8dc93772d1e05fbca83b45fc420c4440ad6ae",
+      "scripts/astro-benchmark/astro-lightcurve-rs/src/bin.rs": "c754efbfd1546dc12ef98220d9c312046e7c45f8039dbb62c32fb8c5a5af98e4",
+      "scripts/astro-benchmark/astro-lightcurve-rs/src/fold_input.rs": "8ed8749d7a810b245e5655ee7606469758574434a39ebb07b78d11dd81753082",
+      "scripts/astro-benchmark/astro-lightcurve-rs/src/transit.rs": "be0f01ded92940051a415de51374a0d5cc786133100eded8cb64638c7322bdc0",
+      "scripts/astro-benchmark/python-fast-provider/provider.py": "9bf11b1b5dbcc467e06f77bbdd000c9484f7cff64dcb5057356134b710aca449",
+      "scripts/astro-benchmark/python-fast-provider/ops/transit/transit_core.py": "a19391ead1a7aaae4e023efcb6a9e689bfe31f1948c83b1d5cd33a89382c932c",
+      "scripts/astro-benchmark/python-fast-provider/ops/bin/bin_core.py": "076d01b6bdca201f12cb1eafd05aad5997cf011d7a86bef624451e8e856cbf28",
+      "scripts/astro-benchmark/python-fast-provider/ops/bin/native/src/lib.rs": "8d3967726beeabc780ede942b851007c2bc6320ad1cf32ca50374ce0a15e3722",
+      "scripts/astro-benchmark/python-fast-provider/ops/bin/native/Cargo.lock": "5cd99cd132e5a501f494705403c4deac33d123307ec6c1b34ae115898164508d",
+      "scripts/astro-benchmark/python-fast-provider/ops/flatten/flatten_core.py": "a12be2d3be385747b41c6302af7b172cf59e0a4e37dd26f4a0236c7f62442c92",
+      "scripts/astro-benchmark/python-fast-provider/ops/flatten/native/src/lib.rs": "dce755b841c0e5f13935e4e01ba75136f3801e35d67a03775cea818770f415b9",
+      "scripts/astro-benchmark/python-fast-provider/ops/flatten/native/Cargo.lock": "83f23492a7e07029afb1918dbdbc4054e6a3f97692923e0ccac9f310affd6a5c"
+    }
+  },
+  "results": [
+    {
+      "schemaVersion": 1,
+      "provider": {
+        "id": "typescript",
+        "version": "555edfee7952398c1b1cc0a05f1ea6cd90449b5426d8d1b31236be97297dc95c",
+        "runtime": "Bun 1.3.11",
+        "gitRevision": "5fd4791c77396d260b2a5452f13939ce08e8b06b",
+        "sourceFingerprint": "555edfee7952398c1b1cc0a05f1ea6cd90449b5426d8d1b31236be97297dc95c",
+        "adapterFingerprint": "7dcd2981346f94b1c070638bb2d76b4f2e7d669195209090a16f4c025ff8124c",
+        "dependencyLockSha256": "67d1cc79cb9fbb44575add315b1f8e3a41282aa24e30c4d7de56e74ede8ee165",
+        "timingBoundary": "production numerical API; excludes engine snapshots, workers, parsing, IO and process startup"
+      },
+      "caseId": "transit-pi-mensae-tutorial",
+      "status": "ok",
+      "setupMs": 7.262042000000001,
+      "warmupMs": 597.3755,
+      "calibrationMs": 0,
+      "samples": [
+        {
+          "totalMs": 205.353209,
+          "iterations": 1,
+          "msPerIteration": 205.353209
+        },
+        {
+          "totalMs": 148.42525,
+          "iterations": 1,
+          "msPerIteration": 148.42525
+        },
+        {
+          "totalMs": 149.6713339999999,
+          "iterations": 1,
+          "msPerIteration": 149.6713339999999
+        },
+        {
+          "totalMs": 146.01412499999992,
+          "iterations": 1,
+          "msPerIteration": 146.01412499999992
+        },
+        {
+          "totalMs": 143.84633299999996,
+          "iterations": 1,
+          "msPerIteration": 143.84633299999996
+        },
+        {
+          "totalMs": 148.50612499999988,
+          "iterations": 1,
+          "msPerIteration": 148.50612499999988
+        },
+        {
+          "totalMs": 144.2639590000001,
+          "iterations": 1,
+          "msPerIteration": 144.2639590000001
+        }
+      ],
+      "summary": {
+        "medianMs": 148.42525,
+        "p95Ms": 205.353209,
+        "minMs": 143.84633299999996,
+        "maxMs": 205.353209,
+        "meanMs": 155.1543335714285
+      },
+      "warnings": [],
+      "notes": [
+        "Native Bun timing is not a browser or WASM performance measurement.",
+        "Input construction is excluded; fresh corrector setup inside each production API is included."
+      ],
+      "wallMs": 1904.193291,
+      "command": ["bun", "scripts/astro-benchmark/typescript-provider.ts"],
+      "exitCode": 0,
+      "validation": {
+        "providerId": "typescript",
+        "version": "555edfee7952398c1b1cc0a05f1ea6cd90449b5426d8d1b31236be97297dc95c",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.binned.flux",
+            "length": 1806,
+            "differingCount": 1784,
+            "maxAbsDiff": 1.601003063456119e-8,
+            "maxRelDiff": 1.6009652583460174e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-8
+            }
+          },
+          {
+            "field": "validationOutput.fields.binned.fluxError",
+            "length": 1806,
+            "differingCount": 1788,
+            "maxAbsDiff": 1.4246704808712138e-12,
+            "maxRelDiff": 1.5995923624486398e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 3e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.binned.time",
+            "length": 1806,
+            "differingCount": 1767,
+            "maxAbsDiff": 1.4654943925052066e-13,
+            "maxRelDiff": 5.858824272642537e-11,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 1e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.clipped.flux",
+            "length": 16169,
+            "differingCount": 14425,
+            "maxAbsDiff": 4.2686708612293955e-8,
+            "maxRelDiff": 4.267176472094598e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-8
+            }
+          },
+          {
+            "field": "validationOutput.fields.clipped.fluxError",
+            "length": 16169,
+            "differingCount": 14509,
+            "maxAbsDiff": 3.7997057621618965e-12,
+            "maxRelDiff": 4.26717646625635e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.flattened.flux",
+            "length": 18264,
+            "differingCount": 15927,
+            "maxAbsDiff": 4.269802644785159e-8,
+            "maxRelDiff": 4.2675603347525654e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-8
+            }
+          },
+          {
+            "field": "validationOutput.fields.flattened.fluxError",
+            "length": 18264,
+            "differingCount": 16015,
+            "maxAbsDiff": 3.8020608661209696e-12,
+            "maxRelDiff": 4.267560332297021e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.folded.flux",
+            "length": 16169,
+            "differingCount": 14425,
+            "maxAbsDiff": 4.2686708612293955e-8,
+            "maxRelDiff": 4.267176472094598e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-8
+            }
+          },
+          {
+            "field": "validationOutput.fields.folded.fluxError",
+            "length": 16169,
+            "differingCount": 14509,
+            "maxAbsDiff": 3.7997057621618965e-12,
+            "maxRelDiff": 4.26717646625635e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.masked.flux",
+            "length": 16169,
+            "differingCount": 14425,
+            "maxAbsDiff": 4.2686708612293955e-8,
+            "maxRelDiff": 4.267176472094598e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-8
+            }
+          },
+          {
+            "field": "validationOutput.fields.masked.fluxError",
+            "length": 16169,
+            "differingCount": 14509,
+            "maxAbsDiff": 3.7997057621618965e-12,
+            "maxRelDiff": 4.26717646625635e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-12
+            }
+          }
+        ]
+      },
+      "validationFieldLengths": {
+        "flattened.time": 18264,
+        "flattened.flux": 18264,
+        "flattened.fluxError": 18264,
+        "flattened.sourceIndices": 18264,
+        "masked.time": 16169,
+        "masked.flux": 16169,
+        "masked.fluxError": 16169,
+        "masked.sourceIndices": 16169,
+        "clipped.time": 16169,
+        "clipped.flux": 16169,
+        "clipped.fluxError": 16169,
+        "clipped.sourceIndices": 16169,
+        "folded.time": 16169,
+        "folded.flux": 16169,
+        "folded.fluxError": 16169,
+        "folded.sourceIndices": 16169,
+        "folded.originalTime": 16169,
+        "period": 1,
+        "epoch": 1,
+        "binned.time": 1806,
+        "binned.flux": 1806,
+        "binned.fluxError": 1806,
+        "binned.counts": 1806,
+        "binned.memberOffsets": 1807,
+        "binned.memberSourceIndices": 16169,
+        "binned.binStart": 1,
+        "binned.binSize": 1
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "provider": {
+        "id": "lightkurve",
+        "version": "2.6.0",
+        "runtime": "CPython 3.12.8"
+      },
+      "caseId": "transit-pi-mensae-tutorial",
+      "status": "ok",
+      "setupMs": 12.421292,
+      "warmupMs": 156.477667,
+      "calibrationMs": 0.0,
+      "samples": [
+        {
+          "totalMs": 69.934,
+          "iterations": 1,
+          "msPerIteration": 69.934
+        },
+        {
+          "totalMs": 69.994625,
+          "iterations": 1,
+          "msPerIteration": 69.994625
+        },
+        {
+          "totalMs": 70.147292,
+          "iterations": 1,
+          "msPerIteration": 70.147292
+        },
+        {
+          "totalMs": 70.757042,
+          "iterations": 1,
+          "msPerIteration": 70.757042
+        },
+        {
+          "totalMs": 69.987833,
+          "iterations": 1,
+          "msPerIteration": 69.987833
+        },
+        {
+          "totalMs": 69.641834,
+          "iterations": 1,
+          "msPerIteration": 69.641834
+        },
+        {
+          "totalMs": 71.366708,
+          "iterations": 1,
+          "msPerIteration": 71.366708
+        }
+      ],
+      "summary": {
+        "medianMs": 69.994625,
+        "p95Ms": 71.366708,
+        "minMs": 69.641834,
+        "maxMs": 71.366708,
+        "meanMs": 70.26133342857143
+      },
+      "notes": [],
+      "runtimeMetadata": {
+        "numpyConfiguration": "Build Dependencies:\n  blas:\n    detection method: system\n    found: true\n    include directory: unknown\n    lib directory: unknown\n    name: accelerate\n    openblas configuration: unknown\n    pc file directory: unknown\n    version: unknown\n  lapack:\n    detection method: system\n    found: true\n    include directory: unknown\n    lib directory: unknown\n    name: accelerate\n    openblas configuration: unknown\n    pc file directory: unknown\n    version: unknown\nCompilers:\n  c:\n    commands: cc\n    linker: ld64\n    name: clang\n    version: 17.0.0\n  c++:\n    commands: c++\n    linker: ld64\n    name: clang\n    version: 17.0.0\n  cython:\n    commands: cython\n    linker: cython\n    name: cython\n    version: 3.3.1\nMachine Information:\n  build:\n    cpu: aarch64\n    endian: little\n    family: aarch64\n    system: darwin\n  host:\n    cpu: aarch64\n    endian: little\n    family: aarch64\n    system: darwin\nPython Information:\n  path: /private/var/folders/2s/vty41l455yv698g4xkgfv7z00000gn/T/build-env-6pf4ytr0/bin/python\n  version: '3.12'\nSIMD Extensions:\n  baseline:\n  - NEON\n  - NEON_FP16\n  - NEON_VFPV4\n  - ASIMD\n  found:\n  - ASIMDHP\n  - ASIMDDP\n  not found:\n  - ASIMDFHM\n  - SVE\n\n",
+        "oktopus": "0.1.2",
+        "autograd": "1.9.1",
+        "sourceHashes": {
+          "provider": "46ac42724521bebd16af1e0b5f2a7e1901475078291b5d6eb666fc050663a1e8",
+          "timing": "55cc0a21c7841f0f33060db159c3e09dea756d14e2a01a67fb60f60d62eaab91",
+          "transitComposition": "86fafc46ca70287c6ede37d839c06b8e38cc05a276538058107473542ed8db34",
+          "lightcurve": "2903ad16d5a803e0479376435f5b661eb3bf7382e399bb7bfdd32c896ce70751",
+          "targetpixelfile": "37aa7d1b106e6a11d0c8d34ced767b861a127b0306b7c1afc2fc34a2f6b14b43",
+          "periodogram": "afb7dfce48d418dabc827a4b2b03c92b35f17f480a47a0e835227f1efeee509d",
+          "pld": "66f5e71a18096a2518f168a9e96f770962cc6930a0293f6188cfc46b3e4548fa",
+          "sff": "65f713f2e0aae7e5bc17fd4443a03404cd2f4ea1cbc4b46e05693d3faa2c6930",
+          "cbv": "7e23735fbb02a861ca4e8d486d0af7e329b349957a61d4e6e75ccdd502a07392",
+          "prfmodel": "1ee22e4c366ecf76536f282b960805b76890af2f5c10b38c2f20c12ece22df38",
+          "tpfmodel": "6c52076dcb340e353b9a3576e3254b66f885759b09f9acf357f2951ecbf2ac46"
+        },
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "astropy": "8.0.3",
+        "threads": {
+          "VECLIB_MAXIMUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "OMP_NUM_THREADS": "1",
+          "MKL_NUM_THREADS": "1"
+        }
+      },
+      "wallMs": 2453.204291,
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "--extra",
+        "benchmark",
+        "--project",
+        "apps/api",
+        "python",
+        "scripts/astro-benchmark/lightkurve-provider.py"
+      ],
+      "exitCode": 0,
+      "validation": {
+        "status": "reference",
+        "referenceProviderId": "lightkurve"
+      },
+      "validationFieldLengths": {
+        "flattened.time": 18264,
+        "flattened.flux": 18264,
+        "flattened.fluxError": 18264,
+        "flattened.sourceIndices": 18264,
+        "masked.time": 16169,
+        "masked.flux": 16169,
+        "masked.fluxError": 16169,
+        "masked.sourceIndices": 16169,
+        "clipped.time": 16169,
+        "clipped.flux": 16169,
+        "clipped.fluxError": 16169,
+        "clipped.sourceIndices": 16169,
+        "folded.time": 16169,
+        "folded.flux": 16169,
+        "folded.fluxError": 16169,
+        "folded.sourceIndices": 16169,
+        "folded.originalTime": 16169,
+        "period": 1,
+        "epoch": 1,
+        "binned.time": 1806,
+        "binned.flux": 1806,
+        "binned.fluxError": 1806,
+        "binned.counts": 1806,
+        "binned.memberOffsets": 1807,
+        "binned.memberSourceIndices": 16169,
+        "binned.binStart": 1,
+        "binned.binSize": 1
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "provider": {
+        "id": "rust",
+        "version": "0.1.0",
+        "runtime": "Rust native (aarch64)",
+        "timingBoundary": "native Rust algorithm API; excludes JSON parsing, IO, and process startup"
+      },
+      "caseId": "transit-pi-mensae-tutorial",
+      "status": "ok",
+      "setupMs": 6.309708,
+      "warmupMs": 8.196876,
+      "calibrationMs": 0.0,
+      "samples": [
+        {
+          "totalMs": 13.926499999999999,
+          "iterations": 7,
+          "msPerIteration": 1.9894999999999998
+        },
+        {
+          "totalMs": 12.072332999999999,
+          "iterations": 7,
+          "msPerIteration": 1.724619
+        },
+        {
+          "totalMs": 12.240166,
+          "iterations": 7,
+          "msPerIteration": 1.748595142857143
+        },
+        {
+          "totalMs": 12.24975,
+          "iterations": 7,
+          "msPerIteration": 1.7499642857142859
+        },
+        {
+          "totalMs": 11.141083,
+          "iterations": 7,
+          "msPerIteration": 1.5915832857142858
+        },
+        {
+          "totalMs": 10.451042000000001,
+          "iterations": 7,
+          "msPerIteration": 1.493006
+        },
+        {
+          "totalMs": 10.079583,
+          "iterations": 7,
+          "msPerIteration": 1.4399404285714286
+        }
+      ],
+      "summary": {
+        "medianMs": 1.724619,
+        "p95Ms": 1.9894999999999998,
+        "minMs": 1.4399404285714286,
+        "maxMs": 1.9894999999999998,
+        "meanMs": 1.6767440204081632
+      },
+      "warnings": [],
+      "notes": [
+        "Known-period workflow: existing native flatten API, time masking, iterative clipping, compensated folding, binning and all owned stage outputs are timed; exact represented source values are prepared as float64 outside timing."
+      ],
+      "wallMs": 371.066292,
+      "command": ["scripts/astro-benchmark/rust-provider/target/release/astro-benchmark-rust"],
+      "exitCode": 0,
+      "validation": {
+        "providerId": "rust",
+        "version": "0.1.0",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.binned.flux",
+            "length": 1806,
+            "differingCount": 1779,
+            "maxAbsDiff": 1.6010030412516585e-8,
+            "maxRelDiff": 1.6009652361420813e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-8
+            }
+          },
+          {
+            "field": "validationOutput.fields.binned.fluxError",
+            "length": 1806,
+            "differingCount": 1792,
+            "maxAbsDiff": 1.4246704537661595e-12,
+            "maxRelDiff": 1.5995923320156115e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 3e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.binned.time",
+            "length": 1806,
+            "differingCount": 1767,
+            "maxAbsDiff": 1.4654943925052066e-13,
+            "maxRelDiff": 5.858824272642537e-11,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 1e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.clipped.flux",
+            "length": 16169,
+            "differingCount": 14313,
+            "maxAbsDiff": 4.2686708612293955e-8,
+            "maxRelDiff": 4.267176472094598e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-8
+            }
+          },
+          {
+            "field": "validationOutput.fields.clipped.fluxError",
+            "length": 16169,
+            "differingCount": 14475,
+            "maxAbsDiff": 3.7997057621618965e-12,
+            "maxRelDiff": 4.26717646625635e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.flattened.flux",
+            "length": 18264,
+            "differingCount": 15744,
+            "maxAbsDiff": 4.269802644785159e-8,
+            "maxRelDiff": 4.2675603347525654e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-8
+            }
+          },
+          {
+            "field": "validationOutput.fields.flattened.fluxError",
+            "length": 18264,
+            "differingCount": 15928,
+            "maxAbsDiff": 3.8020608661209696e-12,
+            "maxRelDiff": 4.267560332297021e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.folded.flux",
+            "length": 16169,
+            "differingCount": 14313,
+            "maxAbsDiff": 4.2686708612293955e-8,
+            "maxRelDiff": 4.267176472094598e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-8
+            }
+          },
+          {
+            "field": "validationOutput.fields.folded.fluxError",
+            "length": 16169,
+            "differingCount": 14475,
+            "maxAbsDiff": 3.7997057621618965e-12,
+            "maxRelDiff": 4.26717646625635e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.masked.flux",
+            "length": 16169,
+            "differingCount": 14313,
+            "maxAbsDiff": 4.2686708612293955e-8,
+            "maxRelDiff": 4.267176472094598e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-8
+            }
+          },
+          {
+            "field": "validationOutput.fields.masked.fluxError",
+            "length": 16169,
+            "differingCount": 14475,
+            "maxAbsDiff": 3.7997057621618965e-12,
+            "maxRelDiff": 4.26717646625635e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-12
+            }
+          }
+        ]
+      },
+      "validationFieldLengths": {
+        "binned.binSize": 1,
+        "binned.binStart": 1,
+        "binned.counts": 1806,
+        "binned.flux": 1806,
+        "binned.fluxError": 1806,
+        "binned.memberOffsets": 1807,
+        "binned.memberSourceIndices": 16169,
+        "binned.time": 1806,
+        "clipped.flux": 16169,
+        "clipped.fluxError": 16169,
+        "clipped.sourceIndices": 16169,
+        "clipped.time": 16169,
+        "epoch": 1,
+        "flattened.flux": 18264,
+        "flattened.fluxError": 18264,
+        "flattened.sourceIndices": 18264,
+        "flattened.time": 18264,
+        "folded.flux": 16169,
+        "folded.fluxError": 16169,
+        "folded.originalTime": 16169,
+        "folded.sourceIndices": 16169,
+        "folded.time": 16169,
+        "masked.flux": 16169,
+        "masked.fluxError": 16169,
+        "masked.sourceIndices": 16169,
+        "masked.time": 16169,
+        "period": 1
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "provider": {
+        "id": "python-fast",
+        "version": "0.1.0-pyo3",
+        "runtime": "CPython 3.12.8 + PyO3 workflow.transit",
+        "timingBoundary": "All five known-period stages and stage-output construction, including Python/PyO3 list conversions; decoding and input preparation excluded"
+      },
+      "caseId": "transit-pi-mensae-tutorial",
+      "status": "ok",
+      "setupMs": 17.75425,
+      "warmupMs": 11.882750000000001,
+      "calibrationMs": 0.0,
+      "samples": [
+        {
+          "totalMs": 30.35175,
+          "iterations": 5,
+          "msPerIteration": 6.0703499999999995
+        },
+        {
+          "totalMs": 30.522166,
+          "iterations": 5,
+          "msPerIteration": 6.1044332
+        },
+        {
+          "totalMs": 29.095417,
+          "iterations": 5,
+          "msPerIteration": 5.8190834
+        },
+        {
+          "totalMs": 30.165667,
+          "iterations": 5,
+          "msPerIteration": 6.0331334
+        },
+        {
+          "totalMs": 29.096542,
+          "iterations": 5,
+          "msPerIteration": 5.8193084
+        },
+        {
+          "totalMs": 28.982458,
+          "iterations": 5,
+          "msPerIteration": 5.7964916
+        },
+        {
+          "totalMs": 28.878167,
+          "iterations": 5,
+          "msPerIteration": 5.7756334
+        }
+      ],
+      "summary": {
+        "medianMs": 5.8193084,
+        "p95Ms": 6.1044332,
+        "minMs": 5.7756334,
+        "maxMs": 6.1044332,
+        "meanMs": 5.916919057142857
+      },
+      "warnings": [],
+      "notes": [
+        "Existing compiled fa_flatten_core_flatten_lightcurve_core plus fa_bin_core_bin_lightcurve_core selection/fold/bin helpers; exact source values decoded into float64 inputs outside timing."
+      ],
+      "wallMs": 368.612667,
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "--extra",
+        "benchmark",
+        "--project",
+        "apps/api",
+        "python",
+        "scripts/astro-benchmark/python-fast-provider/provider.py"
+      ],
+      "exitCode": 0,
+      "validation": {
+        "providerId": "python-fast",
+        "version": "0.1.0-pyo3",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.binned.flux",
+            "length": 1806,
+            "differingCount": 1802,
+            "maxAbsDiff": 1.6010030412516585e-8,
+            "maxRelDiff": 1.6009652361420813e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-8
+            }
+          },
+          {
+            "field": "validationOutput.fields.binned.fluxError",
+            "length": 1806,
+            "differingCount": 1805,
+            "maxAbsDiff": 1.4246704537661595e-12,
+            "maxRelDiff": 1.5995923320156115e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 3e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.binned.time",
+            "length": 1806,
+            "differingCount": 1767,
+            "maxAbsDiff": 1.4654943925052066e-13,
+            "maxRelDiff": 5.858824272642537e-11,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 1e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.clipped.flux",
+            "length": 16169,
+            "differingCount": 14273,
+            "maxAbsDiff": 4.2686708612293955e-8,
+            "maxRelDiff": 4.267176472094598e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-8
+            }
+          },
+          {
+            "field": "validationOutput.fields.clipped.fluxError",
+            "length": 16169,
+            "differingCount": 14431,
+            "maxAbsDiff": 3.7997057621618965e-12,
+            "maxRelDiff": 4.26717646625635e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.flattened.flux",
+            "length": 18264,
+            "differingCount": 15787,
+            "maxAbsDiff": 4.269802644785159e-8,
+            "maxRelDiff": 4.2675603347525654e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-8
+            }
+          },
+          {
+            "field": "validationOutput.fields.flattened.fluxError",
+            "length": 18264,
+            "differingCount": 15951,
+            "maxAbsDiff": 3.8020608661209696e-12,
+            "maxRelDiff": 4.267560332297021e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.folded.flux",
+            "length": 16169,
+            "differingCount": 14273,
+            "maxAbsDiff": 4.2686708612293955e-8,
+            "maxRelDiff": 4.267176472094598e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-8
+            }
+          },
+          {
+            "field": "validationOutput.fields.folded.fluxError",
+            "length": 16169,
+            "differingCount": 14431,
+            "maxAbsDiff": 3.7997057621618965e-12,
+            "maxRelDiff": 4.26717646625635e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.masked.flux",
+            "length": 16169,
+            "differingCount": 14273,
+            "maxAbsDiff": 4.2686708612293955e-8,
+            "maxRelDiff": 4.267176472094598e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-8
+            }
+          },
+          {
+            "field": "validationOutput.fields.masked.fluxError",
+            "length": 16169,
+            "differingCount": 14431,
+            "maxAbsDiff": 3.7997057621618965e-12,
+            "maxRelDiff": 4.26717646625635e-8,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 5e-12
+            }
+          }
+        ]
+      },
+      "validationFieldLengths": {
+        "flattened.time": 18264,
+        "flattened.flux": 18264,
+        "flattened.fluxError": 18264,
+        "flattened.sourceIndices": 18264,
+        "masked.time": 16169,
+        "masked.flux": 16169,
+        "masked.fluxError": 16169,
+        "masked.sourceIndices": 16169,
+        "clipped.time": 16169,
+        "clipped.flux": 16169,
+        "clipped.fluxError": 16169,
+        "clipped.sourceIndices": 16169,
+        "folded.time": 16169,
+        "folded.flux": 16169,
+        "folded.fluxError": 16169,
+        "folded.sourceIndices": 16169,
+        "folded.originalTime": 16169,
+        "period": 1,
+        "epoch": 1,
+        "binned.time": 1806,
+        "binned.flux": 1806,
+        "binned.fluxError": 1806,
+        "binned.counts": 1806,
+        "binned.memberOffsets": 1807,
+        "binned.memberSourceIndices": 16169,
+        "binned.binStart": 1,
+        "binned.binSize": 1
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "provider": {
+        "id": "typescript",
+        "version": "555edfee7952398c1b1cc0a05f1ea6cd90449b5426d8d1b31236be97297dc95c",
+        "runtime": "Bun 1.3.11",
+        "gitRevision": "5fd4791c77396d260b2a5452f13939ce08e8b06b",
+        "sourceFingerprint": "555edfee7952398c1b1cc0a05f1ea6cd90449b5426d8d1b31236be97297dc95c",
+        "adapterFingerprint": "7dcd2981346f94b1c070638bb2d76b4f2e7d669195209090a16f4c025ff8124c",
+        "dependencyLockSha256": "67d1cc79cb9fbb44575add315b1f8e3a41282aa24e30c4d7de56e74ede8ee165",
+        "timingBoundary": "production numerical API; excludes engine snapshots, workers, parsing, IO and process startup"
+      },
+      "caseId": "bin-pi-mensae-5min",
+      "status": "ok",
+      "setupMs": 19.141624999999998,
+      "warmupMs": 1.6175840000000008,
+      "calibrationMs": 0,
+      "samples": [
+        {
+          "totalMs": 6.937083000000001,
+          "iterations": 46,
+          "msPerIteration": 0.15080615217391308
+        },
+        {
+          "totalMs": 5.613875,
+          "iterations": 46,
+          "msPerIteration": 0.12204076086956522
+        },
+        {
+          "totalMs": 4.700792000000007,
+          "iterations": 46,
+          "msPerIteration": 0.10219113043478276
+        },
+        {
+          "totalMs": 4.960417000000007,
+          "iterations": 46,
+          "msPerIteration": 0.10783515217391319
+        },
+        {
+          "totalMs": 5.051457999999997,
+          "iterations": 46,
+          "msPerIteration": 0.10981430434782602
+        },
+        {
+          "totalMs": 4.506667000000007,
+          "iterations": 46,
+          "msPerIteration": 0.0979710217391306
+        },
+        {
+          "totalMs": 4.547916999999998,
+          "iterations": 46,
+          "msPerIteration": 0.09886776086956518
+        }
+      ],
+      "summary": {
+        "medianMs": 0.10783515217391319,
+        "p95Ms": 0.15080615217391308,
+        "minMs": 0.0979710217391306,
+        "maxMs": 0.15080615217391308,
+        "meanMs": 0.11278946894409943
+      },
+      "warnings": [],
+      "notes": [
+        "Native Bun timing is not a browser or WASM performance measurement.",
+        "Input construction is excluded; fresh corrector setup inside each production API is included."
+      ],
+      "wallMs": 106.704667,
+      "command": ["bun", "scripts/astro-benchmark/typescript-provider.ts"],
+      "exitCode": 0,
+      "validation": {
+        "providerId": "typescript",
+        "version": "555edfee7952398c1b1cc0a05f1ea6cd90449b5426d8d1b31236be97297dc95c",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.time",
+            "length": 1806,
+            "differingCount": 1767,
+            "maxAbsDiff": 1.4654943925052066e-13,
+            "maxRelDiff": 5.858824272642537e-11,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 1e-12
+            }
+          }
+        ]
+      },
+      "validationFieldLengths": {
+        "time": 1806,
+        "flux": 1806,
+        "fluxError": 1806,
+        "counts": 1806,
+        "memberOffsets": 1807,
+        "memberSourceIndices": 18264,
+        "binStart": 1,
+        "binSize": 1
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "provider": {
+        "id": "lightkurve",
+        "version": "2.6.0",
+        "runtime": "CPython 3.12.8"
+      },
+      "caseId": "bin-pi-mensae-5min",
+      "status": "ok",
+      "setupMs": 18.64375,
+      "warmupMs": 71.376125,
+      "calibrationMs": 0.0,
+      "samples": [
+        {
+          "totalMs": 36.731958,
+          "iterations": 1,
+          "msPerIteration": 36.731958
+        },
+        {
+          "totalMs": 34.929459,
+          "iterations": 1,
+          "msPerIteration": 34.929459
+        },
+        {
+          "totalMs": 35.440375,
+          "iterations": 1,
+          "msPerIteration": 35.440375
+        },
+        {
+          "totalMs": 35.272042,
+          "iterations": 1,
+          "msPerIteration": 35.272042
+        },
+        {
+          "totalMs": 35.106584,
+          "iterations": 1,
+          "msPerIteration": 35.106584
+        },
+        {
+          "totalMs": 34.86525,
+          "iterations": 1,
+          "msPerIteration": 34.86525
+        },
+        {
+          "totalMs": 34.658042,
+          "iterations": 1,
+          "msPerIteration": 34.658042
+        }
+      ],
+      "summary": {
+        "medianMs": 35.106584,
+        "p95Ms": 36.731958,
+        "minMs": 34.658042,
+        "maxMs": 36.731958,
+        "meanMs": 35.28624428571429
+      },
+      "notes": [],
+      "runtimeMetadata": {
+        "numpyConfiguration": "Build Dependencies:\n  blas:\n    detection method: system\n    found: true\n    include directory: unknown\n    lib directory: unknown\n    name: accelerate\n    openblas configuration: unknown\n    pc file directory: unknown\n    version: unknown\n  lapack:\n    detection method: system\n    found: true\n    include directory: unknown\n    lib directory: unknown\n    name: accelerate\n    openblas configuration: unknown\n    pc file directory: unknown\n    version: unknown\nCompilers:\n  c:\n    commands: cc\n    linker: ld64\n    name: clang\n    version: 17.0.0\n  c++:\n    commands: c++\n    linker: ld64\n    name: clang\n    version: 17.0.0\n  cython:\n    commands: cython\n    linker: cython\n    name: cython\n    version: 3.3.1\nMachine Information:\n  build:\n    cpu: aarch64\n    endian: little\n    family: aarch64\n    system: darwin\n  host:\n    cpu: aarch64\n    endian: little\n    family: aarch64\n    system: darwin\nPython Information:\n  path: /private/var/folders/2s/vty41l455yv698g4xkgfv7z00000gn/T/build-env-6pf4ytr0/bin/python\n  version: '3.12'\nSIMD Extensions:\n  baseline:\n  - NEON\n  - NEON_FP16\n  - NEON_VFPV4\n  - ASIMD\n  found:\n  - ASIMDHP\n  - ASIMDDP\n  not found:\n  - ASIMDFHM\n  - SVE\n\n",
+        "oktopus": "0.1.2",
+        "autograd": "1.9.1",
+        "sourceHashes": {
+          "provider": "46ac42724521bebd16af1e0b5f2a7e1901475078291b5d6eb666fc050663a1e8",
+          "timing": "55cc0a21c7841f0f33060db159c3e09dea756d14e2a01a67fb60f60d62eaab91",
+          "transitComposition": "86fafc46ca70287c6ede37d839c06b8e38cc05a276538058107473542ed8db34",
+          "lightcurve": "2903ad16d5a803e0479376435f5b661eb3bf7382e399bb7bfdd32c896ce70751",
+          "targetpixelfile": "37aa7d1b106e6a11d0c8d34ced767b861a127b0306b7c1afc2fc34a2f6b14b43",
+          "periodogram": "afb7dfce48d418dabc827a4b2b03c92b35f17f480a47a0e835227f1efeee509d",
+          "pld": "66f5e71a18096a2518f168a9e96f770962cc6930a0293f6188cfc46b3e4548fa",
+          "sff": "65f713f2e0aae7e5bc17fd4443a03404cd2f4ea1cbc4b46e05693d3faa2c6930",
+          "cbv": "7e23735fbb02a861ca4e8d486d0af7e329b349957a61d4e6e75ccdd502a07392",
+          "prfmodel": "1ee22e4c366ecf76536f282b960805b76890af2f5c10b38c2f20c12ece22df38",
+          "tpfmodel": "6c52076dcb340e353b9a3576e3254b66f885759b09f9acf357f2951ecbf2ac46"
+        },
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "astropy": "8.0.3",
+        "threads": {
+          "VECLIB_MAXIMUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "OMP_NUM_THREADS": "1",
+          "MKL_NUM_THREADS": "1"
+        }
+      },
+      "wallMs": 1674.997875,
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "--extra",
+        "benchmark",
+        "--project",
+        "apps/api",
+        "python",
+        "scripts/astro-benchmark/lightkurve-provider.py"
+      ],
+      "exitCode": 0,
+      "validation": {
+        "status": "reference",
+        "referenceProviderId": "lightkurve"
+      },
+      "validationFieldLengths": {
+        "time": 1806,
+        "flux": 1806,
+        "fluxError": 1806,
+        "counts": 1806,
+        "memberOffsets": 1807,
+        "memberSourceIndices": 18264,
+        "binStart": 1,
+        "binSize": 1
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "provider": {
+        "id": "rust",
+        "version": "0.1.0",
+        "runtime": "Rust native (aarch64)",
+        "timingBoundary": "native Rust algorithm API; excludes JSON parsing, IO, and process startup"
+      },
+      "caseId": "bin-pi-mensae-5min",
+      "status": "ok",
+      "setupMs": 2.955958,
+      "warmupMs": 0.066291,
+      "calibrationMs": 0.0,
+      "samples": [
+        {
+          "totalMs": 21.45125,
+          "iterations": 763,
+          "msPerIteration": 0.02811435124508519
+        },
+        {
+          "totalMs": 21.441834,
+          "iterations": 763,
+          "msPerIteration": 0.028102010484927917
+        },
+        {
+          "totalMs": 21.138541,
+          "iterations": 763,
+          "msPerIteration": 0.02770450982961992
+        },
+        {
+          "totalMs": 21.17625,
+          "iterations": 763,
+          "msPerIteration": 0.027753931847968545
+        },
+        {
+          "totalMs": 21.147125,
+          "iterations": 763,
+          "msPerIteration": 0.02771576015727392
+        },
+        {
+          "totalMs": 21.012333,
+          "iterations": 763,
+          "msPerIteration": 0.027539099606815207
+        },
+        {
+          "totalMs": 21.638084,
+          "iterations": 763,
+          "msPerIteration": 0.028359218872870247
+        }
+      ],
+      "summary": {
+        "medianMs": 0.027753931847968545,
+        "p95Ms": 0.028359218872870247,
+        "minMs": 0.027539099606815207,
+        "maxMs": 0.028359218872870247,
+        "meanMs": 0.02789841172065156
+      },
+      "warnings": [],
+      "notes": [
+        "Scalar bin reductions preserve separate multiply/add arithmetic; folding and float64 input preparation are outside timing."
+      ],
+      "wallMs": 157.117791,
+      "command": ["scripts/astro-benchmark/rust-provider/target/release/astro-benchmark-rust"],
+      "exitCode": 0,
+      "validation": {
+        "providerId": "rust",
+        "version": "0.1.0",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.time",
+            "length": 1806,
+            "differingCount": 1767,
+            "maxAbsDiff": 1.4654943925052066e-13,
+            "maxRelDiff": 5.858824272642537e-11,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 1e-12
+            }
+          }
+        ]
+      },
+      "validationFieldLengths": {
+        "binSize": 1,
+        "binStart": 1,
+        "counts": 1806,
+        "flux": 1806,
+        "fluxError": 1806,
+        "memberOffsets": 1807,
+        "memberSourceIndices": 18264,
+        "time": 1806
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "provider": {
+        "id": "python-fast",
+        "version": "0.1.0-pyo3",
+        "runtime": "CPython 3.12.8 + PyO3 lightcurve.bin",
+        "timingBoundary": "bin Python API including list conversion and PyO3 result construction; folding is prepared outside timing"
+      },
+      "caseId": "bin-pi-mensae-5min",
+      "status": "ok",
+      "setupMs": 10.796125,
+      "warmupMs": 1.254666,
+      "calibrationMs": 0.0,
+      "samples": [
+        {
+          "totalMs": 21.279084,
+          "iterations": 38,
+          "msPerIteration": 0.5599758947368422
+        },
+        {
+          "totalMs": 21.22425,
+          "iterations": 38,
+          "msPerIteration": 0.5585328947368421
+        },
+        {
+          "totalMs": 21.0225,
+          "iterations": 38,
+          "msPerIteration": 0.5532236842105264
+        },
+        {
+          "totalMs": 21.010416,
+          "iterations": 38,
+          "msPerIteration": 0.5529056842105263
+        },
+        {
+          "totalMs": 21.460542,
+          "iterations": 38,
+          "msPerIteration": 0.5647511052631579
+        },
+        {
+          "totalMs": 20.93725,
+          "iterations": 38,
+          "msPerIteration": 0.5509802631578947
+        },
+        {
+          "totalMs": 20.874292,
+          "iterations": 38,
+          "msPerIteration": 0.5493234736842105
+        }
+      ],
+      "summary": {
+        "medianMs": 0.5532236842105264,
+        "p95Ms": 0.5647511052631579,
+        "minMs": 0.5493234736842105,
+        "maxMs": 0.5647511052631579,
+        "meanMs": 0.5556704285714286
+      },
+      "warnings": [],
+      "notes": [
+        "Hand-written bin binding over the shared Rust kernel; folding is prepared outside timing."
+      ],
+      "wallMs": 214.236208,
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "--extra",
+        "benchmark",
+        "--project",
+        "apps/api",
+        "python",
+        "scripts/astro-benchmark/python-fast-provider/provider.py"
+      ],
+      "exitCode": 0,
+      "validation": {
+        "providerId": "python-fast",
+        "version": "0.1.0-pyo3",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.time",
+            "length": 1806,
+            "differingCount": 1767,
+            "maxAbsDiff": 1.4654943925052066e-13,
+            "maxRelDiff": 5.858824272642537e-11,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 1e-12
+            }
+          }
+        ]
+      },
+      "validationFieldLengths": {
+        "time": 1806,
+        "flux": 1806,
+        "fluxError": 1806,
+        "counts": 1806,
+        "memberOffsets": 1807,
+        "memberSourceIndices": 18264,
+        "binStart": 1,
+        "binSize": 1
+      }
+    }
+  ],
+  "caseValidation": [
+    {
+      "caseId": "transit-pi-mensae-tutorial",
+      "referenceProviderId": "lightkurve",
+      "referenceVersion": "2.6.0",
+      "policy": {
+        "mode": "tolerance",
+        "fieldTolerances": {
+          "binned.time": {
+            "rtol": 0.0,
+            "atol": 1e-12
+          },
+          "flattened.flux": {
+            "rtol": 0.0,
+            "atol": 5e-8
+          },
+          "masked.flux": {
+            "rtol": 0.0,
+            "atol": 5e-8
+          },
+          "clipped.flux": {
+            "rtol": 0.0,
+            "atol": 5e-8
+          },
+          "folded.flux": {
+            "rtol": 0.0,
+            "atol": 5e-8
+          },
+          "binned.flux": {
+            "rtol": 0.0,
+            "atol": 5e-8
+          },
+          "flattened.fluxError": {
+            "rtol": 0.0,
+            "atol": 5e-12
+          },
+          "masked.fluxError": {
+            "rtol": 0.0,
+            "atol": 5e-12
+          },
+          "clipped.fluxError": {
+            "rtol": 0.0,
+            "atol": 5e-12
+          },
+          "folded.fluxError": {
+            "rtol": 0.0,
+            "atol": 5e-12
+          },
+          "binned.fluxError": {
+            "rtol": 0.0,
+            "atol": 3e-12
+          }
+        },
+        "optionalFields": [],
+        "reason": "Native SPOC float32 flatten/division and SciPy Savitzky-Golay roundoff; frontend flux is float64. Cadence membership/counts, period and epoch remain exact. Only bin midpoint arithmetic allows 1e-12 days; folding phase is exact."
+      },
+      "comparisons": [
+        {
+          "providerId": "typescript",
+          "version": "555edfee7952398c1b1cc0a05f1ea6cd90449b5426d8d1b31236be97297dc95c",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "tolerance",
+          "status": "within-tolerance",
+          "differences": [],
+          "toleratedFields": [
+            {
+              "field": "validationOutput.fields.binned.flux",
+              "length": 1806,
+              "differingCount": 1784,
+              "maxAbsDiff": 1.601003063456119e-8,
+              "maxRelDiff": 1.6009652583460174e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.binned.fluxError",
+              "length": 1806,
+              "differingCount": 1788,
+              "maxAbsDiff": 1.4246704808712138e-12,
+              "maxRelDiff": 1.5995923624486398e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 3e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.binned.time",
+              "length": 1806,
+              "differingCount": 1767,
+              "maxAbsDiff": 1.4654943925052066e-13,
+              "maxRelDiff": 5.858824272642537e-11,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 1e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.clipped.flux",
+              "length": 16169,
+              "differingCount": 14425,
+              "maxAbsDiff": 4.2686708612293955e-8,
+              "maxRelDiff": 4.267176472094598e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.clipped.fluxError",
+              "length": 16169,
+              "differingCount": 14509,
+              "maxAbsDiff": 3.7997057621618965e-12,
+              "maxRelDiff": 4.26717646625635e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.flattened.flux",
+              "length": 18264,
+              "differingCount": 15927,
+              "maxAbsDiff": 4.269802644785159e-8,
+              "maxRelDiff": 4.2675603347525654e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.flattened.fluxError",
+              "length": 18264,
+              "differingCount": 16015,
+              "maxAbsDiff": 3.8020608661209696e-12,
+              "maxRelDiff": 4.267560332297021e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.folded.flux",
+              "length": 16169,
+              "differingCount": 14425,
+              "maxAbsDiff": 4.2686708612293955e-8,
+              "maxRelDiff": 4.267176472094598e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.folded.fluxError",
+              "length": 16169,
+              "differingCount": 14509,
+              "maxAbsDiff": 3.7997057621618965e-12,
+              "maxRelDiff": 4.26717646625635e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.masked.flux",
+              "length": 16169,
+              "differingCount": 14425,
+              "maxAbsDiff": 4.2686708612293955e-8,
+              "maxRelDiff": 4.267176472094598e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.masked.fluxError",
+              "length": 16169,
+              "differingCount": 14509,
+              "maxAbsDiff": 3.7997057621618965e-12,
+              "maxRelDiff": 4.26717646625635e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            }
+          ]
+        },
+        {
+          "providerId": "rust",
+          "version": "0.1.0",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "tolerance",
+          "status": "within-tolerance",
+          "differences": [],
+          "toleratedFields": [
+            {
+              "field": "validationOutput.fields.binned.flux",
+              "length": 1806,
+              "differingCount": 1779,
+              "maxAbsDiff": 1.6010030412516585e-8,
+              "maxRelDiff": 1.6009652361420813e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.binned.fluxError",
+              "length": 1806,
+              "differingCount": 1792,
+              "maxAbsDiff": 1.4246704537661595e-12,
+              "maxRelDiff": 1.5995923320156115e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 3e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.binned.time",
+              "length": 1806,
+              "differingCount": 1767,
+              "maxAbsDiff": 1.4654943925052066e-13,
+              "maxRelDiff": 5.858824272642537e-11,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 1e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.clipped.flux",
+              "length": 16169,
+              "differingCount": 14313,
+              "maxAbsDiff": 4.2686708612293955e-8,
+              "maxRelDiff": 4.267176472094598e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.clipped.fluxError",
+              "length": 16169,
+              "differingCount": 14475,
+              "maxAbsDiff": 3.7997057621618965e-12,
+              "maxRelDiff": 4.26717646625635e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.flattened.flux",
+              "length": 18264,
+              "differingCount": 15744,
+              "maxAbsDiff": 4.269802644785159e-8,
+              "maxRelDiff": 4.2675603347525654e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.flattened.fluxError",
+              "length": 18264,
+              "differingCount": 15928,
+              "maxAbsDiff": 3.8020608661209696e-12,
+              "maxRelDiff": 4.267560332297021e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.folded.flux",
+              "length": 16169,
+              "differingCount": 14313,
+              "maxAbsDiff": 4.2686708612293955e-8,
+              "maxRelDiff": 4.267176472094598e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.folded.fluxError",
+              "length": 16169,
+              "differingCount": 14475,
+              "maxAbsDiff": 3.7997057621618965e-12,
+              "maxRelDiff": 4.26717646625635e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.masked.flux",
+              "length": 16169,
+              "differingCount": 14313,
+              "maxAbsDiff": 4.2686708612293955e-8,
+              "maxRelDiff": 4.267176472094598e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.masked.fluxError",
+              "length": 16169,
+              "differingCount": 14475,
+              "maxAbsDiff": 3.7997057621618965e-12,
+              "maxRelDiff": 4.26717646625635e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            }
+          ]
+        },
+        {
+          "providerId": "python-fast",
+          "version": "0.1.0-pyo3",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "tolerance",
+          "status": "within-tolerance",
+          "differences": [],
+          "toleratedFields": [
+            {
+              "field": "validationOutput.fields.binned.flux",
+              "length": 1806,
+              "differingCount": 1802,
+              "maxAbsDiff": 1.6010030412516585e-8,
+              "maxRelDiff": 1.6009652361420813e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.binned.fluxError",
+              "length": 1806,
+              "differingCount": 1805,
+              "maxAbsDiff": 1.4246704537661595e-12,
+              "maxRelDiff": 1.5995923320156115e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 3e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.binned.time",
+              "length": 1806,
+              "differingCount": 1767,
+              "maxAbsDiff": 1.4654943925052066e-13,
+              "maxRelDiff": 5.858824272642537e-11,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 1e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.clipped.flux",
+              "length": 16169,
+              "differingCount": 14273,
+              "maxAbsDiff": 4.2686708612293955e-8,
+              "maxRelDiff": 4.267176472094598e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.clipped.fluxError",
+              "length": 16169,
+              "differingCount": 14431,
+              "maxAbsDiff": 3.7997057621618965e-12,
+              "maxRelDiff": 4.26717646625635e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.flattened.flux",
+              "length": 18264,
+              "differingCount": 15787,
+              "maxAbsDiff": 4.269802644785159e-8,
+              "maxRelDiff": 4.2675603347525654e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.flattened.fluxError",
+              "length": 18264,
+              "differingCount": 15951,
+              "maxAbsDiff": 3.8020608661209696e-12,
+              "maxRelDiff": 4.267560332297021e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.folded.flux",
+              "length": 16169,
+              "differingCount": 14273,
+              "maxAbsDiff": 4.2686708612293955e-8,
+              "maxRelDiff": 4.267176472094598e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.folded.fluxError",
+              "length": 16169,
+              "differingCount": 14431,
+              "maxAbsDiff": 3.7997057621618965e-12,
+              "maxRelDiff": 4.26717646625635e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.masked.flux",
+              "length": 16169,
+              "differingCount": 14273,
+              "maxAbsDiff": 4.2686708612293955e-8,
+              "maxRelDiff": 4.267176472094598e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.masked.fluxError",
+              "length": 16169,
+              "differingCount": 14431,
+              "maxAbsDiff": 3.7997057621618965e-12,
+              "maxRelDiff": 4.26717646625635e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            }
+          ]
+        }
+      ],
+      "status": "within-tolerance"
+    },
+    {
+      "caseId": "bin-pi-mensae-5min",
+      "referenceProviderId": "lightkurve",
+      "referenceVersion": "2.6.0",
+      "policy": {
+        "mode": "tolerance",
+        "fieldTolerances": {
+          "time": {
+            "rtol": 0.0,
+            "atol": 1e-12
+          }
+        },
+        "optionalFields": [],
+        "reason": "Astropy phase-bin midpoint time roundoff. Flux means, RMS uncertainties, counts, bin edges and cadence membership are exact."
+      },
+      "comparisons": [
+        {
+          "providerId": "typescript",
+          "version": "555edfee7952398c1b1cc0a05f1ea6cd90449b5426d8d1b31236be97297dc95c",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "tolerance",
+          "status": "within-tolerance",
+          "differences": [],
+          "toleratedFields": [
+            {
+              "field": "validationOutput.fields.time",
+              "length": 1806,
+              "differingCount": 1767,
+              "maxAbsDiff": 1.4654943925052066e-13,
+              "maxRelDiff": 5.858824272642537e-11,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 1e-12
+              }
+            }
+          ]
+        },
+        {
+          "providerId": "rust",
+          "version": "0.1.0",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "tolerance",
+          "status": "within-tolerance",
+          "differences": [],
+          "toleratedFields": [
+            {
+              "field": "validationOutput.fields.time",
+              "length": 1806,
+              "differingCount": 1767,
+              "maxAbsDiff": 1.4654943925052066e-13,
+              "maxRelDiff": 5.858824272642537e-11,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 1e-12
+              }
+            }
+          ]
+        },
+        {
+          "providerId": "python-fast",
+          "version": "0.1.0-pyo3",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "tolerance",
+          "status": "within-tolerance",
+          "differences": [],
+          "toleratedFields": [
+            {
+              "field": "validationOutput.fields.time",
+              "length": 1806,
+              "differingCount": 1767,
+              "maxAbsDiff": 1.4654943925052066e-13,
+              "maxRelDiff": 5.858824272642537e-11,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 1e-12
+              }
+            }
+          ]
+        }
+      ],
+      "status": "within-tolerance"
+    }
+  ]
+}

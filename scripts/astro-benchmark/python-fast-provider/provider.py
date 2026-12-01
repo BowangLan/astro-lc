@@ -1,8 +1,8 @@
-"""Python + fast-anything (PyO3 Rust hot-path) benchmark provider.
+"""Python + PyO3 Rust hot-path benchmark provider.
 
 One request/response JSON document per process on stdin/stdout.
-Each supported operation lives in its own isolated fast-anything project under ops/<op>/
-so fast-anything scan/port/verify/enable/bench works independently per operation.
+Ported kernels live in isolated fast-anything projects under ops/<op>/.
+Binning and transit helpers use a hand-written binding over the shared Rust kernel.
 """
 
 from __future__ import annotations
@@ -24,6 +24,8 @@ if str(BENCH_DIR) not in sys.path:
 from benchmark_timing import measure_benchmark
 
 SUPPORTED_OPS = {
+    "workflow.transit",
+    "lightcurve.bin",
     "correctors.pld",
     "correctors.sff",
     "correctors.cbv",
@@ -73,6 +75,8 @@ def load_op_module(op_dir_name: str, module_name: str):
     module = __import__(module_name)
     if not os.environ.get("FAST_ANYTHING_DISABLE"):
         core_name = {
+            "transit": "transit_from_flattened_core",
+            "bin": "bin_lightcurve_core",
             "pld": "pld_extract_core", "sff": "sff_correct_core",
             "cbv": "cbv_gaussian_prior_core", "flatten": "flatten_lightcurve_core",
             "bls": "bls_search_core", "lomb_scargle": "lomb_scargle_core",
@@ -90,6 +94,10 @@ def prepare_callable(data: dict, case: dict):
     op = case["operation"]
     options = dict(case.get("options", {}))
 
+    if op == "workflow.transit":
+        return load_op_module("transit", "transit_core").prepare_benchmark_callable(data, options)
+    if op == "lightcurve.bin":
+        return load_op_module("bin", "bin_core").prepare_benchmark_callable(data, options)
     if op == "correctors.pld":
         mod = load_op_module("pld", "pld_core")
         return mod.prepare_benchmark_callable(data, options)
@@ -118,7 +126,7 @@ def summarize_output(operation: str, output: dict) -> dict:
         if not power or finite == 0:
             raise ValueError("Periodogram returned no finite power values.")
         return {"trialCount": len(power), "finitePower": finite}
-    flux = output["flux"]
+    flux = output["binned"]["flux"] if operation == "workflow.transit" else output["flux"]
     finite = 0
     flux_sum = 0.0
     for v in flux:
@@ -132,7 +140,21 @@ def summarize_output(operation: str, output: dict) -> dict:
 
 def canonical_output(operation: str, output: dict) -> dict:
     fields: dict = {}
-    if operation.startswith("periodogram."):
+    if operation == "workflow.transit":
+        for stage in ("flattened", "masked", "clipped", "folded"):
+            for name in ("time", "flux", "fluxError", "sourceIndices"):
+                fields[f"{stage}.{name}"] = encode_validation_values(output[stage][name])
+        fields["folded.originalTime"] = encode_validation_values(output["folded"]["originalTime"])
+        for name in ("period", "epoch"):
+            fields[name] = encode_validation_values([output["folded"][name]])
+        for name, values in canonical_output("lightcurve.bin", output["binned"])["fields"].items():
+            fields[f"binned.{name}"] = values
+    elif operation == "lightcurve.bin":
+        for name in ("time", "flux", "fluxError", "counts", "memberOffsets", "memberSourceIndices"):
+            fields[name] = encode_validation_values(output[name])
+        for name in ("binStart", "binSize"):
+            fields[name] = encode_validation_values([output[name]])
+    elif operation.startswith("periodogram."):
         period = output["period"]
         order = sorted(range(len(period)), key=lambda i: period[i])
         fields["period"] = encode_validation_values([period[i] for i in order])
@@ -148,14 +170,39 @@ def canonical_output(operation: str, output: dict) -> dict:
     return {"schemaVersion": 1, "fields": fields}
 
 
-def provider_meta() -> dict:
+def provider_meta(operation: str | None = None) -> dict:
     disabled = bool(os.environ.get("FAST_ANYTHING_DISABLE"))
-    return {
+    provider = {
         "id": "python-fast",
         "version": "0.1.0" + ("-purepy" if disabled else "-fast-anything"),
         "runtime": f"CPython {platform.python_version()} + fast-anything PyO3",
         "timingBoundary": "Python API with fast-anything PyO3 Rust hot-path ports; excludes JSON decoding and process startup",
     }
+    if operation in {"lightcurve.bin", "workflow.transit"}:
+        provider["version"] = "0.1.0-purepy" if disabled else "0.1.0-pyo3"
+        provider["runtime"] = (
+            f"CPython {platform.python_version()} reference" if disabled
+            else f"CPython {platform.python_version()} + PyO3 {operation}"
+        )
+        provider["timingBoundary"] = (
+            "All five known-period stages and stage-output construction, including Python/PyO3 list conversions; decoding and input preparation excluded"
+            if operation == "workflow.transit" else
+            "bin Python API including list conversion and PyO3 result construction; folding is prepared outside timing"
+        )
+    return provider
+
+
+def operation_notes(operation: str) -> list[str]:
+    disabled = bool(os.environ.get("FAST_ANYTHING_DISABLE"))
+    if operation == "workflow.transit":
+        if disabled:
+            return ["Explicit pure Python transit reference; no automatic native fallback."]
+        return ["Existing compiled fa_flatten_core_flatten_lightcurve_core plus fa_bin_core_bin_lightcurve_core selection/fold/bin helpers; exact source values decoded into float64 inputs outside timing."]
+    if operation == "lightcurve.bin":
+        if disabled:
+            return ["Explicit pure Python bin reference; folding is prepared outside timing."]
+        return ["Hand-written bin binding over the shared Rust kernel; folding is prepared outside timing."]
+    return ["Python provider with hot functions ported to Rust PyO3 via EL4CTEO/fast-anything."]
 
 
 def main() -> int:
@@ -167,6 +214,7 @@ def main() -> int:
             raise ValueError("Unsupported schemaVersion.")
         case = request["case"]
         op = case["operation"]
+        provider = provider_meta(op)
         if op not in SUPPORTED_OPS:
             print(
                 json.dumps(
@@ -175,7 +223,7 @@ def main() -> int:
                         "provider": provider,
                         "caseId": case["id"],
                         "status": "unsupported",
-                        "reason": f"python-fast targets operations where Lightkurve beats TypeScript; {op} is not implemented here.",
+                        "reason": f"Operation {op} is not implemented by python-fast.",
                     }
                 )
             )
@@ -213,9 +261,7 @@ def main() -> int:
                     "output": summary_out,
                     **validation,
                     "warnings": [],
-                    "notes": [
-                        "Python provider with hot functions ported to Rust PyO3 via EL4CTEO/fast-anything.",
-                    ],
+                    "notes": operation_notes(op),
                 },
                 allow_nan=False,
             )

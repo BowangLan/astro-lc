@@ -12,6 +12,8 @@ use std::io::{self, Read, Write};
 use std::time::Instant;
 
 const SUPPORTED_OPS: &[&str] = &[
+    "workflow.transit",
+    "lightcurve.bin",
     "correctors.pld",
     "correctors.sff",
     "correctors.cbv",
@@ -25,8 +27,8 @@ fn provider_meta() -> BenchmarkProvider {
         id: "rust".to_string(),
         version: env!("CARGO_PKG_VERSION").to_string(),
         runtime: format!("Rust native ({})", std::env::consts::ARCH),
-        timing_boundary: "native Rust algorithm API; excludes JSON parsing, IO, and process startup"
-            .to_string(),
+        timing_boundary:
+            "native Rust algorithm API; excludes JSON parsing, IO, and process startup".to_string(),
     }
 }
 
@@ -36,6 +38,8 @@ fn run_operation(
     options: &Map<String, Value>,
 ) -> Result<OpOutput, String> {
     match operation {
+        "workflow.transit" => ops::transit::run(dataset, options),
+        "lightcurve.bin" => ops::bin::run(dataset, options),
         "correctors.pld" => ops::pld::run(dataset, options),
         "correctors.sff" => ops::sff::run(dataset, options),
         "correctors.cbv" => ops::cbv::run(dataset, options),
@@ -96,19 +100,39 @@ fn handle_request(req: BenchmarkRequest) -> BenchmarkResponse {
     let setup_start = Instant::now();
     let raw_text = match fs::read_to_string(&req.dataset_path) {
         Ok(s) => s,
-        Err(e) => return error_response(provider, req.case.id, format!("Failed to read dataset: {e}")),
+        Err(e) => {
+            return error_response(
+                provider,
+                req.case.id,
+                format!("Failed to read dataset: {e}"),
+            )
+        }
     };
     let raw_json: Value = match serde_json::from_str(&raw_text) {
         Ok(v) => v,
-        Err(e) => return error_response(provider, req.case.id, format!("Failed to parse dataset JSON: {e}")),
+        Err(e) => {
+            return error_response(
+                provider,
+                req.case.id,
+                format!("Failed to parse dataset JSON: {e}"),
+            )
+        }
     };
     let dataset = match decode_dataset(&raw_json) {
         Ok(d) => d,
         Err(e) => return error_response(provider, req.case.id, e),
     };
     if dataset.id != req.case.dataset_id {
-        return error_response(provider, req.case.id, "Case datasetId does not match dataset.id.".to_string());
+        return error_response(
+            provider,
+            req.case.id,
+            "Case datasetId does not match dataset.id.".to_string(),
+        );
     }
+    let dataset = match prepare_operation(&req.case.operation, dataset, &req.case.options) {
+        Ok(dataset) => dataset,
+        Err(error) => return error_response(provider, req.case.id, error),
+    };
     let setup_ms = setup_start.elapsed().as_secs_f64() * 1000.0;
 
     let op = req.case.operation.clone();
@@ -125,10 +149,13 @@ fn handle_request(req: BenchmarkRequest) -> BenchmarkResponse {
 
     // Fresh, seeded untimed validation execution
     let mut val_options = req.case.options.clone();
-    if matches!(op.as_str(), "correctors.pld" | "correctors.sff") && !val_options.contains_key("random_seed") {
+    if matches!(op.as_str(), "correctors.pld" | "correctors.sff")
+        && !val_options.contains_key("random_seed")
+    {
         val_options.insert("random_seed".to_string(), Value::from(42));
     }
     let (validation_output, validation_error) = match decode_dataset(&raw_json)
+        .and_then(|fresh| prepare_operation(&op, fresh, &val_options))
         .and_then(|fresh| run_operation(&op, &fresh, &val_options))
     {
         Ok(res) => (Some(res.to_validation_output()), None),
@@ -151,13 +178,35 @@ fn handle_request(req: BenchmarkRequest) -> BenchmarkResponse {
         error: None,
         reason: None,
         warnings: Some(Vec::new()),
-        notes: Some(vec![
-            "Standalone native Rust provider using hardware FMA (f64::mul_add).".to_string(),
-        ]),
+        notes: Some(vec![if op == "workflow.transit" {
+            "Known-period workflow: existing native flatten API, time masking, iterative clipping, compensated folding, binning and all owned stage outputs are timed; exact represented source values are prepared as float64 outside timing.".to_string()
+        } else if op == "lightcurve.bin" {
+            "Scalar bin reductions preserve separate multiply/add arithmetic; folding and float64 input preparation are outside timing.".to_string()
+        } else {
+            "Standalone native Rust provider using hardware FMA (f64::mul_add).".to_string()
+        }]),
     }
 }
 
-fn error_response(provider: BenchmarkProvider, case_id: String, error: String) -> BenchmarkResponse {
+fn prepare_operation(
+    operation: &str,
+    dataset: BenchmarkDataset,
+    options: &Map<String, Value>,
+) -> Result<BenchmarkDataset, String> {
+    if operation == "lightcurve.bin" {
+        ops::bin::prepare(dataset, options)
+    } else if operation == "workflow.transit" {
+        Ok(ops::transit::prepare(dataset))
+    } else {
+        Ok(dataset)
+    }
+}
+
+fn error_response(
+    provider: BenchmarkProvider,
+    case_id: String,
+    error: String,
+) -> BenchmarkResponse {
     BenchmarkResponse {
         schema_version: 1,
         provider,
@@ -181,14 +230,22 @@ fn error_response(provider: BenchmarkProvider, case_id: String, error: String) -
 fn main() {
     let mut stdin_buf = String::new();
     if let Err(e) = io::stdin().read_to_string(&mut stdin_buf) {
-        let resp = error_response(provider_meta(), "invalid-request".to_string(), format!("stdin read failed: {e}"));
+        let resp = error_response(
+            provider_meta(),
+            "invalid-request".to_string(),
+            format!("stdin read failed: {e}"),
+        );
         let _ = writeln!(io::stdout(), "{}", serde_json::to_string(&resp).unwrap());
         std::process::exit(1);
     }
     let req: BenchmarkRequest = match serde_json::from_str(&stdin_buf) {
         Ok(r) => r,
         Err(e) => {
-            let resp = error_response(provider_meta(), "invalid-request".to_string(), format!("invalid request JSON: {e}"));
+            let resp = error_response(
+                provider_meta(),
+                "invalid-request".to_string(),
+                format!("invalid request JSON: {e}"),
+            );
             let _ = writeln!(io::stdout(), "{}", serde_json::to_string(&resp).unwrap());
             std::process::exit(1);
         }

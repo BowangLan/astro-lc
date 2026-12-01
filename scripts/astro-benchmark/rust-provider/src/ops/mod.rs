@@ -1,14 +1,18 @@
+pub mod bin;
 pub mod bls;
 pub mod cbv;
 pub mod flatten;
 pub mod lomb_scargle;
 pub mod pld;
 pub mod sff;
+pub mod transit;
 
-use serde_json::{Map, Value};
 use crate::protocol::{encode_validation_values, ValidationOutput};
+use serde_json::{Map, Value};
 
 pub enum OpOutput {
+    Transit(astro_lightcurve::transit::TransitOutput),
+    BinnedLightCurve(astro_lightcurve::bin::BinnedLightCurve),
     LightCurve {
         flux: Vec<f64>,
         flux_error: Vec<f64>,
@@ -29,7 +33,17 @@ pub enum OpOutput {
 impl OpOutput {
     pub fn summarize(&self) -> Result<Value, String> {
         match self {
-            OpOutput::LightCurve { flux, .. } => {
+            OpOutput::Transit(output) => Ok(serde_json::json!({
+                "flattenedSamples": output.flattened.time.len(),
+                "maskedSamples": output.masked.time.len(),
+                "clippedSamples": output.clipped.time.len(),
+                "foldedSamples": output.folded.time.len(),
+                "bins": output.binned.time.len(),
+            })),
+            OpOutput::LightCurve { flux, .. }
+            | OpOutput::BinnedLightCurve(astro_lightcurve::bin::BinnedLightCurve {
+                flux, ..
+            }) => {
                 let mut finite_flux = 0usize;
                 let mut flux_sum = 0.0f64;
                 for &v in flux {
@@ -63,14 +77,62 @@ impl OpOutput {
     pub fn to_validation_output(&self) -> ValidationOutput {
         let mut fields = Map::new();
         match self {
-            OpOutput::LightCurve { flux, flux_error, trend } => {
+            OpOutput::Transit(output) => {
+                for (stage, curve) in [
+                    ("flattened", &output.flattened),
+                    ("masked", &output.masked),
+                    ("clipped", &output.clipped),
+                    ("folded", &output.folded),
+                ] {
+                    for (name, values) in [
+                        ("time", &curve.time),
+                        ("flux", &curve.flux),
+                        ("fluxError", &curve.flux_error),
+                    ] {
+                        fields.insert(format!("{stage}.{name}"), encode_validation_values(values));
+                    }
+                    fields.insert(
+                        format!("{stage}.sourceIndices"),
+                        encode_validation_values(
+                            &curve
+                                .source_indices
+                                .iter()
+                                .map(|&v| v as f64)
+                                .collect::<Vec<_>>(),
+                        ),
+                    );
+                }
+                fields.insert(
+                    "folded.originalTime".into(),
+                    encode_validation_values(&output.original_time),
+                );
+                fields.insert("period".into(), encode_validation_values(&[output.period]));
+                fields.insert("epoch".into(), encode_validation_values(&[output.epoch]));
+                insert_bin_fields(&mut fields, "binned.", &output.binned);
+            }
+            OpOutput::BinnedLightCurve(curve) => {
+                insert_bin_fields(&mut fields, "", curve);
+            }
+            OpOutput::LightCurve {
+                flux,
+                flux_error,
+                trend,
+            } => {
                 fields.insert("flux".to_string(), encode_validation_values(flux));
-                fields.insert("fluxError".to_string(), encode_validation_values(flux_error));
+                fields.insert(
+                    "fluxError".to_string(),
+                    encode_validation_values(flux_error),
+                );
                 if let Some(t) = trend {
                     fields.insert("trend".to_string(), encode_validation_values(t));
                 }
             }
-            OpOutput::Bls { period, power, transit_time, duration } => {
+            OpOutput::Bls {
+                period,
+                power,
+                transit_time,
+                duration,
+            } => {
                 let mut order: Vec<usize> = (0..period.len()).collect();
                 order.sort_by(|&a, &b| period[a].total_cmp(&period[b]));
                 let p: Vec<f64> = order.iter().map(|&i| period[i]).collect();
@@ -95,5 +157,31 @@ impl OpOutput {
             schema_version: 1,
             fields,
         }
+    }
+}
+
+fn insert_bin_fields(
+    fields: &mut Map<String, Value>,
+    prefix: &str,
+    curve: &astro_lightcurve::bin::BinnedLightCurve,
+) {
+    for (name, values) in [
+        ("time", curve.time.as_slice()),
+        ("flux", &curve.flux),
+        ("fluxError", &curve.flux_error),
+        ("binStart", &[curve.bin_start]),
+        ("binSize", &[curve.bin_size]),
+    ] {
+        fields.insert(format!("{prefix}{name}"), encode_validation_values(values));
+    }
+    for (name, values) in [
+        ("counts", &curve.counts),
+        ("memberOffsets", &curve.member_offsets),
+        ("memberSourceIndices", &curve.member_source_indices),
+    ] {
+        fields.insert(
+            format!("{prefix}{name}"),
+            encode_validation_values(&values.iter().map(|&v| v as f64).collect::<Vec<_>>()),
+        );
     }
 }

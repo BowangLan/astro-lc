@@ -1,15 +1,54 @@
-# BLS, Lomb–Scargle, flatten, and CBV ports
+# Native Python benchmark ports
 
-Each operation has two benchmark implementations: the standalone Rust provider's
+The existing BLS, Lomb–Scargle, flatten, and CBV ports have two implementations: the standalone Rust provider's
 `rust-provider/src/ops/<operation>.rs` and Python with a fast-anything-generated
 PyO3 hot path in `ops/<operation>/native/src/lib.rs`. The Python reference and
 benchmark adapter remain in `ops/<operation>/<operation>_core.py`.
+
+`lightcurve.bin` is a hand-written PyO3 binding in `ops/bin/native/src/lib.rs`,
+sharing `astro-lightcurve-rs` with the standalone Rust provider. It has a Python
+reference and an independent native Lightkurve benchmark comparison; it does not
+use fast-anything recordings or claim replay verification. Build and test it with:
+
+```sh
+uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/build_native.py --operation bin
+bun run benchmark:astro:bin:test
+bun run benchmark:astro run --registry scripts/astro-benchmark/native-providers.json --case bin-pi-mensae-5min
+```
+
+The bin workload is synthetic and cache-independent. Its native tests also read
+the checked-in official Pi Mensae FITS fixture; no download or `.cache` dataset
+is needed. Python list extraction and result creation are included in the timed
+API. Folding and input preparation are excluded. Missing native code is an error;
+`FAST_ANYTHING_DISABLE=1` explicitly selects the pure Python reference.
+
+`workflow.transit` composes the existing compiled flatten function with native
+selection, iterative clipping, compensated folding, and binning from the shared
+Rust crate. The bin extension exports `transit_from_flattened_core`; a second
+native workflow crate is unnecessary. Python dispatch lives in
+`ops/transit/transit_core.py`. It performs only input decoding/settings during
+preparation. All five scientific stages, intermediate Python/PyO3 list
+conversions, and full stage results execute inside the measured callable.
+The adapter checks that both selected functions come from compiled modules;
+missing native code cannot silently fall back. The explicit Python reference
+remains available through `FAST_ANYTHING_DISABLE=1`.
+
+```sh
+uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/build_native.py --operation transit
+bun run benchmark:astro:pi-mensae:test
+bun run benchmark:astro run --registry scripts/astro-benchmark/native-providers.json --case '*pi-mensae*' --samples 7 --warmup 2
+```
+
+`--operation transit` expands to `flatten` and `bin` builds. Workflow tests verify
+the full Sector 1 fixture against fresh Lightkurve output with the existing
+`PI_MENSAE_VALIDATION` policy; no tolerance is relaxed and no field is optional.
+The workflow itself does not claim fast-anything recording/replay verification.
 
 The `native/` crates, `Cargo.lock`, Cargo configuration, Python sources, workloads,
 and upstream licenses are source files outside ignored `.fast/`. Keep them in
 version control. `.fast/state.json`, recordings, verification results, compiler
 outputs, and installed extensions are local generated artifacts. A fresh checkout
-does not need existing fast-anything state to build these four ports.
+does not need existing fast-anything state to build the ports.
 
 ## Build
 

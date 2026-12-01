@@ -353,8 +353,9 @@ in their response notes.
 ## Native Rust and Python ports
 
 An optional registry, `native-providers.json`, adds `rust` and `python-fast` to the
-existing TypeScript and Lightkurve providers. These implement PLD, SFF, CBV,
-flatten, BLS, and Lomb–Scargle. Other operations report `unsupported`; select the
+existing TypeScript and Lightkurve providers. These implement the known-period
+transit workflow, binning, PLD, SFF, CBV, flatten, BLS, and Lomb–Scargle.
+Other operations report `unsupported`; select the
 implemented cases explicitly. These providers are benchmark implementations, not
 browser/WASM integrations.
 
@@ -362,7 +363,7 @@ Build using Rust/Cargo and the Python interpreter used for benchmarks:
 
 ```sh
 uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/build_native.py
-bun run benchmark:astro run --registry scripts/astro-benchmark/native-providers.json --case '*pld*' --case '*sff*' --case '*cbv*' --case '*flatten*' --case '*bls*' --case '*lomb-scargle*'
+bun run benchmark:astro run --registry scripts/astro-benchmark/native-providers.json --case '*pi-mensae*' --case '*pld*' --case '*sff*' --case '*cbv*' --case '*flatten*' --case '*bls*' --case '*lomb-scargle*'
 ```
 
 `build_native.py` builds the standalone executable and the exported PyO3 ports in
@@ -371,13 +372,35 @@ ignored `.fast/lib/` directory. Cargo lockfiles pin dependencies. Use
 `--operation <name> --python-only` to rebuild one extension. No fast-anything
 recording cache or previously built binaries are required for this build.
 
-The Python hot paths were ported and replay-verified with
+Except for the hand-written bin/selection/folding helpers and transit composition,
+the Python hot paths were ported and replay-verified with
 [fast-anything](https://github.com/EL4CTEO/fast-anything) 0.9.0. Each operation
 retains its original Python implementation, `workload.py` recording harness, and
 exported native source. For further port development, run fast-anything's
 `scan`, `port`, `verify`, `enable`, and `bench` commands from that operation's
 directory. Its local state and recordings are ignored. The saved native source
 is the reproducible build input; re-export any verified port changes there.
+
+Binning uses a hand-written PyO3 binding over the shared, std-only
+`astro-lightcurve-rs` crate, which also supplies the standalone Rust provider.
+The crate owns equal-duration reductions, selection/clipping helpers, and compensated folding; it does
+not depend on Lightkurve or Python. The Python reference remains in
+`python-fast-provider/ops/bin/bin_core.py`. To build and verify just binning:
+
+```sh
+uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/build_native.py --operation bin
+bun run benchmark:astro:bin:test
+bun run benchmark:astro run --registry scripts/astro-benchmark/native-providers.json --case bin-pi-mensae-5min --samples 5 --warmup 2
+```
+
+The bin tests require the compiled extension and fail if it is missing. They cover
+right-closed edges, gaps, duplicate times, nonfinite measurements, missing errors,
+invalid inputs, exact cadence membership, and the full checked-in Pi Mensae
+Sector 1 fixture. The four-provider benchmark independently checks native
+Lightkurve output using the existing case policy. Known-period folding and
+float64 input preparation happen outside timing for every provider. The
+`python-fast` bin response identifies the hand-written binding with
+`results[].provider.version = "0.1.0-pyo3"` for binning and the transit workflow.
 
 `python-fast` times the Python API including Python-to-Rust list conversion;
 `rust` times the Rust operation directly. Both exclude process startup and JSON
@@ -413,6 +436,33 @@ validates all stages, including exact cadence membership and bin counts.
 the same float64, unflattened PDC values is prepared outside timing. It is a
 standalone operation workload, not the tutorial’s final normalized curve.
 
+Both Pi Mensae cases are implemented by all four providers. Build and verify the
+native versions, then measure them sequentially against the same Lightkurve reference:
+
+```sh
+uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/build_native.py --operation transit
+bun run benchmark:astro:pi-mensae:test
+bun run benchmark:astro run --registry scripts/astro-benchmark/native-providers.json --case '*pi-mensae*' --samples 7 --warmup 2 --output .cache/astro-benchmark/pi-mensae-native.json
+```
+
+`--operation transit` builds the standalone Rust provider and both existing
+`flatten` and `bin` PyO3 extensions, without duplicating their kernels. The Rust
+workflow calls its existing flatten API, then the shared native selection,
+clipping, folding, and binning functions. The Python workflow calls the existing
+compiled flatten function, then the shared compiled helpers exposed by the bin
+extension. Every scientific stage and all stage-output construction are inside
+the workflow's measured callable, including Python list extraction and result
+construction between PyO3 calls. JSON decoding, quality selection, and preparing
+resident inputs are outside timing. Standalone binning still prepares folding
+outside timing. Neither case runs a period search.
+
+Native workflow tests require compiled extensions and compare all 27 scientific
+fields against fresh Lightkurve output from the checked-in official FITS fixture.
+They also verify exact cadence membership, inclusive exclusion bounds, iterative
+clipping, stable folding, empty/invalid inputs, and that preparation performs no
+scientific stages. The ordinary benchmark infrastructure tests cover complete
+stage serialization and reject a Python function labeled as a native helper.
+
 Input descriptors optionally carry `byteOrder` (`">"`, `"<"`, `"="`, or `"|"`).
 Native NumPy inputs preserve this storage metadata when retaining source dtypes;
 TypeScript decodes the exact numerical values into host typed arrays. Preserving
@@ -420,6 +470,9 @@ FITS `>f4` matters: SciPy’s Savitzky–Golay filter converts that dtype to flo
 whereas host-endian float32 stays float32. Dropping the byte order changes the
 native reference’s intermediate precision. The native-adapter regression test
 compares its result against reading and processing the original FITS directly.
+Rust and PyO3 preserve the exact represented source values before float64
+computation, following the frontend numerical contract. They do not reinterpret
+JSON numbers as raw host-endian FITS bytes or substitute precomputed stage results.
 
 See the [Pi Mensae parity suite](../lightkurve-parity/README.md#pi-mensae-transit-pipeline)
 for the corresponding real Studio worker replay. See [browser debugging](../../docs/browser-debugging.md)

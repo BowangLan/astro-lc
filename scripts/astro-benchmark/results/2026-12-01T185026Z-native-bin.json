@@ -1,0 +1,613 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-01T18:50:26.435194+00:00",
+  "manifest": {
+    "path": ".cache/astro-benchmark/manifest.json",
+    "sha256": "636767026fc360785a5ae3f2828eb9e68529cf197e55f8fbe3325a686b62bdc1"
+  },
+  "configuration": {
+    "warmup": 2,
+    "samples": 5,
+    "minSampleMs": 25,
+    "maxBatchIterations": 1000,
+    "timeoutSeconds": 180,
+    "threads": 1,
+    "threadEnvironment": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "BLIS_NUM_THREADS": "1",
+      "RAYON_NUM_THREADS": "1",
+      "GOMAXPROCS": "1"
+    },
+    "caseIds": ["bin-pi-mensae-5min"],
+    "providerIds": ["typescript", "lightkurve", "rust", "python-fast"],
+    "referenceProviderId": "lightkurve",
+    "strictExact": false
+  },
+  "environment": {
+    "os": "macOS-26.5.2-arm64-arm-64bit",
+    "architecture": "arm64",
+    "cpuCount": 10,
+    "orchestratorPython": "3.12.8",
+    "git": {
+      "head": "5fd4791c77396d260b2a5452f13939ce08e8b06b",
+      "dirty": true
+    }
+  },
+  "providers": [
+    {
+      "id": "typescript",
+      "command": ["bun", "scripts/astro-benchmark/typescript-provider.ts"]
+    },
+    {
+      "id": "lightkurve",
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "--extra",
+        "benchmark",
+        "--project",
+        "apps/api",
+        "python",
+        "scripts/astro-benchmark/lightkurve-provider.py"
+      ]
+    },
+    {
+      "id": "rust",
+      "command": ["scripts/astro-benchmark/rust-provider/target/release/astro-benchmark-rust"]
+    },
+    {
+      "id": "python-fast",
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "--extra",
+        "benchmark",
+        "--project",
+        "apps/api",
+        "python",
+        "scripts/astro-benchmark/python-fast-provider/provider.py"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "bin-pi-mensae-5min",
+      "operation": "lightcurve.bin",
+      "datasetId": "pi-mensae-pdc-sector1",
+      "options": {
+        "period": 6.27,
+        "epoch": 1325.504,
+        "binSize": 0.003472222222222222
+      },
+      "notes": [
+        "Known-period folding of the same float64 raw PDC values is prepared outside timing. Only 5-minute binning is timed; no flattening or clipping in this standalone operation.",
+        "TypeScript, Rust, and PyO3 include bin membership in the timed API; Lightkurve lineage is recovered only during untimed validation."
+      ],
+      "validation": {
+        "mode": "tolerance",
+        "fieldTolerances": {
+          "time": {
+            "atol": 1e-12
+          }
+        },
+        "reason": "Astropy phase-bin midpoint time roundoff. Flux means, RMS uncertainties, counts, bin edges and cadence membership are exact."
+      }
+    }
+  ],
+  "harness": {
+    "runnerSha256": "a4d6d3e46bcb5358f716063e9e4b30f49270964c78db5b003103a697d811b56f",
+    "casesSha256": "dd51cba31f9642b7db00ec852df0bf7ddac52f295f6e8bef3349ce2fcf68cf05",
+    "timingSha256": "55cc0a21c7841f0f33060db159c3e09dea756d14e2a01a67fb60f60d62eaab91",
+    "validationSha256": "d067b82a2957398b00445b286f7ca1c0a243fae0c061db334989aeb9a959a993",
+    "registry": {
+      "path": "scripts/astro-benchmark/native-providers.json",
+      "sha256": "cd7d756ea2b31961863aed7c2d88ebfc4199d802acaa23736cfc1d2e9f545ad2"
+    }
+  },
+  "datasets": [
+    {
+      "id": "pi-mensae-pdc-sector1",
+      "path": ".cache/astro-benchmark/datasets/pi-mensae-pdc-sector1.json",
+      "kind": "lightcurve",
+      "cadences": 18264,
+      "mission": "TESS",
+      "sha256": "73e016f39375679b6eff7bfe9a24a1f93206ec58de2881484bf5fbd3430e3c3c",
+      "provenance": {
+        "sources": [
+          {
+            "id": "pi-mensae-pdc-sector1",
+            "path": "apps/web/tests/fixtures/pi-mensae-sector1-lc.fits.gz",
+            "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:TESS/product/tess2018206045859-s0001-0000000261136679-0120-s_lc.fits",
+            "sha256": "f3b7b9ab73bdc8a7d42e61c877d142a5c66150948bacccc164cbc933e582d04b",
+            "fitsSha256": "1eecffff3afa7e8c4ad763b6907e62447bacf339968292d86be45acd9bf1d609",
+            "origin": "checked-in-fixture"
+          }
+        ],
+        "selection": {
+          "sourceSha256": "1eecffff3afa7e8c4ad763b6907e62447bacf339968292d86be45acd9bf1d609",
+          "selectionVersion": 1,
+          "fluxColumn": "PDCSAP_FLUX",
+          "requestedCadences": "full-sector"
+        },
+        "qualityPolicy": {
+          "column": "QUALITY",
+          "rejectBitmask": 17087
+        },
+        "preparation": {
+          "sourceSha256": "f74401572d4e0a36355e2504d23bc945b358b2112a7883667a771e5d92a0be89",
+          "selectionVersion": 1,
+          "piMensaePreparationSha256": "2b41606a1cb2975f52158241242308647c73e60f9feda5ec43dfd085eddaa54b",
+          "dependencies": {
+            "numpy": "2.5.5",
+            "astropy": "8.0.3",
+            "lightkurve": "2.6.0"
+          }
+        }
+      }
+    }
+  ],
+  "timingBoundary": "Prepared callable only; imports, input preparation, JSON/IPC, process startup, output summaries, and output validation excluded. wallMs records full provider subprocess duration. Natural allocation and GC costs remain in timed calls.",
+  "validationPolicy": "Fresh seeded untimed execution; deterministic cases use zero-tolerance exact numeric equality (including signed zero, matching NaNs equal), while solver/FFT/spline-backed cases declare explicit per-field tolerances and allowlisted optional fields in validation[].policy. Storage dtypes and implementation diagnostics excluded. Periodogram columns ordered by ascending period. Every selected version compared to the reference; missing/failed outputs never pass.",
+  "completedAt": "2026-12-01T18:50:28.950217+00:00",
+  "counts": {
+    "ok": 4,
+    "unsupported": 0,
+    "error": 0
+  },
+  "validationCounts": {
+    "exact": 0,
+    "within-tolerance": 1,
+    "mismatch": 0,
+    "unavailable": 0,
+    "not-compared": 0
+  },
+  "archive": {
+    "format": "compact-native-benchmark-v1",
+    "archivedAt": "2026-12-01T18:50:59.292225+00:00",
+    "rawReportSha256": "c2e635502d1450885fefdcefb941258a13b406935cc3799b71cb9662d21b6ca9",
+    "rawReportPath": ".cache/astro-benchmark/pi-mensae-bin-native.json",
+    "omittedFields": [
+      "results[].validationOutput",
+      "results[].output",
+      "results[].stderr",
+      "datasets[].provenance.selection.rows"
+    ],
+    "notes": [
+      "Timing samples and validation summaries are preserved without rounding. Full scientific output arrays remain only in the ignored raw report.",
+      "environment.git records the measured pre-commit checkout and its dirty state; archival is a later documentation step."
+    ]
+  },
+  "results": [
+    {
+      "schemaVersion": 1,
+      "provider": {
+        "id": "typescript",
+        "version": "555edfee7952398c1b1cc0a05f1ea6cd90449b5426d8d1b31236be97297dc95c",
+        "runtime": "Bun 1.3.11",
+        "gitRevision": "5fd4791c77396d260b2a5452f13939ce08e8b06b",
+        "sourceFingerprint": "555edfee7952398c1b1cc0a05f1ea6cd90449b5426d8d1b31236be97297dc95c",
+        "adapterFingerprint": "7dcd2981346f94b1c070638bb2d76b4f2e7d669195209090a16f4c025ff8124c",
+        "dependencyLockSha256": "67d1cc79cb9fbb44575add315b1f8e3a41282aa24e30c4d7de56e74ede8ee165",
+        "timingBoundary": "production numerical API; excludes engine snapshots, workers, parsing, IO and process startup"
+      },
+      "caseId": "bin-pi-mensae-5min",
+      "status": "ok",
+      "setupMs": 24.923291000000006,
+      "warmupMs": 1.7250410000000045,
+      "calibrationMs": 0,
+      "samples": [
+        {
+          "totalMs": 6.815167000000002,
+          "iterations": 42,
+          "msPerIteration": 0.162265880952381
+        },
+        {
+          "totalMs": 5.44333300000001,
+          "iterations": 42,
+          "msPerIteration": 0.1296031666666669
+        },
+        {
+          "totalMs": 4.671582999999998,
+          "iterations": 42,
+          "msPerIteration": 0.11122816666666663
+        },
+        {
+          "totalMs": 4.413125000000008,
+          "iterations": 42,
+          "msPerIteration": 0.10507440476190495
+        },
+        {
+          "totalMs": 4.484833000000009,
+          "iterations": 42,
+          "msPerIteration": 0.1067817380952383
+        }
+      ],
+      "summary": {
+        "medianMs": 0.11122816666666663,
+        "p95Ms": 0.162265880952381,
+        "minMs": 0.10507440476190495,
+        "maxMs": 0.162265880952381,
+        "meanMs": 0.12299067142857156
+      },
+      "warnings": [],
+      "notes": [
+        "Native Bun timing is not a browser or WASM performance measurement.",
+        "Input construction is excluded; fresh corrector setup inside each production API is included."
+      ],
+      "wallMs": 114.375458,
+      "command": ["bun", "scripts/astro-benchmark/typescript-provider.ts"],
+      "exitCode": 0,
+      "validation": {
+        "providerId": "typescript",
+        "version": "555edfee7952398c1b1cc0a05f1ea6cd90449b5426d8d1b31236be97297dc95c",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.time",
+            "length": 1806,
+            "differingCount": 1767,
+            "maxAbsDiff": 1.4654943925052066e-13,
+            "maxRelDiff": 5.858824272642537e-11,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 1e-12
+            }
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "provider": {
+        "id": "lightkurve",
+        "version": "2.6.0",
+        "runtime": "CPython 3.12.8"
+      },
+      "caseId": "bin-pi-mensae-5min",
+      "status": "ok",
+      "setupMs": 18.78475,
+      "warmupMs": 71.95191700000001,
+      "calibrationMs": 0.0,
+      "samples": [
+        {
+          "totalMs": 35.01425,
+          "iterations": 1,
+          "msPerIteration": 35.01425
+        },
+        {
+          "totalMs": 34.791542,
+          "iterations": 1,
+          "msPerIteration": 34.791542
+        },
+        {
+          "totalMs": 35.777084,
+          "iterations": 1,
+          "msPerIteration": 35.777084
+        },
+        {
+          "totalMs": 35.198958,
+          "iterations": 1,
+          "msPerIteration": 35.198958
+        },
+        {
+          "totalMs": 36.182791,
+          "iterations": 1,
+          "msPerIteration": 36.182791
+        }
+      ],
+      "summary": {
+        "medianMs": 35.198958,
+        "p95Ms": 36.182791,
+        "minMs": 34.791542,
+        "maxMs": 36.182791,
+        "meanMs": 35.392925
+      },
+      "notes": [],
+      "runtimeMetadata": {
+        "numpyConfiguration": "Build Dependencies:\n  blas:\n    detection method: system\n    found: true\n    include directory: unknown\n    lib directory: unknown\n    name: accelerate\n    openblas configuration: unknown\n    pc file directory: unknown\n    version: unknown\n  lapack:\n    detection method: system\n    found: true\n    include directory: unknown\n    lib directory: unknown\n    name: accelerate\n    openblas configuration: unknown\n    pc file directory: unknown\n    version: unknown\nCompilers:\n  c:\n    commands: cc\n    linker: ld64\n    name: clang\n    version: 17.0.0\n  c++:\n    commands: c++\n    linker: ld64\n    name: clang\n    version: 17.0.0\n  cython:\n    commands: cython\n    linker: cython\n    name: cython\n    version: 3.3.1\nMachine Information:\n  build:\n    cpu: aarch64\n    endian: little\n    family: aarch64\n    system: darwin\n  host:\n    cpu: aarch64\n    endian: little\n    family: aarch64\n    system: darwin\nPython Information:\n  path: /private/var/folders/2s/vty41l455yv698g4xkgfv7z00000gn/T/build-env-6pf4ytr0/bin/python\n  version: '3.12'\nSIMD Extensions:\n  baseline:\n  - NEON\n  - NEON_FP16\n  - NEON_VFPV4\n  - ASIMD\n  found:\n  - ASIMDHP\n  - ASIMDDP\n  not found:\n  - ASIMDFHM\n  - SVE\n\n",
+        "oktopus": "0.1.2",
+        "autograd": "1.9.1",
+        "sourceHashes": {
+          "provider": "46ac42724521bebd16af1e0b5f2a7e1901475078291b5d6eb666fc050663a1e8",
+          "timing": "55cc0a21c7841f0f33060db159c3e09dea756d14e2a01a67fb60f60d62eaab91",
+          "transitComposition": "86fafc46ca70287c6ede37d839c06b8e38cc05a276538058107473542ed8db34",
+          "lightcurve": "2903ad16d5a803e0479376435f5b661eb3bf7382e399bb7bfdd32c896ce70751",
+          "targetpixelfile": "37aa7d1b106e6a11d0c8d34ced767b861a127b0306b7c1afc2fc34a2f6b14b43",
+          "periodogram": "afb7dfce48d418dabc827a4b2b03c92b35f17f480a47a0e835227f1efeee509d",
+          "pld": "66f5e71a18096a2518f168a9e96f770962cc6930a0293f6188cfc46b3e4548fa",
+          "sff": "65f713f2e0aae7e5bc17fd4443a03404cd2f4ea1cbc4b46e05693d3faa2c6930",
+          "cbv": "7e23735fbb02a861ca4e8d486d0af7e329b349957a61d4e6e75ccdd502a07392",
+          "prfmodel": "1ee22e4c366ecf76536f282b960805b76890af2f5c10b38c2f20c12ece22df38",
+          "tpfmodel": "6c52076dcb340e353b9a3576e3254b66f885759b09f9acf357f2951ecbf2ac46"
+        },
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "astropy": "8.0.3",
+        "threads": {
+          "VECLIB_MAXIMUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "OMP_NUM_THREADS": "1",
+          "MKL_NUM_THREADS": "1"
+        }
+      },
+      "wallMs": 2030.109625,
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "--extra",
+        "benchmark",
+        "--project",
+        "apps/api",
+        "python",
+        "scripts/astro-benchmark/lightkurve-provider.py"
+      ],
+      "exitCode": 0,
+      "validation": {
+        "status": "reference",
+        "referenceProviderId": "lightkurve"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "provider": {
+        "id": "rust",
+        "version": "0.1.0",
+        "runtime": "Rust native (aarch64)",
+        "timingBoundary": "native Rust algorithm API; excludes JSON parsing, IO, and process startup"
+      },
+      "caseId": "bin-pi-mensae-5min",
+      "status": "ok",
+      "setupMs": 3.8595420000000003,
+      "warmupMs": 0.062458,
+      "calibrationMs": 0.0,
+      "samples": [
+        {
+          "totalMs": 22.720875000000003,
+          "iterations": 805,
+          "msPerIteration": 0.028224689440993794
+        },
+        {
+          "totalMs": 22.395000000000003,
+          "iterations": 805,
+          "msPerIteration": 0.02781987577639752
+        },
+        {
+          "totalMs": 22.301499999999997,
+          "iterations": 805,
+          "msPerIteration": 0.02770372670807453
+        },
+        {
+          "totalMs": 22.312792,
+          "iterations": 805,
+          "msPerIteration": 0.027717754037267082
+        },
+        {
+          "totalMs": 22.36525,
+          "iterations": 805,
+          "msPerIteration": 0.027782919254658384
+        }
+      ],
+      "summary": {
+        "medianMs": 0.027782919254658384,
+        "p95Ms": 0.028224689440993794,
+        "minMs": 0.02770372670807453,
+        "maxMs": 0.028224689440993794,
+        "meanMs": 0.027849793043478267
+      },
+      "warnings": [],
+      "notes": [
+        "Scalar bin reductions preserve separate multiply/add arithmetic; folding and float64 input preparation are outside timing."
+      ],
+      "wallMs": 130.262375,
+      "command": ["scripts/astro-benchmark/rust-provider/target/release/astro-benchmark-rust"],
+      "exitCode": 0,
+      "validation": {
+        "providerId": "rust",
+        "version": "0.1.0",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.time",
+            "length": 1806,
+            "differingCount": 1767,
+            "maxAbsDiff": 1.4654943925052066e-13,
+            "maxRelDiff": 5.858824272642537e-11,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 1e-12
+            }
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "provider": {
+        "id": "python-fast",
+        "version": "0.1.0-pyo3",
+        "runtime": "CPython 3.12.8 + PyO3 bin",
+        "timingBoundary": "bin Python API including list conversion and PyO3 result construction; folding is prepared outside timing"
+      },
+      "caseId": "bin-pi-mensae-5min",
+      "status": "ok",
+      "setupMs": 14.366708,
+      "warmupMs": 1.158374,
+      "calibrationMs": 0.0,
+      "samples": [
+        {
+          "totalMs": 23.201375,
+          "iterations": 40,
+          "msPerIteration": 0.580034375
+        },
+        {
+          "totalMs": 23.168083,
+          "iterations": 40,
+          "msPerIteration": 0.579202075
+        },
+        {
+          "totalMs": 22.982958,
+          "iterations": 40,
+          "msPerIteration": 0.57457395
+        },
+        {
+          "totalMs": 22.700458,
+          "iterations": 40,
+          "msPerIteration": 0.56751145
+        },
+        {
+          "totalMs": 22.77575,
+          "iterations": 40,
+          "msPerIteration": 0.5693937499999999
+        }
+      ],
+      "summary": {
+        "medianMs": 0.57457395,
+        "p95Ms": 0.580034375,
+        "minMs": 0.56751145,
+        "maxMs": 0.580034375,
+        "meanMs": 0.57414312
+      },
+      "warnings": [],
+      "notes": [
+        "Hand-written bin binding over the shared Rust kernel; folding is prepared outside timing."
+      ],
+      "wallMs": 184.602042,
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "--extra",
+        "benchmark",
+        "--project",
+        "apps/api",
+        "python",
+        "scripts/astro-benchmark/python-fast-provider/provider.py"
+      ],
+      "exitCode": 0,
+      "validation": {
+        "providerId": "python-fast",
+        "version": "0.1.0-pyo3",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.time",
+            "length": 1806,
+            "differingCount": 1767,
+            "maxAbsDiff": 1.4654943925052066e-13,
+            "maxRelDiff": 5.858824272642537e-11,
+            "tolerance": {
+              "rtol": 0.0,
+              "atol": 1e-12
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "caseValidation": [
+    {
+      "caseId": "bin-pi-mensae-5min",
+      "referenceProviderId": "lightkurve",
+      "referenceVersion": "2.6.0",
+      "policy": {
+        "mode": "tolerance",
+        "fieldTolerances": {
+          "time": {
+            "rtol": 0.0,
+            "atol": 1e-12
+          }
+        },
+        "optionalFields": [],
+        "reason": "Astropy phase-bin midpoint time roundoff. Flux means, RMS uncertainties, counts, bin edges and cadence membership are exact."
+      },
+      "comparisons": [
+        {
+          "providerId": "typescript",
+          "version": "555edfee7952398c1b1cc0a05f1ea6cd90449b5426d8d1b31236be97297dc95c",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "tolerance",
+          "status": "within-tolerance",
+          "differences": [],
+          "toleratedFields": [
+            {
+              "field": "validationOutput.fields.time",
+              "length": 1806,
+              "differingCount": 1767,
+              "maxAbsDiff": 1.4654943925052066e-13,
+              "maxRelDiff": 5.858824272642537e-11,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 1e-12
+              }
+            }
+          ]
+        },
+        {
+          "providerId": "rust",
+          "version": "0.1.0",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "tolerance",
+          "status": "within-tolerance",
+          "differences": [],
+          "toleratedFields": [
+            {
+              "field": "validationOutput.fields.time",
+              "length": 1806,
+              "differingCount": 1767,
+              "maxAbsDiff": 1.4654943925052066e-13,
+              "maxRelDiff": 5.858824272642537e-11,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 1e-12
+              }
+            }
+          ]
+        },
+        {
+          "providerId": "python-fast",
+          "version": "0.1.0-pyo3",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "tolerance",
+          "status": "within-tolerance",
+          "differences": [],
+          "toleratedFields": [
+            {
+              "field": "validationOutput.fields.time",
+              "length": 1806,
+              "differingCount": 1767,
+              "maxAbsDiff": 1.4654943925052066e-13,
+              "maxRelDiff": 5.858824272642537e-11,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 1e-12
+              }
+            }
+          ]
+        }
+      ],
+      "status": "within-tolerance"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 """Build saved Rust/PyO3 sources without fast-anything's local recording cache.
 
 Run using the Python interpreter that will execute python-fast-provider/provider.py.
-The native/ trees are the source-controlled exports of fast-anything's verified ports.
+The native/ trees retain fast-anything's verified ports and the hand-written bin binding.
 """
 from __future__ import annotations
 
@@ -15,7 +15,15 @@ import sys
 import sysconfig
 
 HERE = Path(__file__).resolve().parent
-OPERATIONS = ("bls", "cbv", "flatten", "lomb_scargle", "pld", "sff")
+OPERATIONS = ("bin", "bls", "cbv", "flatten", "lomb_scargle", "pld", "sff")
+
+
+def build_targets(operations):
+    """Transit reuses the existing flatten extension and shared bin/helper binding."""
+    targets = []
+    for operation in operations:
+        targets.extend(("flatten", "bin") if operation == "transit" else (operation,))
+    return list(dict.fromkeys(targets))
 
 
 def build(operation: str) -> None:
@@ -51,13 +59,13 @@ def build(operation: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--operation", choices=OPERATIONS, action="append")
+    parser.add_argument("--operation", choices=(*OPERATIONS, "transit"), action="append")
     parser.add_argument("--python-only", action="store_true", help="Skip standalone Rust binary")
     args = parser.parse_args()
     if not args.python_only:
         subprocess.run(["cargo", "build", "--release", "--locked", "--manifest-path",
                         str(HERE / "rust-provider" / "Cargo.toml")], check=True)
-    for operation in args.operation or OPERATIONS:
+    for operation in build_targets(args.operation or OPERATIONS):
         build(operation)
 
 

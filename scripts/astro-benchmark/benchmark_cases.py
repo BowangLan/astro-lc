@@ -106,7 +106,7 @@ BENCHMARK_CASES = (
         "notes": [
             "Full Sector 1 SPOC PDC input; quality bitmask 17087 applied during preparation, no cadence subsampling.",
             "Timed: flatten 1001, exclude 1346–1350 d, clip 6 sigma, fold at 6.27 d / epoch 1325.504, bin 5 min.",
-            "Native retains SPOC float32 flux; TypeScript uses the frontend float64 contract. Validation checks every stage and exact many-to-one bin membership.",
+            "Lightkurve retains SPOC float32 flux and byteOrder; TypeScript, Rust, and PyO3 compute from exact represented values using the frontend float64 contract. Validation checks every stage and exact many-to-one bin membership.",
             "No period search is timed: this tutorial uses a known period and epoch. Browser/FITS transport is exercised separately by the parity suite.",
         ],
     },
@@ -118,7 +118,7 @@ BENCHMARK_CASES = (
         "validation": {"mode": "tolerance", "fieldTolerances": {
             "time": {"atol": 1e-12},
         }, "reason": "Astropy phase-bin midpoint time roundoff. Flux means, RMS uncertainties, counts, bin edges and cadence membership are exact."},
-        "notes": ["Known-period folding of the same float64 raw PDC values is prepared outside timing. Only 5-minute binning is timed; no flattening or clipping in this standalone operation.", "TypeScript constructs bin membership as part of its production API; native lineage is recovered only during untimed validation."],
+        "notes": ["Known-period folding of the same float64 raw PDC values is prepared outside timing. Only 5-minute binning is timed; no flattening or clipping in this standalone operation.", "TypeScript, Rust, and PyO3 include bin membership in the timed API; Lightkurve lineage is recovered only during untimed validation."],
     },
     {
         "id": "sap-kepler-sum",
