@@ -29,6 +29,28 @@ The saved studio settings select scientific methods: for example,
 `AstroExecutionProvenance.implementationId` and `.implementationVersion` describe
 the implementation that actually ran. These are separate concepts.
 
+## Adding an operation
+
+1. Implement the pure algorithm and its minimal input/output types in
+   `apps/web/src/lib/<category>/<module>/` (no React or `src/features` imports;
+   link commit-pinned upstream sources and preserve upstream licenses if ported).
+2. Add the operation ID, request type, and result type to
+   `AstroOperationRequests` and `AstroOperationResults` in
+   `apps/web/src/lib/astro/engine/astro-engine-types.ts`.
+3. Wire the default TypeScript handler in `createTypeScriptAstroImplementation()`
+   in `apps/web/src/lib/astro/engine/typescript-astro-engine.ts` (and verify
+   `AstroEngine` result snapshotting in `astro-engine.ts` covers any new
+   container/typed-array shapes).
+4. If the operation is exposed in the Studio UI, wire saved settings and
+   constraints in `features/studio/model/`, execution orchestration in
+   `features/studio/computation/` (`layer-computation.ts` or
+   `period-computation.ts`), worker protocols/buffer transfers in
+   `features/studio/workers/` if needed, and controls in
+   `features/studio/components/`.
+5. Add unit/engine tests under `apps/web/tests/` and, if benchmarking against
+   Lightkurve or alternative runtimes, register the operation in
+   `scripts/astro-benchmark/` (see `scripts/astro-benchmark/README.md`).
+
 ## Adding an implementation
 
 Implement `AstroImplementation` with an ID, version, and one or more typed handlers

@@ -254,15 +254,50 @@ Benchmark cases, dataset-derived option builders (`prf_priors`, `period_options`
 1. Add or edit an entry in `BENCHMARK_CASES` (omit `validation` to keep
    zero-tolerance exact equality; add `validation` only for documented
    solver/FFT/spline tolerances or one-sided optional fields).
-2. If introducing a brand-new operation name, also add its required output
-   columns to `REQUIRED_FIELDS` in `benchmark_validation.py` and implement the
-   operation in the providers.
-3. Keep `benchmark_cases.py` module-level imports stdlib-only (import `numpy`
+2. Keep `benchmark_cases.py` module-level imports stdlib-only (import `numpy`
    lazily inside dataset-derived helpers) so `benchmark.py` continues to run
    under standard Python.
-4. Run `bun run benchmark:astro:prepare` (offline) to regenerate
+3. Run `bun run benchmark:astro:prepare` (offline) to regenerate
    `.cache/astro-benchmark/manifest.json`; cached dataset JSONs and receipts are
    reused unchanged because dataset preparation only hashes `prepare_data.py`.
+
+## Add a new benchmark operation
+
+1. **Case catalog (`benchmark_cases.py`):** Add one or more entries to
+   `BENCHMARK_CASES` (and option builder / `validation` policy if needed).
+2. **Output contract (`benchmark_validation.py`):** Add the operation's required
+   scientific columns to `REQUIRED_FIELDS`.
+3. **TypeScript provider (`typescript-provider.ts` and
+   `typescript-validation.ts`):** Register the operation in
+   `typescriptBenchmarkOperations`, `prepareTypeScriptBenchmark()`,
+   `summarizeTypeScriptOutput()`, and `canonicalTypeScriptOutput()`.
+4. **Native Lightkurve provider (`lightkurve-provider.py`):** Register the
+   operation in `OPERATIONS`, `prepare_callable()`, `canonical_output()`, and
+   `summarize_output()`.
+5. **Prepare & verify:** Run `bun run benchmark:astro:prepare`,
+   `bun run benchmark:astro:test`, and `bun run benchmark:astro run --case <id>`.
+
+## Add a new benchmark dataset
+
+1. **Source product or calibration:** Reuse an existing pinned MAST product in
+   `scripts/lightkurve-parity/products.json` (which already pins `kepler-tpf`,
+   `k2-tpf`, `kepler-lc`, `k2-lc`, `tess-tpf`, `tess-lc`, `tess-qlp`, and
+   `tess-cutout`), or add a new pinned entry to `products.json` / an auxiliary
+   STScI calibration entry to `CALIBRATIONS` in `prepare_data.py`.
+2. **Dataset extraction (`prepare_data.py`):** Include the source ID in the
+   `sources` acquisition loop and add a `(dataset_id, kind, source_id, count)`
+   tuple to `definitions` in `prepare()`.
+3. **Wire schema (only if adding a new `kind` or field):** Extend `sample_rows()`
+   and `data_base()` in `prepare_data.py`, update the TypeScript decoder/types in
+   `benchmark-data.ts`, and consume the new field in `lightkurve-provider.py`.
+4. **Cases & tests:** Reference the new `datasetId` from `BENCHMARK_CASES` in
+   `benchmark_cases.py`, and add a matching synthetic entry to the `datasets`
+   dictionary in `test_benchmark_validation.py`
+   (`test_build_cases_resolves_options_and_emits_isolated_validation_policies`).
+5. **Prepare & verify:** Run `bun run benchmark:astro:prepare --download` if
+   fetching a new raw FITS/calibration file (or offline
+   `bun run benchmark:astro:prepare` if the raw source is already cached), then
+   run `bun run benchmark:astro:test`.
 
 ## Add Rust, Go, WASM, or another implementation
 

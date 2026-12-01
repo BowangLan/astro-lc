@@ -1,5 +1,32 @@
 # Repository instructions
 
+## Workspace map & key docs
+
+- `apps/web/`: Vite + React Studio app. All scientific computation runs locally in browser Web Workers through `AstroEngine` (`docs/browser-computation.md`, `docs/architecture.md`, `docs/layer-operations.md`, `docs/studio-guide.md`).
+- `apps/api/`: FastAPI proxy for MAST search, product download, and TESScut (`astro_api/main.py`, `search.py`, `download.py`, `tesscut.py`). No scientific light-curve computation runs on the server.
+- `scripts/astro-benchmark/`: Provider-neutral performance and scientific-output benchmark suite comparing TypeScript, native Lightkurve, and future WASM/Rust/Go providers (`scripts/astro-benchmark/README.md`).
+- `scripts/lightkurve-parity/`: Pinned real-data Lightkurve parity harness and historical closure evidence (`scripts/lightkurve-parity/README.md`, `docs/lightkurve-parity-closure.md`, `docs/lightkurve-evidence.md`).
+
+## Common workflows (where to start)
+
+- **Add a new scientific operation (library + engine + Studio):** Start with `docs/browser-computation.md` ("Adding an operation") and `docs/layer-operations.md`.
+- **Add or swap a computation runtime (Lightkurve/WASM/Rust/Go):** Start with `docs/browser-computation.md` ("Adding an implementation") for browser integration and `scripts/astro-benchmark/README.md` ("Add Rust, Go, WASM, or another implementation") for benchmarking.
+- **Add or edit benchmark cases, operations, or datasets:** Start with `scripts/astro-benchmark/README.md` ("Add or edit benchmark cases", "Add a new benchmark operation", and "Add a new benchmark dataset").
+- **Change archive search, FITS download, or TESScut endpoints:** Edit `apps/api/astro_api/` and `apps/api/tests/`.
+- **Run or debug Lightkurve parity checks:** Start with `scripts/lightkurve-parity/README.md`.
+
+## Verification commands
+
+Run from the repository root:
+
+- `bun run check` — Oxlint, TypeScript (`tsc --noEmit`), and `oxfmt --check`.
+- `bun test apps/web/tests` — frontend FITS, numerical, `AstroEngine`, worker, and Studio tests.
+- `bun run build` — production frontend build.
+- `bun run benchmark:astro:test` — benchmark TypeScript, protocol, validation, and infrastructure tests.
+- `bun run benchmark:astro:prepare` / `bun run benchmark:astro run` — offline manifest regeneration (add `--download` only for missing raw FITS/calibrations) and benchmark execution.
+- `PYTHONPATH=apps/api uv run --locked --project apps/api python -m unittest discover -s apps/api/tests` — FastAPI backend tests.
+- `python3 -m unittest discover -s scripts/lightkurve-parity -p test_triage.py` — parity triage tests.
+
 ## Frontend architecture & folder structure
 
 ### Top-level `apps/web/src/` layout
