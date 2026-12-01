@@ -2,12 +2,14 @@ import type { FluxInput } from "../../../lib/lightcurve/light-curve-data";
 import type { PeriodSearchOptions } from "@/lib/periodogram/period-search/period-search-types";
 import type { FitsObservation } from "./fits";
 import type { NativeLayerCurve } from "./layer-snapshot";
+import { foldSecondsPerDay } from "@/lib/lightcurve/fold/fold-time-arithmetic";
 
 export type AnalysisChartMode = "scatter" | "line";
 export interface PeriodAnalysisSettings {
   search: PeriodSearchOptions;
   hideFlagged: boolean;
   selectedIndex: number | null;
+  customPeriod: number | null;
   periodogramMode: AnalysisChartMode;
 }
 
@@ -21,6 +23,7 @@ export const defaultPeriodAnalysis: PeriodAnalysisSettings = {
   },
   hideFlagged: false,
   selectedIndex: null,
+  customPeriod: null,
   periodogramMode: "line",
 };
 
@@ -72,4 +75,13 @@ export function effectivePeriodIndex(selected: number | null, best: number, coun
   return selected !== null && Number.isInteger(selected) && selected >= 0 && selected < count
     ? selected
     : best;
+}
+
+export function parseCustomPeriod(text: string): number | string {
+  const period = Number(text);
+  if (!(period > 0) || !Number.isFinite(period))
+    return "Enter a finite period greater than zero, in days.";
+  if (!Number.isFinite(period * foldSecondsPerDay))
+    return "This period is too large to fold. Enter a smaller number of days.";
+  return period;
 }

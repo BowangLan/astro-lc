@@ -287,12 +287,12 @@ export class StudioStore {
     )
       return;
     this.analysisJobs.set(dataset.id, job);
-    if (settings.selectedIndex !== null) {
+    if (settings.selectedIndex !== null || settings.customPeriod !== null) {
       this.state = {
         ...this.state,
         datasets: this.state.datasets.map((item) =>
           item.id === dataset.id
-            ? { ...item, analysis: { ...settings, selectedIndex: null } }
+            ? { ...item, analysis: { ...settings, selectedIndex: null, customPeriod: null } }
             : item,
         ),
       };
@@ -820,6 +820,7 @@ export class StudioStore {
         ...item,
         analysis: {
           ...previous,
+          ...(changes.selectedIndex !== undefined ? { customPeriod: null } : {}),
           ...changes,
         },
       };

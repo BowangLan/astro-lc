@@ -7,6 +7,7 @@ import {
   analysisFluxInput,
   defaultPeriodAnalysis,
   effectivePeriodIndex,
+  parseCustomPeriod,
 } from "../src/features/studio/model/period-analysis";
 
 import type { FitsObservation } from "../src/features/studio/model/fits";
@@ -271,6 +272,13 @@ test("folded picking distinguishes repeated phases using flux and source identit
     y = Float64Array.from([1, 0.98, 1.01, 1]);
   expect(nearestAnalysisPoint(x, y, 0, 0.981, 200, 2000)).toBe(1);
   expect(nearestAnalysisPoint(x, y, 0, 1.009, 200, 2000)).toBe(2);
+});
+
+test("custom folding periods accept full-precision days and reject invalid or overflowing values", () => {
+  expect(parseCustomPeriod(" 2.718281828459045 ")).toBe(2.718281828459045);
+  expect(parseCustomPeriod("3.75e-2")).toBe(0.0375);
+  for (const value of ["", " ", "0", "-2", "NaN", "Infinity", "invalid", "1e309", "1e308"])
+    expect(typeof parseCustomPeriod(value)).toBe("string");
 });
 
 test("analysis inputs follow explicit focus among visible layers", () => {

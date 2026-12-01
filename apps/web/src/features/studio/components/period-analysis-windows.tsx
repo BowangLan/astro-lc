@@ -14,6 +14,7 @@ import { StudioWindow } from "./studio-window";
 import { PeriodogramResult } from "./periodogram-result";
 import { PeriodogramSettingsDialog } from "./periodogram-settings-dialog";
 import { ActiveLayerTitle } from "./active-layer-title";
+import { FoldedPeriodControl } from "./folded-period-control";
 
 export function PeriodAnalysisWindows() {
   const {
@@ -41,9 +42,13 @@ export function PeriodAnalysisWindows() {
   const folded = useMemo(
     () =>
       result && index !== null
-        ? foldLightCurve(result.curve, result.period[index], result.transitTime[index])
+        ? foldLightCurve(
+            result.curve,
+            settings.customPeriod ?? result.period[index],
+            result.transitTime[index],
+          )
         : null,
-    [result, index],
+    [result, index, settings.customPeriod],
   );
   const pending = snapshot.status === "pending" || source?.data.status === "pending";
   const error = inputError ?? (snapshot.status === "error" ? snapshot.message : null);
@@ -122,6 +127,7 @@ export function PeriodAnalysisWindows() {
                   settings.search.method === "bls" && index !== null && result.duration[index] > 0
                 }
                 onReset={() => configureAnalysis({ selectedIndex: null })}
+                onPeriodChange={(customPeriod) => configureAnalysis({ customPeriod })}
               />
             ) : (
               <AnalysisStatus
@@ -146,6 +152,7 @@ function FoldedFluxResult({
   timeReference,
   hasTransit,
   onReset,
+  onPeriodChange,
 }: {
   folded: FoldedFlux;
   settings: PeriodAnalysisSettings;
@@ -153,14 +160,18 @@ function FoldedFluxResult({
   timeReference: string | undefined;
   hasTransit: boolean;
   onReset: () => void;
+  onPeriodChange: (period: number | null) => void;
 }) {
   return (
     <>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="tabular-nums">
-          Period: {Number(folded.period.toPrecision(6))} d ·{" "}
-          {settings.selectedIndex === null ? "maximum power" : "selected"}
-        </span>
+        <FoldedPeriodControl
+          key={`${folded.period}:${settings.customPeriod}`}
+          period={folded.period}
+          custom={settings.customPeriod !== null}
+          sourceLabel={settings.selectedIndex === null ? "maximum power" : "selected period"}
+          onApply={onPeriodChange}
+        />
         {settings.selectedIndex !== null ? (
           <Button type="button" size="xs" variant="outline" onClick={onReset}>
             Use Max Power

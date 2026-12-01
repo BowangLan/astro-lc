@@ -148,6 +148,60 @@ const draft = (pixels: number[]) => ({
   origin: { kind: "manual" as const },
 });
 
+test("custom folding periods preserve the search result and remain scoped to the open dataset", async () => {
+  const { store, dataset, analysis, finish, jobs } = await setup();
+  try {
+    finish();
+    store.actions.configureAnalysis({ selectedIndex: 2 });
+    const firstId = dataset().id;
+    const previous = analysis().getSnapshot();
+    const search = dataset().analysis!.search;
+    const count = jobs.length;
+    store.actions.configureAnalysis({ customPeriod: 2.718281828459045 });
+    store.actions.configureAnalysis({ periodogramMode: "scatter" });
+    store.actions.selectCadence(7);
+    expect(dataset().analysis!.customPeriod).toBe(2.718281828459045);
+    expect(dataset().analysis!.selectedIndex).toBe(2);
+    expect(dataset().analysis!.search).toBe(search);
+    expect(analysis().getSnapshot()).toBe(previous);
+    expect(jobs).toHaveLength(count);
+    await store.actions.addDataset(new File([], "second.fits"), null, new AbortController().signal);
+    expect(dataset().analysis?.customPeriod ?? null).toBeNull();
+    store.actions.activateDataset(firstId);
+    expect(dataset().analysis!.customPeriod).toBe(2.718281828459045);
+    expect(analysis().getSnapshot()).toBe(previous);
+    store.actions.configureAnalysis({ customPeriod: null });
+    expect(dataset().analysis!.customPeriod).toBeNull();
+    expect(dataset().analysis!.selectedIndex).toBe(2);
+    expect(analysis().getSnapshot()).toBe(previous);
+  } finally {
+    store.dispose();
+  }
+});
+
+test("selecting a trial, maximum power, or a new analysis input clears custom folding periods", async () => {
+  const { store, dataset, finish } = await setup();
+  try {
+    finish();
+    store.actions.configureAnalysis({ customPeriod: 2.5 });
+    store.actions.configureAnalysis({ selectedIndex: 3 });
+    expect(dataset().analysis!.customPeriod).toBeNull();
+    expect(dataset().analysis!.selectedIndex).toBe(3);
+    store.actions.configureAnalysis({ customPeriod: 2.5 });
+    store.actions.configureAnalysis({ selectedIndex: null });
+    expect(dataset().analysis!.customPeriod).toBeNull();
+    store.actions.configureAnalysis({ customPeriod: 2.5 });
+    store.actions.configureAnalysis({ hideFlagged: true });
+    expect(dataset().analysis!.customPeriod).toBeNull();
+    store.actions.configureAnalysis({ customPeriod: 2.5 });
+    store.actions.toggleLayer("source:SAP_FLUX");
+    expect(dataset().activeLayerId).toBe("source:SAP_FLUX");
+    expect(dataset().analysis!.customPeriod).toBeNull();
+  } finally {
+    store.dispose();
+  }
+});
+
 test("applying aperture to the active imported layer replaces flux and recomputes both derivations without chart effects", async () => {
   const { store, obs, jobs, dataset, analysis, extract, finish } = await setup();
   try {
