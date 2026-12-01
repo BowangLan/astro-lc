@@ -222,7 +222,7 @@ function PeriodogramSettingsForm({
             </label>
             <p className="text-xs text-muted-foreground">
               {draft.method === "bls"
-                ? "BLS uses 5 phase bins per shortest trial duration."
+                ? "BLS uses 10 phase bins per shortest trial duration with log-likelihood power."
                 : "Lomb–Scargle uses equal weights and floating-mean sinusoids with amplitude in flux units."}{" "}
               Searches are limited to 75,000 trial periods and 250 million sample/trial pairs.
               Narrow the range or increase the frequency factor if a search is too large.
