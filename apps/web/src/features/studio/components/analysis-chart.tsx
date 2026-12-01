@@ -1,13 +1,31 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useId, useMemo, useState } from "react";
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
+import {
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ReferenceDot,
+  ReferenceLine,
+  Scatter,
+  XAxis,
+  YAxis,
+  ZAxis,
+  ZIndexLayer,
+  usePlotArea,
+  useXAxisInverseScale,
+  useYAxisInverseScale,
+} from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import type { ChartConfig } from "@/components/ui/chart";
 import { ChartActions } from "./chart-actions";
 import { useChartFilters } from "../hooks/use-chart-filters";
+import { analysisChartPoints } from "../model/analysis-chart-data";
+import { analysisPointIndexForKey, nearestAnalysisPoint } from "../model/analysis-chart-selection";
 import { chartAxisDomain, matchingChartRows } from "../model/chart-data";
-import { numericChartData } from "../model/chart-data-adapters";
 import type { ChartDataColumn } from "../model/chart-data";
+import { numericChartData } from "../model/chart-data-adapters";
 import { formatPlotNumber } from "../model/chart-format";
 import type { AnalysisChartMode } from "../model/period-analysis";
-import { analysisPointIndexForKey, nearestAnalysisPoint } from "../model/analysis-chart-selection";
 
 export interface AnalysisChartMarker {
   index: number;
@@ -16,7 +34,7 @@ export interface AnalysisChartMarker {
   showLine?: boolean;
 }
 
-/** Prop-driven numeric plot. Picking always resolves against full-resolution data. */
+/** Recharts owns layout in CSS pixels; selection uses the unsampled source rows. */
 export function AnalysisChart({
   x: sourceX,
   y: sourceY,
@@ -53,6 +71,14 @@ export function AnalysisChart({
   clearSelectionAnnouncement?: string;
 }) {
   const { filters, setFilters } = useChartFilters(`${xLabel}:${yLabel}`);
+  const [width, setWidth] = useState(500);
+  // Keep the source identity with hover state so recomputation cannot show a stale sample.
+  const [hover, setHover] = useState<{ x: Float64Array; y: Float64Array; index: number } | null>(
+    null,
+  );
+  const [announcement, setAnnouncement] = useState("");
+  const helpId = useId();
+  const readoutId = useId();
   const data = useMemo(
     () => numericChartData(sourceX, sourceY, xLabel, yLabel, extraColumns),
     [sourceX, sourceY, xLabel, yLabel, extraColumns],
@@ -66,106 +92,54 @@ export function AnalysisChart({
     }),
     [sourceX, sourceY, rows],
   );
+  const xDomain = useMemo(() => chartAxisDomain(x, filters.x), [x, filters.x]);
+  const yDomain = useMemo(() => chartAxisDomain(y, filters.y, 0.08), [y, filters.y]);
+  const points = useMemo(() => {
+    const sampled = analysisChartPoints(x, y, rows, width);
+    return mode === "scatter" ? sampled.filter((point) => point.y !== null) : sampled;
+  }, [x, y, rows, width, mode]);
+  const config = useMemo(
+    () => ({ y: { label: yLabel, color: "var(--color-sky-400)" } }) satisfies ChartConfig,
+    [yLabel],
+  );
   const visibleSelectedIndex =
     selectedIndex == null
       ? null
       : sourceToVisible
         ? (sourceToVisible.get(selectedIndex) ?? null)
-        : selectedIndex;
-  const visibleMarkers = sourceToVisible
-    ? markers.flatMap((marker) => {
-        const index = sourceToVisible.get(marker.index);
-        return index === undefined ? [] : [{ ...marker, index }];
-      })
-    : markers;
-  const selectVisible = (index: number) => onSelect?.(rows?.[index] ?? index);
-  const helpId = useId();
-  const readoutId = useId();
-  const host = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(500);
-  const [hover, setHover] = useState<number | null>(null);
-  const [announcement, setAnnouncement] = useState("");
-  useEffect(() => {
-    const element = host.current;
-    if (!element) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  const plot = useMemo(() => {
-    const [xmin, xmax] = chartAxisDomain(x, filters.x);
-    const [ymin, ymax] = chartAxisDomain(y, filters.y, 0.08);
-    return { xmin, xmax, ymin, ymax };
-  }, [x, y, filters]);
-  const height = 210,
-    left = 61,
-    right = Math.max(left + 1, width - 16),
-    top = 12,
-    bottom = height - 47;
-  const X = (value: number) =>
-    left + ((value - plot.xmin) / (plot.xmax - plot.xmin)) * (right - left);
-  const Y = (value: number) =>
-    bottom - ((value - plot.ymin) / (plot.ymax - plot.ymin)) * (bottom - top);
-  const marks = useMemo(() => {
-    // Per-column extrema preserve narrow periodogram peaks, unlike uniform thinning.
-    if (x.length <= 4000) return Array.from({ length: x.length }, (_, i) => i);
-    const indices: number[] = [];
-    const columns = Math.max(1, Math.floor(width * 2));
-    let position = 0;
-    for (let column = 0; column < columns && position < x.length; column++) {
-      const end = plot.xmin + ((column + 1) / columns) * (plot.xmax - plot.xmin);
-      let low = position,
-        high = position;
-      while (position < x.length && x[position] <= end) {
-        if (y[position] < y[low]) low = position;
-        if (y[position] > y[high]) high = position;
-        position++;
-      }
-      indices.push(low, high);
-    }
-    return [...new Set([0, ...indices, x.length - 1])].sort((a, b) => a - b);
-  }, [x, y, width, plot.xmin, plot.xmax]);
-  const path = useMemo(
-    () =>
-      mode === "line"
-        ? marks
-            .filter((i) => Number.isFinite(y[i]))
-            .map(
-              (i, j) =>
-                `${j && (!rows || rows[i] === rows[marks[j - 1]] + i - marks[j - 1]) ? "L" : "M"}${(left + ((x[i] - plot.xmin) / (plot.xmax - plot.xmin)) * (right - left)).toFixed(2)},${(bottom - ((y[i] - plot.ymin) / (plot.ymax - plot.ymin)) * (bottom - top)).toFixed(2)}`,
-            )
-            .join(" ")
-        : "",
-    [mode, marks, x, y, plot, right, bottom, rows],
-  );
-  function indexAt(event: PointerEvent<SVGSVGElement> | MouseEvent<SVGSVGElement>) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const px = ((event.clientX - rect.left) * width) / rect.width;
-    const py = ((event.clientY - rect.top) * height) / rect.height;
-    if (pickMode === "point") {
-      const targetX = plot.xmin + ((px - left) / (right - left)) * (plot.xmax - plot.xmin);
-      const targetY = plot.ymax - ((py - top) / (bottom - top)) * (plot.ymax - plot.ymin);
-      return nearestAnalysisPoint(
-        x,
-        y,
-        targetX,
-        targetY,
-        (right - left) / (plot.xmax - plot.xmin),
-        (bottom - top) / (plot.ymax - plot.ymin),
-      );
-    }
-    const value =
-      plot.xmin + Math.max(0, Math.min(1, (px - left) / (right - left))) * (plot.xmax - plot.xmin);
-    let lo = 0,
-      hi = x.length - 1;
-    while (lo < hi) {
-      const mid = Math.floor((lo + hi) / 2);
-      if (x[mid] < value) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo > 0 && Math.abs(x[lo - 1] - value) < Math.abs(x[lo] - value) ? lo - 1 : lo;
+        : selectedIndex >= 0 && selectedIndex < x.length
+          ? selectedIndex
+          : null;
+  const hoverIndex = hover?.x === x && hover.y === y ? hover.index : null;
+  const readout = hoverIndex ?? visibleSelectedIndex;
+  const visibleMarkers = markers.flatMap((marker) => {
+    const index = sourceToVisible ? sourceToVisible.get(marker.index) : marker.index;
+    return index === undefined || !Number.isFinite(x[index]) || !Number.isFinite(y[index])
+      ? []
+      : [{ ...marker, index }];
+  });
+
+  function pointReadout(index: number) {
+    const coordinates = `${xLabel}: ${x[index].toPrecision(9)} · ${yLabel}: ${y[index].toPrecision(6)}`;
+    const details = describePoint?.(rows?.[index] ?? index);
+    return details ? `${coordinates} · ${details}` : coordinates;
   }
-  function keyDown(event: KeyboardEvent<SVGSVGElement>) {
+
+  function selectVisible(index: number) {
+    onSelect?.(rows?.[index] ?? index);
+    setAnnouncement(`${selectedLabel} · ${pointReadout(index)}`);
+  }
+
+  function hoverVisible(index: number | null) {
+    setHover((previous) => {
+      if (index === null) return null;
+      return previous?.x === x && previous.y === y && previous.index === index
+        ? previous
+        : { x, y, index };
+    });
+  }
+
+  function keyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (!onSelect) return;
     if (event.key === "Escape" && onClearSelection) {
       event.preventDefault();
@@ -174,24 +148,16 @@ export function AnalysisChart({
       onClearSelection();
       return;
     }
-    if (!x.length) return;
     const index = analysisPointIndexForKey(event.key, visibleSelectedIndex, x.length);
     if (index !== null) {
       event.preventDefault();
       setHover(null);
-      setAnnouncement(`Selected · ${pointReadout(index)}`);
       selectVisible(index);
     }
   }
-  function pointReadout(index: number) {
-    const coordinates = `${xLabel}: ${x[index].toPrecision(9)} · ${yLabel}: ${y[index].toPrecision(6)}`;
-    const details = describePoint?.(rows?.[index] ?? index);
-    return details ? `${coordinates} · ${details}` : coordinates;
-  }
-  const readout = hover !== null && hover < x.length ? hover : visibleSelectedIndex;
-  const clipId = useId();
+
   return (
-    <div ref={host} className="group flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="group flex min-h-0 min-w-0 flex-1 flex-col gap-1">
       <ChartActions
         title={title}
         data={data}
@@ -205,144 +171,176 @@ export function AnalysisChart({
       <p id={helpId} className="sr-only">
         {onSelect ? selectionHelp : "Hover to inspect."}
       </p>
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        preserveAspectRatio="none"
-        className="min-h-36 w-full flex-1 touch-pan-y outline-ring focus-visible:outline-2"
-        role="img"
-        aria-label={`${yLabel} against ${xLabel}`}
-        aria-describedby={`${helpId} ${readoutId}`}
-        tabIndex={onSelect ? 0 : undefined}
-        onKeyDown={keyDown}
-        onPointerMove={(event) => setHover(x.length ? indexAt(event) : null)}
-        onPointerLeave={() => setHover(null)}
-        onClick={(event) => {
-          if (onSelect && x.length) {
-            selectVisible(indexAt(event));
-          }
-        }}
-      >
-        <title>
-          {yLabel} against {xLabel}
-        </title>
-        {[0, 0.5, 1].map((fraction) => {
-          const value = plot.ymin + fraction * (plot.ymax - plot.ymin),
-            position = Y(value);
-          return (
-            <g key={fraction}>
-              <line
-                x1={left}
-                x2={right}
-                y1={position}
-                y2={position}
-                stroke="var(--studio-chart-grid)"
-              />
-              <text
-                x={left - 7}
-                y={position + 3}
-                textAnchor="end"
-                fill="var(--muted-foreground)"
-                fontSize={10}
-              >
-                {formatPlotNumber(value)}
-              </text>
-            </g>
-          );
-        })}
-        {[0, 0.5, 1].map((fraction) => {
-          const value = plot.xmin + fraction * (plot.xmax - plot.xmin);
-          return (
-            <text
-              key={fraction}
-              x={X(value)}
-              y={bottom + 18}
-              textAnchor="middle"
-              fill="var(--muted-foreground)"
-              fontSize={10}
-            >
-              {formatPlotNumber(value)}
-            </text>
-          );
-        })}
-        <defs>
-          <clipPath id={clipId}>
-            <rect x={left} y={top} width={right - left} height={bottom - top} />
-          </clipPath>
-        </defs>
-        <g clipPath={`url(#${clipId})`}>
-          {mode === "line" ? (
-            <path d={path} fill="none" stroke="var(--color-sky-400)" strokeWidth={1.2} />
-          ) : (
-            marks.map((i) => (
-              <circle
-                key={i}
-                cx={X(x[i])}
-                cy={Y(y[i])}
-                r={1.7}
-                fill="var(--color-sky-400)"
-                fillOpacity={0.7}
-              />
-            ))
-          )}
-          {visibleMarkers
-            .filter((marker) => marker.index >= 0 && marker.index < x.length)
-            .map((marker) => (
-              <g key={marker.label}>
-                {marker.showLine !== false ? (
-                  <line
-                    x1={X(x[marker.index])}
-                    x2={X(x[marker.index])}
-                    y1={top}
-                    y2={bottom}
-                    stroke={marker.color}
-                    strokeDasharray="3 3"
-                  />
-                ) : null}
-                <circle cx={X(x[marker.index])} cy={Y(y[marker.index])} r={4} fill={marker.color}>
-                  <title>
-                    {marker.label}: {pointReadout(marker.index)}
-                  </title>
-                </circle>
-              </g>
-            ))}
-        </g>
-        {!x.length ? (
-          <text
-            x={(left + right) / 2}
-            y={(top + bottom) / 2}
-            textAnchor="middle"
-            fill="var(--muted-foreground)"
-            fontSize={11}
+      <div className="relative flex min-h-44 min-w-0 flex-1">
+        <ChartContainer
+          config={config}
+          className="min-h-44 w-full min-w-0 flex-1 aspect-auto outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2"
+          onChartResize={(nextWidth) => setWidth(nextWidth)}
+          role="group"
+          aria-label={`${title}: ${yLabel} against ${xLabel}`}
+          aria-describedby={`${helpId} ${readoutId}`}
+          tabIndex={onSelect ? 0 : undefined}
+          onKeyDown={keyDown}
+          onPointerLeave={() => setHover(null)}
+          onBlur={() => setHover(null)}
+        >
+          <ComposedChart
+            data={points}
+            margin={{ top: 12, right: 20, bottom: 4, left: 6 }}
+            // Our keyboard handling navigates full-resolution rows, including undrawn samples.
+            accessibilityLayer={false}
           >
+            <CartesianGrid vertical={false} />
+            <XAxis
+              dataKey="x"
+              type="number"
+              domain={xDomain}
+              allowDataOverflow
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              minTickGap={32}
+              tick={{ fontSize: 11 }}
+              tickFormatter={(value: number) => formatPlotNumber(value)}
+              height={44}
+              label={{
+                value: xLabel,
+                position: "insideBottom",
+                offset: 0,
+                fontSize: 11,
+                fill: "var(--muted-foreground)",
+              }}
+            />
+            <YAxis
+              dataKey="y"
+              type="number"
+              domain={yDomain}
+              allowDataOverflow
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              tick={{ fontSize: 11 }}
+              tickFormatter={(value: number) => formatPlotNumber(value)}
+              width={80}
+              label={{
+                value: yLabel,
+                angle: -90,
+                position: "insideLeft",
+                offset: 0,
+                fontSize: 11,
+                fill: "var(--muted-foreground)",
+                style: { textAnchor: "middle" },
+              }}
+            />
+            <ChartTooltip
+              active={hoverIndex !== null}
+              cursor={false}
+              filterNull={false}
+              isAnimationActive={false}
+              content={() =>
+                hoverIndex === null ? null : (
+                  <ChartTooltipContent
+                    active
+                    labelFormatter={() => `${xLabel}: ${x[hoverIndex].toPrecision(9)}`}
+                    payload={[
+                      {
+                        graphicalItemId: "analysis",
+                        dataKey: "y",
+                        name: "y",
+                        value: y[hoverIndex],
+                        color: "var(--color-y)",
+                      },
+                    ]}
+                    formatter={(value) => (
+                      <div className="grid gap-1.5">
+                        <div className="flex items-center justify-between gap-4">
+                          <span className="text-muted-foreground">{yLabel}</span>
+                          <span className="font-mono tabular-nums">
+                            {Number(value).toPrecision(6)}
+                          </span>
+                        </div>
+                        {describePoint ? (
+                          <span className="text-muted-foreground">
+                            {describePoint(rows?.[hoverIndex] ?? hoverIndex)}
+                          </span>
+                        ) : null}
+                      </div>
+                    )}
+                  />
+                )
+              }
+            />
+            {mode === "line" ? (
+              <Line
+                dataKey="y"
+                type="linear"
+                stroke="var(--color-y)"
+                strokeWidth={1.25}
+                dot={false}
+                activeDot={false}
+                connectNulls={false}
+                isAnimationActive={false}
+              />
+            ) : (
+              <>
+                <ZAxis range={[10, 10]} />
+                <Scatter
+                  dataKey="y"
+                  name="y"
+                  fill="var(--color-y)"
+                  fillOpacity={0.7}
+                  activeShape={false}
+                  isAnimationActive={false}
+                />
+              </>
+            )}
+            {visibleMarkers.map((marker) => (
+              <Fragment key={marker.label}>
+                {marker.showLine !== false ? (
+                  <ReferenceLine x={x[marker.index]} stroke={marker.color} strokeDasharray="3 3" />
+                ) : null}
+                <ReferenceDot
+                  x={x[marker.index]}
+                  y={y[marker.index]}
+                  r={4}
+                  fill={marker.color}
+                  stroke="var(--background)"
+                  aria-label={`${marker.label}: ${pointReadout(marker.index)}`}
+                />
+              </Fragment>
+            ))}
+            {hoverIndex !== null ? (
+              <ReferenceDot
+                x={x[hoverIndex]}
+                y={y[hoverIndex]}
+                r={3}
+                fill="var(--color-y)"
+                stroke="var(--background)"
+              />
+            ) : null}
+            <AnalysisChartInteraction
+              x={x}
+              y={y}
+              xDomain={xDomain}
+              yDomain={yDomain}
+              pickMode={pickMode}
+              onHover={hoverVisible}
+              onSelect={onSelect ? selectVisible : undefined}
+            />
+          </ComposedChart>
+        </ChartContainer>
+        {!points.length ? (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4 text-center text-xs text-muted-foreground">
             No points match these filters
-          </text>
+          </div>
         ) : null}
-        <text
-          x={left + (right - left) / 2}
-          y={height - 6}
-          textAnchor="middle"
-          fill="var(--muted-foreground)"
-          fontSize={11}
-        >
-          {xLabel}
-        </text>
-        <text
-          x={12}
-          y={top + (bottom - top) / 2}
-          transform={`rotate(-90 12 ${top + (bottom - top) / 2})`}
-          textAnchor="middle"
-          fill="var(--muted-foreground)"
-          fontSize={10}
-        >
-          {yLabel}
-        </text>
-      </svg>
+      </div>
       <div
         id={readoutId}
-        className="min-h-5 px-1 text-[0.6875rem] tabular-nums text-muted-foreground"
+        className="min-h-5 shrink-0 px-1 text-[0.6875rem] tabular-nums text-muted-foreground"
       >
-        {readout !== null && readout !== undefined && readout < x.length ? (
-          `${hover !== null ? "Hover" : selectedLabel} · ${pointReadout(readout)}`
+        {readout !== null ? (
+          `${hoverIndex !== null ? "Hover" : selectedLabel} · ${pointReadout(readout)}`
         ) : (
           <span className="hidden group-focus-within:inline">
             {onSelect ? selectionHelp : "Hover to inspect"}
@@ -353,5 +351,71 @@ export function AnalysisChart({
         {announcement}
       </span>
     </div>
+  );
+}
+
+/** Use Recharts' actual plot area and inverse scales instead of duplicating its axis layout. */
+function AnalysisChartInteraction({
+  x,
+  y,
+  xDomain,
+  yDomain,
+  pickMode,
+  onHover,
+  onSelect,
+}: {
+  x: Float64Array;
+  y: Float64Array;
+  xDomain: [number, number];
+  yDomain: [number, number];
+  pickMode: "x" | "point";
+  onHover: (index: number | null) => void;
+  onSelect?: (index: number) => void;
+}) {
+  const area = usePlotArea();
+  const inverseX = useXAxisInverseScale();
+  const inverseY = useYAxisInverseScale();
+  if (!area || !inverseX || !inverseY || !x.length) return null;
+
+  const indexAt = (event: PointerEvent<SVGRectElement> | MouseEvent<SVGRectElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const targetX = inverseX(area.x + ((event.clientX - rect.left) / rect.width) * area.width);
+    const targetY = inverseY(area.y + ((event.clientY - rect.top) / rect.height) * area.height);
+    if (typeof targetX !== "number" || typeof targetY !== "number") return null;
+    if (pickMode === "point") {
+      return nearestAnalysisPoint(
+        x,
+        y,
+        targetX,
+        targetY,
+        area.width / (xDomain[1] - xDomain[0]),
+        area.height / (yDomain[1] - yDomain[0]),
+      );
+    }
+    let low = 0;
+    let high = x.length - 1;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (x[middle] < targetX) low = middle + 1;
+      else high = middle;
+    }
+    return low > 0 && targetX - x[low - 1] < x[low] - targetX ? low - 1 : low;
+  };
+
+  return (
+    <ZIndexLayer zIndex={1000}>
+      <rect
+        {...area}
+        fill="transparent"
+        className="touch-pan-y cursor-crosshair"
+        onPointerMove={(event) => onHover(indexAt(event))}
+        onPointerLeave={() => onHover(null)}
+        onClick={(event) => {
+          const index = indexAt(event);
+          if (index !== null) onSelect?.(index);
+        }}
+      />
+    </ZIndexLayer>
   );
 }
