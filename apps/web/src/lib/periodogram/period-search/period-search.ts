@@ -1,11 +1,11 @@
 /*! Automatic BLS frequency grid adapted from Lightkurve, MIT License; see LICENSE.
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/periodogram.py
- * Box-model and floating-mean sinusoidal weighted fits are independent implementations.
- * BLS uses five phase bins per shortest trial duration, not Astropy numerical parity.
+ * Floating-mean sinusoidal weighted fits are independently implemented.
  */
 import { flattenLightCurve } from "../../lightcurve/flatten/flatten-lightcurve";
 import { validatePeriodSearchInput } from "./period-search-validation";
-import { median, modulo, solveLinear } from "./period-search-numerics";
+import { searchBls } from "./bls-search";
+import { median, solveLinear } from "./period-search-numerics";
 import type { FluxInput } from "../../lightcurve/light-curve-data";
 import type { PeriodSearchOptions, PeriodSearchResult } from "./period-search-types";
 
@@ -71,59 +71,25 @@ export function searchPeriods(input: FluxInput, options: PeriodSearchOptions): P
   const variance = centered.reduce((sum, value, i) => sum + weights[i] * (value - mean) ** 2, 0);
   if (!(variance > 0))
     throw new Error("This flux layer is constant; there is no periodic signal to search.");
-  const power = new Float64Array(period.length),
-    transitTime = new Float64Array(period.length),
-    duration = new Float64Array(period.length);
-  transitTime.fill(curve.time[0]);
-  for (let trial = 0; trial < period.length; trial++) {
-    const p = period[trial];
-    if (options.method === "bls") {
-      const bins = Math.ceil((p / Math.min(...options.durations)) * 5);
-      if (bins > 100000)
-        throw new Error(
-          "BLS phase grid exceeds 100,000 bins per period. Reduce maximum period or increase the shortest transit duration.",
-        );
-      const binWidth = p / bins,
-        count = new Float64Array(bins),
-        sum = new Float64Array(bins);
-      let total = 0;
-      for (let i = 0; i < curve.time.length; i++) {
-        const bin = Math.min(
-          bins - 1,
-          Math.floor(modulo(curve.time[i] - curve.time[0], p) / binWidth),
-        );
-        count[bin] += weights[i];
-        sum[bin] += weights[i] * centered[i];
-        total += weights[i] * centered[i];
-      }
-      let best = 0;
-      for (const d of options.durations) {
-        if (d >= p) continue;
-        const width = Math.max(1, Math.min(bins - 1, Math.round(d / binWidth)));
-        let insideWeight = 0,
-          insideSum = 0;
-        for (let b = 0; b < width; b++) {
-          insideWeight += count[b];
-          insideSum += sum[b];
-        }
-        for (let start = 0; start < bins; start++) {
-          const outsideWeight = weightSum - insideWeight;
-          if (insideWeight > 0 && outsideWeight > weightSum * 1e-12) {
-            const depth = (total - insideSum) / outsideWeight - insideSum / insideWeight;
-            const score = depth > 0 ? 0.5 * depth * depth * insideWeight : 0;
-            if (score > best) {
-              best = score;
-              duration[trial] = width * binWidth;
-              transitTime[trial] = curve.time[0] + modulo((start + width / 2) * binWidth, p);
-            }
-          }
-          const entering = (start + width) % bins;
-          insideWeight += count[entering] - count[start];
-          insideSum += sum[entering] - sum[start];
-        }
-      }
-      power[trial] = best;
-    } else {
+  const bls =
+    options.method === "bls"
+      ? searchBls(
+          Float64Array.from(curve.time, (value) => value - curve.time[0]),
+          centered,
+          weights,
+          period,
+          options.durations,
+        )
+      : null;
+  const power = bls?.power ?? new Float64Array(period.length),
+    transitTime = bls?.transitTime ?? new Float64Array(period.length),
+    duration = bls?.duration ?? new Float64Array(period.length);
+  if (bls) {
+    for (let i = 0; i < transitTime.length; i++) transitTime[i] += curve.time[0];
+  } else {
+    transitTime.fill(curve.time[0]);
+    for (let trial = 0; trial < period.length; trial++) {
+      const p = period[trial];
       const normal = [
           [0, 0, 0],
           [0, 0, 0],
@@ -158,7 +124,7 @@ export function searchPeriods(input: FluxInput, options: PeriodSearchOptions): P
   const warnings =
     options.method === "bls"
       ? [
-          "BLS uses a binned box search (5 phase bins per shortest duration); power is box-model log-likelihood improvement.",
+          "BLS uses the Astropy fast box search (10 phase bins per shortest duration); power is box-model log-likelihood improvement.",
         ]
       : [
           "Lomb–Scargle uses a floating-mean sinusoid; power is the fraction of weighted variance explained.",

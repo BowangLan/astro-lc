@@ -117,9 +117,10 @@ other heavy work during measurement and use repeated runs when evaluating change
 
 Some existing APIs perform different work:
 
-- TypeScript BLS uses its existing binned approximation. Native Lightkurve wraps
-  Astropy's BLS. Trial periods, transit durations, and sample counts match, but
-  this is not a numerical-equivalence claim.
+- TypeScript BLS ports Astropy's fast likelihood search with ten phase bins per
+  shortest duration. Native Lightkurve wraps Astropy's BLS. Native compiler
+  fused multiply-add can still differ from TypeScript floating-point arithmetic;
+  this is not a bitwise-equivalence claim.
 - TypeScript Lomb–Scargle reports explained-variance power; native Lightkurve uses
   its fast implementation and amplitude normalization. Both search the same grid;
   native fast LS reverses that period set to meet its ascending-frequency requirement.

@@ -334,7 +334,7 @@ def prepare(cache: Path, download=False):
         {"id": "bls-tess-grid1024", "operation": "periodogram.bls", "datasetId": "tess-curve-4096",
          "options": period_options(values["tess-curve-4096"], "bls", 1024),
          "notes": ["1024 common trial periods, 0.5–10 days, durations 0.1 and 0.2 days; no flattening.",
-                   "Existing TypeScript binned BLS and native Astropy-backed Lightkurve BLS have different numerical algorithms."]},
+                   "TypeScript ports the Astropy fast BLS likelihood search; native fused multiply-add can still differ."]},
         {"id": "lomb-scargle-tess-grid1024", "operation": "periodogram.lomb-scargle", "datasetId": "tess-curve-4096",
          "options": period_options(values["tess-curve-4096"], "lomb-scargle", 1024),
          "notes": ["1024 common trial periods, 0.5–10 days; no flattening.",
