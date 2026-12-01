@@ -1,70 +1,116 @@
 # Astro LC
 
-A Bun and Turborepo workspace for an astronomical light-curve app.
+An interactive workspace for exploring astronomical light curves and target-pixel observations from Kepler, K2, and TESS. Search MAST or open a local FITS file, inspect pixels, compare extracted flux layers, and search for periodic signals.
 
-| Workspace  | Stack                                                                          |
-| ---------- | ------------------------------------------------------------------------------ |
-| `apps/web` | Vite, React, TanStack Router and Query, Tailwind CSS v4, shadcn/ui             |
-| `apps/api` | Python 3.12, uv, FastAPI, Uvicorn, Pydantic, Scalar, Lightkurve, NumPy, pandas |
+Scientific computation runs locally in browser Web Workers through `AstroEngine`. A small FastAPI service handles archive searches, product downloads, and TESScut requests.
 
-## Run locally
+## What You Can Do
 
-Install Bun, Node.js 22.13 or newer, and uv. From the repo root:
+- **Find observations:** search MAST for light curves, target-pixel files, and TESS cutouts, or open local FITS and gzip-compressed FITS files.
+- **Explore a dataset:** compare flux layers, zoom and scrub through cadences, play pixel frames, and inspect flux distributions.
+- **Extract light curves:** define reusable pixel apertures and create SAP, PLD, or SFF layers.
+- **Analyze variability:** filter flagged cadences, remove outliers, flatten analysis inputs, run BLS or Lomb–Scargle period searches, and inspect folded flux.
+- **Inspect the original file:** browse FITS headers, table and image data, and raw bytes. Save the original FITS file or reopen archive downloads from browser storage.
+
+Astro LC is under active development. Derived curves, apertures, and analysis settings are session state; they do not survive a reload. **Save FITS** exports the original file. Scientific compatibility is evaluated per operation and dataset; the parity and benchmark guides document numerical boundaries and reproduction steps.
+
+## Run Locally
+
+Install [Bun](https://bun.sh/) (the workspace pins `bun@1.3.11`), Node.js 22.13 or newer, Python 3.12 or newer, and [uv](https://docs.astral.sh/uv/).
 
 ```sh
+git clone https://github.com/BowangLan/astro-lc.git
+cd astro-lc
 bun install --frozen-lockfile
 uv sync --locked --project apps/api
 bun run dev
 ```
 
-- Web app at `http://localhost:5180`.
-- API at `http://127.0.0.1:8000`.
-- Scalar reference at `http://127.0.0.1:8000/docs`. It reads the generated OpenAPI schema from `/openapi.json`.
+| Service                            | Address                              |
+| ---------------------------------- | ------------------------------------ |
+| Studio                             | <http://localhost:5180>              |
+| API                                | <http://127.0.0.1:8000>              |
+| Interactive API reference (Scalar) | <http://127.0.0.1:8000/docs>         |
+| OpenAPI schema                     | <http://127.0.0.1:8000/openapi.json> |
 
-Vite proxies `/api/search/*`, `/hello`, `/docs`, and `/openapi.json` to FastAPI in dev and preview. Set `API_PROXY_TARGET` when running Vite to use a different backend address. If you serve the built frontend yourself, forward those same paths to FastAPI on the frontend's origin.
+Archive search and downloads need network access. Local FITS inspection and scientific processing run in the browser.
+
+Vite proxies `/api/search/*`, `/hello`, `/docs`, and `/openapi.json` to FastAPI during development and preview. Set `API_PROXY_TARGET` when running Vite to use another backend address. When serving the production build, forward these paths to FastAPI on the frontend's origin.
+
+```sh
+bun run build
+bun run --cwd apps/web preview
+```
+
+The build is written to `apps/web/dist`; preview runs at <http://localhost:4173>. Run the API separately when using preview:
+
+```sh
+bun run --cwd apps/api start
+```
+
+## Project Layout
+
+| Path                            | Purpose                                                                    |
+| ------------------------------- | -------------------------------------------------------------------------- |
+| `apps/web/`                     | Vite + React Studio, TanStack Router/Query, Tailwind CSS v4, and shadcn/ui |
+| `apps/web/src/lib/`             | Reusable TypeScript scientific algorithms and numerical helpers            |
+| `apps/web/src/features/studio/` | Studio UI, state, computation workflows, and browser workers               |
+| `apps/api/`                     | Python + FastAPI archive proxy using Astroquery and Lightkurve             |
+| `scripts/astro-benchmark/`      | Provider-neutral scientific-output and performance benchmarks              |
+| `scripts/lightkurve-parity/`    | Pinned real-data Lightkurve parity harness                                 |
+| `docs/`                         | User guides, architecture, and scientific validation evidence              |
+
+The API performs no scientific light-curve computation. Python scientific packages also support the offline reference and benchmark tools. Benchmark providers are separate from the production browser runtime; see the benchmark guide for TypeScript, native Lightkurve, Rust, and Python provider setup.
+
+## Development and Verification
+
+Run commands from the repository root:
+
+| Command                        | Purpose                                               |
+| ------------------------------ | ----------------------------------------------------- |
+| `bun run dev`                  | Start both apps with reload                           |
+| `bun run build`                | Build the production frontend                         |
+| `bun run check`                | Run Oxlint, TypeScript, and formatting checks         |
+| `bun test apps/web/tests`      | Run FITS, numerical, engine, worker, and Studio tests |
+| `bun run format`               | Format the workspace with Oxfmt                       |
+| `bun run doctor`               | Run React Doctor on the frontend                      |
+| `bun run benchmark:astro:test` | Check benchmark infrastructure and provider protocol  |
+| `bun run parity:lightkurve`    | Run the Lightkurve parity harness                     |
+
+Backend and parity-triage tests:
+
+```sh
+PYTHONPATH=apps/api uv run --locked --project apps/api python -m unittest discover -s apps/api/tests
+python3 -m unittest discover -s scripts/lightkurve-parity -p test_triage.py
+```
+
+To prepare benchmark inputs and run the benchmark suite:
+
+```sh
+# First preparation: download missing official FITS/calibration inputs.
+bun run benchmark:astro:prepare --download
+bun run benchmark:astro run
+
+# Later preparation can reuse the cache offline.
+bun run benchmark:astro:prepare
+```
+
+Downloaded benchmark data and generated results live in the ignored `.cache/` directory. A fresh clone does not include these inputs. See the harness guides below for parity data preparation and optional native provider toolchains.
 
 ## Documentation
 
-- [Studio guide](docs/studio-guide.md): open observations, inspect charts and FITS files, and create apertures.
+- [Studio guide](docs/studio-guide.md): observations, charts, apertures, period searches, and FITS inspection.
 - [Technical overview](docs/architecture.md): archive API, FITS decoding, state ownership, and calculations.
-- [Browser computation](docs/browser-computation.md): typed operations, implementation adapters, scientific data contracts, and worker lifecycle.
-- [Layer operations](docs/layer-operations.md): supported light-curve operations, usage, parameters, behavior, and implementation references.
-- [Lightkurve workflow parity](docs/lightkurve-parity.md): official workflows, cached real-data matrix, exact-array results, and reproduction commands.
-- [Lightkurve parity closure](docs/lightkurve-parity-closure.md): exact algorithm results, root-cause fixes, and explicitly deferred frontend boundaries.
-- [Parity evidence and maintenance](docs/lightkurve-evidence.md): current receipts, historical boundaries, and the [harness guide](scripts/lightkurve-parity/README.md).
-- [Core algorithm benchmarks](scripts/astro-benchmark/README.md): cached real MAST inputs, native TypeScript/Lightkurve timing, exact output checks, and extensible implementation providers.
-- [Agent instructions](AGENTS.md): repository conventions for coding agents.
+- [Browser computation](docs/browser-computation.md): typed operations, adapters, workers, and adding an operation or runtime.
+- [Layer operations](docs/layer-operations.md): supported operations, parameters, and behavior.
+- [Core algorithm benchmarks](scripts/astro-benchmark/README.md): datasets, timing boundaries, output validation, and provider setup.
+- [Lightkurve workflow parity](docs/lightkurve-parity.md): reference workflows and reproduction commands.
+- [Parity harness](scripts/lightkurve-parity/README.md): real-data preparation and checks.
+- [Parity closure](docs/lightkurve-parity-closure.md) and [evidence maintenance](docs/lightkurve-evidence.md): numerical results, historical fixes, and remaining boundaries.
+- [Repository conventions](AGENTS.md): feature structure, library boundaries, naming, and verification workflows.
 
-## Frontend library organization
+## Contributing
 
-Place reusable processing algorithms, numerical helpers, and their input/output types in `apps/web/src/lib/<category>/<module>/`. For example, PLD correction belongs in `apps/web/src/lib/correctors/pldcorrector/`, with its implementation, numerical helpers, types, and upstream license together.
+Read the relevant workflow in [AGENTS.md](AGENTS.md) before making changes. Keep reusable algorithms in `apps/web/src/lib/<category>/<module>/`, independent of React and feature state. Keep Studio integration under `apps/web/src/features/studio/`. Include relevant verification results when proposing changes.
 
-Use descriptive, domain-specific filenames such as `pldcorrector.ts`, `pld-numerics.ts`, and `pld-types.ts`. Avoid generic filenames such as `index.ts`, `utils.ts`, `helpers.ts`, `math.ts`, or `types.ts`. Import concrete modules directly rather than creating index/barrel entry points.
-
-For code ported or adapted from an upstream library, link the original source files in the corresponding file headers using commit-pinned URLs, and preserve the upstream attribution and license.
-
-Library modules must be independent of feature code: they must not import from `src/features`, React, or UI/state modules. Define the minimal data contracts in the library and adapt feature data at the integration boundary.
-
-Keep components, hooks, application state, caches, and browser-worker orchestration in `apps/web/src/features/<feature>/`. Apply this structure to new or currently changed processing features; migrate unrelated existing code in a separate refactor.
-
-## Commands
-
-| Command                                      | Purpose                                              |
-| -------------------------------------------- | ---------------------------------------------------- |
-| `bun run dev`                                | Start both apps with reload                          |
-| `bun run build`                              | Build the frontend into `apps/web/dist`              |
-| `bun run check`                              | Run Oxlint, TypeScript, and Oxfmt checks             |
-| `bun run format`                             | Format the workspace with Oxfmt                      |
-| `bun run doctor`                             | Run React Doctor on the frontend                     |
-| `bun test apps/web/tests`                    | Run frontend FITS and studio tests                   |
-| `bun run parity:lightkurve`                  | Compare cached workflows exactly with Lightkurve     |
-| `bun run benchmark:astro:prepare --download` | Cache real benchmark inputs and calibration          |
-| `bun run benchmark:astro run`                | Benchmark TypeScript and native Lightkurve           |
-| `bun run benchmark:astro:test`               | Check benchmark infrastructure and provider protocol |
-| `VITE_REACT_SCAN=true bun run dev`           | Enable the React Scan overlay in development         |
-
-Add frontend routes in `apps/web/src/routes`. The TanStack Router Vite plugin regenerates `apps/web/src/routeTree.gen.ts` when you start or build the app. To add shadcn components, run `bunx --bun shadcn@latest add <component> --cwd apps/web` from the repo root.
-
-## Frontend copy
-
-Use title case for page and section titles, buttons, tabs, and other short interface labels. Capitalize major words, preserve established abbreviations and product names, and keep explanatory sentences in sentence case. Apply the same wording to accessible names for controls.
+Code adapted from upstream projects retains commit-pinned source references and license files beside its implementation. Preserve those attributions and notices; the frontend build also emits third-party numerical license notices.
