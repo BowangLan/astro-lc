@@ -11,6 +11,7 @@ export interface PeriodAnalysisSettings {
   selectedIndex: number | null;
   customPeriod: number | null;
   periodogramMode: AnalysisChartMode;
+  foldedFluxMode: AnalysisChartMode;
 }
 
 export const defaultPeriodAnalysis: PeriodAnalysisSettings = {
@@ -25,6 +26,7 @@ export const defaultPeriodAnalysis: PeriodAnalysisSettings = {
   selectedIndex: null,
   customPeriod: null,
   periodogramMode: "line",
+  foldedFluxMode: "scatter",
 };
 
 function timeFactorInDays(observation: FitsObservation): number {

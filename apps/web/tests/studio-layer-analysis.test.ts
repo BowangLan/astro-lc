@@ -159,7 +159,9 @@ test("custom folding periods preserve the search result and remain scoped to the
     const count = jobs.length;
     store.actions.configureAnalysis({ customPeriod: 2.718281828459045 });
     store.actions.configureAnalysis({ periodogramMode: "scatter" });
+    store.actions.configureAnalysis({ foldedFluxMode: "line" });
     store.actions.selectCadence(7);
+    expect(dataset().analysis!.foldedFluxMode).toBe("line");
     expect(dataset().analysis!.customPeriod).toBe(2.718281828459045);
     expect(dataset().analysis!.selectedIndex).toBe(2);
     expect(dataset().analysis!.search).toBe(search);
@@ -169,6 +171,7 @@ test("custom folding periods preserve the search result and remain scoped to the
     expect(dataset().analysis?.customPeriod ?? null).toBeNull();
     store.actions.activateDataset(firstId);
     expect(dataset().analysis!.customPeriod).toBe(2.718281828459045);
+    expect(dataset().analysis!.foldedFluxMode).toBe("line");
     expect(analysis().getSnapshot()).toBe(previous);
     store.actions.configureAnalysis({ customPeriod: null });
     expect(dataset().analysis!.customPeriod).toBeNull();

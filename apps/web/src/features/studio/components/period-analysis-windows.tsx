@@ -6,7 +6,7 @@ import type { FoldedFlux } from "../../../lib/lightcurve/light-curve-data";
 import { usePeriodAnalysis } from "../hooks/use-period-analysis";
 import { useStudioActions, useStudioSelector } from "../hooks/use-studio-store";
 import { effectivePeriodIndex } from "../model/period-analysis";
-import type { PeriodAnalysisSettings } from "../model/period-analysis";
+import type { AnalysisChartMode, PeriodAnalysisSettings } from "../model/period-analysis";
 import type { LayerSnapshot } from "../model/layer-snapshot";
 import type { ChartDataColumn } from "../model/chart-data";
 import { AnalysisChart } from "./analysis-chart";
@@ -114,7 +114,36 @@ export function PeriodAnalysisWindows() {
         </StudioWindow>
       </div>
       <div className="flex min-h-64 min-w-0 flex-1 flex-col [&>section]:flex-1">
-        <StudioWindow label="Folded Flux" titleAccessory={layerTitle}>
+        <StudioWindow
+          label="Folded Flux"
+          titleAccessory={layerTitle}
+          actions={
+            <div
+              role="group"
+              aria-label="Folded Flux chart type"
+              className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-muted p-0.5"
+            >
+              {(["line", "scatter"] as const).map((mode) => (
+                <Button
+                  key={mode}
+                  type="button"
+                  size="xs"
+                  variant={settings.foldedFluxMode === mode ? "outline" : "ghost"}
+                  aria-pressed={settings.foldedFluxMode === mode}
+                  disabled={!dataset}
+                  title={
+                    mode === "line"
+                      ? "Connect measurements in phase order"
+                      : "Show individual measurements"
+                  }
+                  onClick={() => configureAnalysis({ foldedFluxMode: mode })}
+                >
+                  {mode === "line" ? "Line" : "Scatter"}
+                </Button>
+              ))}
+            </div>
+          }
+        >
           <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
             {folded && result && !error ? (
               <FoldedFluxResult
@@ -183,6 +212,7 @@ function FoldedFluxResult({
       </p>
       <FoldedFluxChart
         folded={folded}
+        mode={settings.foldedFluxMode}
         yLabel={
           settings.search.flatten
             ? "Relative flux"
@@ -213,7 +243,15 @@ function FoldedFluxResult({
   );
 }
 
-function FoldedFluxChart({ folded, yLabel }: { folded: FoldedFlux; yLabel: string }) {
+function FoldedFluxChart({
+  folded,
+  yLabel,
+  mode,
+}: {
+  folded: FoldedFlux;
+  yLabel: string;
+  mode: AnalysisChartMode;
+}) {
   const cadenceIndex = useStudioSelector((state) => state.cadenceIndex);
   const { selectCadence } = useStudioActions();
   const extraColumns = useMemo<ChartDataColumn[]>(
@@ -260,7 +298,7 @@ function FoldedFluxChart({ folded, yLabel }: { folded: FoldedFlux; yLabel: strin
       y={folded.flux}
       xLabel="Phase Offset (days)"
       yLabel={yLabel}
-      mode="scatter"
+      mode={mode}
       markers={markers}
       selectedIndex={selectedIndex < 0 ? null : selectedIndex}
       onSelect={(index) => selectCadence(folded.sourceIndices[index])}
