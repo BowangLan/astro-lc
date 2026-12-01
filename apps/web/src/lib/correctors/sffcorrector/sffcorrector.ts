@@ -5,6 +5,8 @@
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/correctors/sffcorrector.py
  * RegressionCorrector:
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/correctors/regressioncorrector.py
+ * LightCurve.normalize():
+ * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/lightcurve.py
  */
 import type { SffInput, SffOptions, SffResult } from "./sff-types";
 import {
@@ -292,7 +294,10 @@ export function correctSffLightCurve(input: SffInput, options: SffOptions = {}):
   const rescale = rawMean;
 
   const workingFlux = new FluxStorage(m);
-  const workingErr = hasFluxError ? new ErrorStorage(m) : new Float64Array(m).fill(1);
+  // NumPy promotes float32 errors when the normalizing median is float64.
+  const NormalizedErrorStorage =
+    shouldNormalize && FluxStorage === Float64Array ? Float64Array : ErrorStorage;
+  const workingErr = hasFluxError ? new NormalizedErrorStorage(m) : new Float64Array(m).fill(1);
   for (let i = 0; i < m; i++) {
     workingFlux[i] = rawFlux[i] / normDivisor;
     if (hasFluxError) workingErr[i] = rawErr[i] / normDivisor;
@@ -454,8 +459,15 @@ export function correctSffLightCurve(input: SffInput, options: SffOptions = {}):
 
   const absRescale = Math.abs(rescale);
   const correctedFlux = Float64Array.from(workingCorrected, (value) => value * rescale);
+  const roundErrorVariance = workingErr instanceof Float32Array ? Math.fround : (v: number) => v;
   const correctedErr = Float64Array.from(workingErr, (value, i) => {
-    if (hasFluxError) return Math.hypot(value, workingModelErr[i]) * absRescale;
+    if (hasFluxError) {
+      // RegressionCorrector squares the observation error in its own dtype,
+      // then adds the float64 model variance and takes the square root.
+      // Math.hypot skips that intermediate rounding (even with zero model error).
+      const variance = roundErrorVariance(value * value) + workingModelErr[i] ** 2;
+      return Math.sqrt(variance) * absRescale;
+    }
     return propagateErrors ? workingModelErr[i] * absRescale : NaN;
   });
 
