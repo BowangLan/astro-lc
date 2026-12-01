@@ -360,7 +360,17 @@ def run(args):
                 first = difference.get("firstMismatch")
                 if first:
                     tol = difference.get("tolerance")
-                    tol_note = f" (exceeds atol={tol['atol']:g}, rtol={tol['rtol']:g}; max abs={difference['maxAbsDiff']:.3e}, max rel={difference['maxRelDiff']:.3e})" if tol else ""
+                    parts = []
+                    if difference.get("kind") == "length":
+                        parts.append(f"length {difference['actualLength']} != {difference['referenceLength']}")
+                    if difference.get("nonfiniteMismatch"):
+                        parts.append("nonfinite mismatch")
+                    if tol and "maxAbsDiff" in difference:
+                        parts.append(
+                            f"exceeds atol={tol['atol']:g}, rtol={tol['rtol']:g}; "
+                            f"max abs={difference['maxAbsDiff']:.3e}, max rel={difference['maxRelDiff']:.3e}"
+                        )
+                    tol_note = f" ({'; '.join(parts)})" if parts else ""
                     detail = f"[{first['index']}]: reference={first['referenceValue']!r}, actual={first['actualValue']!r}; {difference['mismatchCount']} different{tol_note}"
                 else:
                     detail = f" missing from {difference['missingFrom']}"

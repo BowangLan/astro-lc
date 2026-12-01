@@ -221,28 +221,45 @@ def compare_fields_with_policy(reference, actual, policy=None):
         exceeded = []
         max_abs = 0.0
         max_rel = 0.0
+        has_finite_diff = False
+        nonfinite_mismatch = False
         for i in range(shared):
             if exact_value(expected[i], received[i]):
                 continue
             exact_diff_count += 1
             ok, abs_diff, rel_diff = within_tolerance_value(expected[i], received[i], rtol, atol)
-            if abs_diff is not None and abs_diff > max_abs:
-                max_abs = abs_diff
-            if rel_diff is not None and math.isfinite(rel_diff) and rel_diff > max_rel:
-                max_rel = rel_diff
+            if abs_diff is None:
+                nonfinite_mismatch = True
+            else:
+                has_finite_diff = True
+                if abs_diff > max_abs:
+                    max_abs = abs_diff
+                if rel_diff is not None and math.isfinite(rel_diff) and rel_diff > max_rel:
+                    max_rel = rel_diff
             if not ok:
                 exceeded.append(i)
         mismatch_count = len(exceeded) + abs(len(expected) - len(received))
         if mismatch_count:
             index = exceeded[0] if exceeded else shared
-            differences.append({"field": path, "kind": "length" if length_mismatch else "value",
-                                "referenceLength": len(expected), "actualLength": len(received),
-                                "mismatchCount": mismatch_count,
-                                "tolerance": {"rtol": rtol, "atol": atol},
-                                "maxAbsDiff": max_abs, "maxRelDiff": max_rel,
-                                "firstMismatch": {"index": index,
-                                                  "referenceValue": expected[index] if index < len(expected) else "<missing>",
-                                                  "actualValue": received[index] if index < len(received) else "<missing>"}})
+            entry = {
+                "field": path,
+                "kind": "length" if length_mismatch else "value",
+                "referenceLength": len(expected),
+                "actualLength": len(received),
+                "mismatchCount": mismatch_count,
+                "tolerance": {"rtol": rtol, "atol": atol},
+                "firstMismatch": {
+                    "index": index,
+                    "referenceValue": expected[index] if index < len(expected) else "<missing>",
+                    "actualValue": received[index] if index < len(received) else "<missing>",
+                },
+            }
+            if has_finite_diff:
+                entry["maxAbsDiff"] = max_abs
+                entry["maxRelDiff"] = max_rel
+            if nonfinite_mismatch:
+                entry["nonfiniteMismatch"] = True
+            differences.append(entry)
         elif exact_diff_count:
             tolerated_fields.append({"field": path, "length": shared,
                                      "differingCount": exact_diff_count,

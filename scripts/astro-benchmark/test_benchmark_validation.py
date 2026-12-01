@@ -76,6 +76,12 @@ class ExactOutputTests(unittest.TestCase):
         for bad in [["NaN", "NaN", "+Infinity"], [0, 0, "+Infinity"], [0, "NaN", "-Infinity"]]:
             diffs, _, _ = compare_fields_with_policy({"flux": [0, "NaN", "+Infinity"]}, {"flux": bad}, policy)
             self.assertEqual(len(diffs), 1)
+            self.assertTrue(diffs[0]["nonfiniteMismatch"])
+            self.assertNotIn("maxAbsDiff", diffs[0])
+            self.assertNotIn("maxRelDiff", diffs[0])
+        length_diffs, _, _ = compare_fields_with_policy({"flux": [1.0, 2.0]}, {"flux": [1.0]}, policy)
+        self.assertEqual(length_diffs[0]["kind"], "length")
+        self.assertNotIn("maxAbsDiff", length_diffs[0])
 
     def test_optional_field_skipped_when_one_sided_but_checked_when_present_on_both(self):
         policy = {
