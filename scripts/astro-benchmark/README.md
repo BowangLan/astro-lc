@@ -337,3 +337,47 @@ Floating-point missing values use JSON null, which providers decode as NaN.
 produces the matching native wire data. Future providers should keep decoding and
 runtime initialization outside timing and state any extra implementation boundary
 in their response notes.
+
+## Native Rust and Python ports
+
+An optional registry, `native-providers.json`, adds `rust` and `python-fast` to the
+existing TypeScript and Lightkurve providers. These implement PLD, SFF, CBV,
+flatten, BLS, and Lomb–Scargle. Other operations report `unsupported`; select the
+implemented cases explicitly. These providers are benchmark implementations, not
+browser/WASM integrations.
+
+Build using Rust/Cargo and the Python interpreter used for benchmarks:
+
+```sh
+uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/build_native.py
+bun run benchmark:astro run --registry scripts/astro-benchmark/native-providers.json --case '*pld*' --case '*sff*' --case '*cbv*' --case '*flatten*' --case '*bls*' --case '*lomb-scargle*'
+```
+
+`build_native.py` builds the standalone executable and the exported PyO3 ports in
+`python-fast-provider/ops/*/native/`, installing extensions in each operation's
+ignored `.fast/lib/` directory. Cargo lockfiles pin dependencies. Use
+`--operation <name> --python-only` to rebuild one extension. No fast-anything
+recording cache or previously built binaries are required for this build.
+
+The Python hot paths were ported and replay-verified with
+[fast-anything](https://github.com/EL4CTEO/fast-anything) 0.9.0. Each operation
+retains its original Python implementation, `workload.py` recording harness, and
+exported native source. For further port development, run fast-anything's
+`scan`, `port`, `verify`, `enable`, and `bench` commands from that operation's
+directory. Its local state and recordings are ignored. The saved native source
+is the reproducible build input; re-export any verified port changes there.
+
+`python-fast` times the Python API including Python-to-Rust list conversion;
+`rust` times the Rust operation directly. Both exclude process startup and JSON
+decoding. `FAST_ANYTHING_DISABLE=1` explicitly selects the original Python
+implementation and marks `results[].provider.version` with `-purepy`. Otherwise
+missing native extensions produce an error rather than silently falling back.
+Neither provider changes `manifest.cases[].validation` or benchmark tolerances.
+
+Benchmark evidence is summarized in [native-results.md](native-results.md). Compact
+historical snapshots live under `results/<UTC-start-time>-native-comparison.json`;
+their `startedAt` and `completedAt` fields come from the original run. Preserve
+configuration, dataset hashes, runtime versions, unrounded timing samples, and
+validation summaries there. Keep full scientific arrays and raw reports in ignored
+`.cache/`, and compiled outputs in ignored `target/` or `.fast/` directories.
+Commit messages do not need dates; Git supplies commit timestamps.

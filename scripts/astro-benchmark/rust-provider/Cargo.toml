@@ -1,0 +1,18 @@
+[package]
+name = "astro-benchmark-rust"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "astro-benchmark-rust"
+path = "src/main.rs"
+
+[dependencies]
+astro-numerics = { path = "../astro-numerics-rs" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

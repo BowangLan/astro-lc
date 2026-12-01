@@ -1,0 +1,2718 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-01T08:35:43.248436+00:00",
+  "completedAt": "2026-12-01T08:36:07.281094+00:00",
+  "configuration": {
+    "warmup": 1,
+    "samples": 7,
+    "minSampleMs": 25,
+    "maxBatchIterations": 1000,
+    "timeoutSeconds": 180,
+    "threads": 1,
+    "threadEnvironment": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "BLIS_NUM_THREADS": "1",
+      "RAYON_NUM_THREADS": "1",
+      "GOMAXPROCS": "1"
+    },
+    "caseIds": [
+      "pld-kepler-default",
+      "pld-k2-order1-pca4",
+      "sff-k2-windows20",
+      "cbv-kepler-gaussian8",
+      "flatten-tess-window101",
+      "flatten-tess-window301",
+      "bls-tess-grid1024",
+      "lomb-scargle-tess-grid1024"
+    ],
+    "providerIds": ["typescript", "lightkurve", "rust", "python-fast"],
+    "referenceProviderId": "lightkurve",
+    "strictExact": false
+  },
+  "environment": {
+    "os": "macOS-26.5.2-arm64-arm-64bit",
+    "architecture": "arm64",
+    "cpuCount": 10,
+    "orchestratorPython": "3.12.8",
+    "git": {
+      "head": "c6ab61a0d21c22d992bee42e742ef5e65d825c70",
+      "dirty": true
+    }
+  },
+  "cases": [
+    {
+      "id": "pld-kepler-default",
+      "operation": "correctors.pld",
+      "datasetId": "kepler-pixels-473",
+      "options": {
+        "random_seed": 42
+      }
+    },
+    {
+      "id": "pld-k2-order1-pca4",
+      "operation": "correctors.pld",
+      "datasetId": "k2-pixels-512",
+      "options": {
+        "pld_order": 1,
+        "pca_components": 4,
+        "random_seed": 42
+      }
+    },
+    {
+      "id": "sff-k2-windows20",
+      "operation": "correctors.sff",
+      "datasetId": "k2-pixels-512",
+      "options": {
+        "windows": 20,
+        "bins": 5,
+        "timescale": 1.5,
+        "restore_trend": false,
+        "random_seed": 42
+      },
+      "notes": ["Fixed pipeline SAP input and centroids prepared once outside timing."]
+    },
+    {
+      "id": "cbv-kepler-gaussian8",
+      "operation": "correctors.cbv",
+      "datasetId": "kepler-cbv-469",
+      "options": {
+        "solver": "gaussian_prior",
+        "cbv_type": ["SingleScale"],
+        "cbv_indices": [[1, 2, 3, 4, 5, 6, 7, 8]],
+        "alpha": 0.0001
+      }
+    },
+    {
+      "id": "flatten-tess-window101",
+      "operation": "lightcurve.flatten",
+      "datasetId": "tess-curve-4096",
+      "options": {
+        "windowLength": 101,
+        "polyorder": 2,
+        "breakTolerance": 5,
+        "iterations": 3,
+        "sigma": 3
+      },
+      "validation": {
+        "mode": "tolerance",
+        "fieldTolerances": {
+          "flux": {
+            "rtol": 1e-11,
+            "atol": 1e-12
+          },
+          "fluxError": {
+            "rtol": 1e-11,
+            "atol": 1e-12
+          },
+          "trend": {
+            "rtol": 1e-11,
+            "atol": 1e-12
+          }
+        },
+        "reason": "Clipping masks, segment cuts, anchors, interpolation, and division match identically; residual differences (~1.5e-13 rel) come from SciPy LAPACK dgelsd Savitzky-Golay coefficients and NI_Correlate1D / NumPy reduction order."
+      }
+    },
+    {
+      "id": "flatten-tess-window301",
+      "operation": "lightcurve.flatten",
+      "datasetId": "tess-curve-4096",
+      "options": {
+        "windowLength": 301,
+        "polyorder": 2,
+        "breakTolerance": 5,
+        "iterations": 3,
+        "sigma": 3
+      },
+      "validation": {
+        "mode": "tolerance",
+        "fieldTolerances": {
+          "flux": {
+            "rtol": 1e-10,
+            "atol": 1e-12
+          },
+          "fluxError": {
+            "rtol": 1e-10,
+            "atol": 1e-12
+          },
+          "trend": {
+            "rtol": 1e-10,
+            "atol": 1e-12
+          }
+        },
+        "reason": "Clipping masks, segment cuts, anchors, interpolation, and division match identically; residual differences (~2.2e-12 rel) are dominated by SciPy's unscaled Vandermonde dgelsd Savitzky-Golay solve, which has larger coefficient error than TypeScript's scaled solver."
+      }
+    },
+    {
+      "id": "bls-tess-grid1024",
+      "operation": "periodogram.bls",
+      "datasetId": "tess-curve-4096",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 13.942176829845456,
+        "durations": [0.1, 0.2],
+        "flatten": false,
+        "windowLength": 101
+      },
+      "notes": [
+        "1024 common trial periods, 0.5\u201310 days, durations 0.1 and 0.2 days; no flattening.",
+        "TypeScript ports the Astropy fast BLS likelihood search and reference ARM64 contracted multiply-add operations."
+      ]
+    },
+    {
+      "id": "lomb-scargle-tess-grid1024",
+      "operation": "periodogram.lomb-scargle",
+      "datasetId": "tess-curve-4096",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 0.2543713381389515,
+        "durations": [0.1, 0.2],
+        "flatten": false,
+        "windowLength": 101
+      },
+      "notes": [
+        "1024 common trial periods, 0.5\u201310 days; no flattening.",
+        "Both providers report equal-weight amplitude power using fast low-rank NUFFT LS; floating-point implementations may differ."
+      ],
+      "validation": {
+        "mode": "tolerance",
+        "fieldTolerances": {
+          "power": {
+            "rtol": 1e-12,
+            "atol": 1e-13
+          }
+        },
+        "reason": "Trial period grid is exact; residual power differences (~1.1e-14 rel, max abs ~5.3e-15) come from NumPy PocketFFT / BLAS / libm trigonometric moment construction in Astropy 8 LRA NUFFT."
+      }
+    }
+  ],
+  "timingBoundary": "Prepared callable only; imports, input preparation, JSON/IPC, process startup, output summaries, and output validation excluded. wallMs records full provider subprocess duration. Natural allocation and GC costs remain in timed calls.",
+  "validationPolicy": "Fresh seeded untimed execution; deterministic cases use zero-tolerance exact numeric equality (including signed zero, matching NaNs equal), while solver/FFT/spline-backed cases declare explicit per-field tolerances and allowlisted optional fields in validation[].policy. Storage dtypes and implementation diagnostics excluded. Periodogram columns ordered by ascending period. Every selected version compared to the reference; missing/failed outputs never pass.",
+  "counts": {
+    "ok": 32,
+    "unsupported": 0,
+    "error": 0
+  },
+  "validationCounts": {
+    "exact": 5,
+    "within-tolerance": 3,
+    "mismatch": 0,
+    "unavailable": 0,
+    "not-compared": 0
+  },
+  "archive": {
+    "format": "compact-native-benchmark-v1",
+    "archivedAt": "2026-12-01T08:44:53.548078+00:00",
+    "rawReportSha256": "cad35144baf6597c60f34cd26841dca9c68228a0cbb1bf02a0ca7e20545f2f13",
+    "rawReportPath": ".cache/astro-benchmark/runs/native-comparison.json",
+    "omittedFields": [
+      "results[].validationOutput",
+      "results[].output",
+      "results[].stderr",
+      "datasets[].provenance.selection.rows"
+    ],
+    "notes": [
+      "Timing samples and validation summaries are preserved without rounding. Full scientific output arrays remain only in the ignored raw report.",
+      "environment.git records the original measured checkout, including its dirty state. This archive does not claim the later archival commit was measured."
+    ],
+    "toolchainsObservedAtArchival": {
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)"
+    }
+  },
+  "manifest": {
+    "path": ".cache/astro-benchmark/manifest.json",
+    "sha256": "a300baf7638e670f9b56970485c7149cfb112129c60f83a19fa3b1344f5e8b6b"
+  },
+  "harness": {
+    "runnerSha256": "a4d6d3e46bcb5358f716063e9e4b30f49270964c78db5b003103a697d811b56f",
+    "casesSha256": "b763a97f7ef673771607e907c4b312d47051efc5aa9199e4f56715f8eb9ee9cd",
+    "timingSha256": "55cc0a21c7841f0f33060db159c3e09dea756d14e2a01a67fb60f60d62eaab91",
+    "validationSha256": "4acf06a7ef312431d15c90346f23c3d00c22e4b32aae18d7a1bdcd0c49ec81b3",
+    "registry": {
+      "path": "scripts/astro-benchmark/native-providers.json",
+      "sha256": "cd7d756ea2b31961863aed7c2d88ebfc4199d802acaa23736cfc1d2e9f545ad2"
+    }
+  },
+  "providers": [
+    {
+      "id": "typescript",
+      "command": ["bun", "scripts/astro-benchmark/typescript-provider.ts"]
+    },
+    {
+      "id": "lightkurve",
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "--extra",
+        "benchmark",
+        "--project",
+        "apps/api",
+        "python",
+        "scripts/astro-benchmark/lightkurve-provider.py"
+      ]
+    },
+    {
+      "id": "rust",
+      "command": ["scripts/astro-benchmark/rust-provider/target/release/astro-benchmark-rust"]
+    },
+    {
+      "id": "python-fast",
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "--extra",
+        "benchmark",
+        "--project",
+        "apps/api",
+        "python",
+        "scripts/astro-benchmark/python-fast-provider/provider.py"
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "kepler-pixels-473",
+      "kind": "pixels",
+      "cadences": 473,
+      "mission": "Kepler",
+      "sha256": "c2dd7deff0cc1ec648cc4881e689308f4cc4e6f1ad5709fc53f9d1f7680017b7",
+      "sources": [
+        {
+          "id": "kepler-tpf",
+          "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AKEPLER%2Furl%2Fmissions%2Fkepler%2Ftarget_pixel_files%2F0047%2F004758604%2Fkplr004758604-2009131105131_lpd-targ.fits.gz",
+          "sha256": "bac08db724546e6ee82e11b14ff714e0228f314cae4c41b61529bb4f7440d847"
+        }
+      ]
+    },
+    {
+      "id": "k2-pixels-512",
+      "kind": "pixels",
+      "cadences": 512,
+      "mission": "K2",
+      "sha256": "0d7dd79f38adc8117aceee6dffa6d49f5a86c924a27b950b4870fe2aa7374c8b",
+      "sources": [
+        {
+          "id": "k2-tpf",
+          "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AK2%2Furl%2Fmissions%2Fk2%2Ftarget_pixel_files%2Fc6%2F212700000%2F79000%2Fktwo212779596-c06_lpd-targ.fits.gz",
+          "sha256": "e61b7d749889b18e8196c1a813cdaf69d925e21b85545f696f0278d875a6bb22"
+        }
+      ]
+    },
+    {
+      "id": "kepler-cbv-469",
+      "kind": "cbv",
+      "cadences": 469,
+      "mission": "Kepler",
+      "sha256": "dafaa28e426605d81bee39ed2a3485cf1277ccca888fc5bed099641987e37313",
+      "sources": [
+        {
+          "id": "kepler-lc",
+          "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AKEPLER%2Furl%2Fmissions%2Fkepler%2Flightcurves%2F0047%2F004758604%2Fkplr004758604-2009131105131_llc.fits",
+          "sha256": "d3a7e0e06ebf7ef701a191c96d9dd31014d2c518a09598fe1085d14a2115b5ab"
+        },
+        {
+          "id": "kepler-cbv",
+          "url": "https://archive.stsci.edu/missions/kepler/cbv/kplr2009131105131-q00-d25_lcbv.fits",
+          "sha256": "f43d69ae7f2407b726172eb7d07eb4143002da400b4f3a98d0db66635299d337"
+        }
+      ]
+    },
+    {
+      "id": "tess-curve-4096",
+      "kind": "lightcurve",
+      "cadences": 4096,
+      "mission": "TESS",
+      "sha256": "7a947a235684cfd36571bb0d54477b498d9272e7af65e26888e3a64139c6eb6c",
+      "sources": [
+        {
+          "id": "tess-lc",
+          "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3ATESS%2Fproduct%2Ftess2018234235059-s0002-0000000307210830-0121-s_lc.fits",
+          "sha256": "516d3ee2210ba33214026ac1255d06e112723c6053f5a33872f457b0526ba8d4"
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "caseId": "pld-kepler-default",
+      "provider": {
+        "id": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "runtime": "Bun 1.3.11",
+        "gitRevision": "c6ab61a0d21c22d992bee42e742ef5e65d825c70",
+        "sourceFingerprint": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "adapterFingerprint": "a74ec9aa5c6fcedb26c186e1b0148706049350bb42549686f159cbe3b70d94e9",
+        "dependencyLockSha256": "d2aca612563c204a94ebb19cb2a96a906da1847e7bb01779de3d56006e83f115",
+        "timingBoundary": "production numerical API; excludes engine snapshots, workers, parsing, IO and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 47.522249999999985,
+          "iterations": 1,
+          "msPerIteration": 47.522249999999985
+        },
+        {
+          "totalMs": 45.67224999999996,
+          "iterations": 1,
+          "msPerIteration": 45.67224999999996
+        },
+        {
+          "totalMs": 44.334292000000005,
+          "iterations": 1,
+          "msPerIteration": 44.334292000000005
+        },
+        {
+          "totalMs": 43.76195899999999,
+          "iterations": 1,
+          "msPerIteration": 43.76195899999999
+        },
+        {
+          "totalMs": 43.517583,
+          "iterations": 1,
+          "msPerIteration": 43.517583
+        },
+        {
+          "totalMs": 43.25124999999997,
+          "iterations": 1,
+          "msPerIteration": 43.25124999999997
+        },
+        {
+          "totalMs": 43.49579200000005,
+          "iterations": 1,
+          "msPerIteration": 43.49579200000005
+        }
+      ],
+      "summary": {
+        "medianMs": 43.76195899999999,
+        "p95Ms": 47.522249999999985,
+        "minMs": 43.25124999999997,
+        "maxMs": 47.522249999999985,
+        "meanMs": 44.50791085714285
+      },
+      "validation": {
+        "providerId": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "exact",
+        "status": "exact",
+        "differences": []
+      }
+    },
+    {
+      "caseId": "pld-kepler-default",
+      "provider": {
+        "id": "lightkurve",
+        "version": "2.6.0",
+        "runtime": "CPython 3.12.8"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 18.93875,
+          "iterations": 1,
+          "msPerIteration": 18.93875
+        },
+        {
+          "totalMs": 16.77875,
+          "iterations": 1,
+          "msPerIteration": 16.77875
+        },
+        {
+          "totalMs": 16.9265,
+          "iterations": 1,
+          "msPerIteration": 16.9265
+        },
+        {
+          "totalMs": 16.90425,
+          "iterations": 1,
+          "msPerIteration": 16.90425
+        },
+        {
+          "totalMs": 17.013834,
+          "iterations": 1,
+          "msPerIteration": 17.013834
+        },
+        {
+          "totalMs": 17.372958,
+          "iterations": 1,
+          "msPerIteration": 17.372958
+        },
+        {
+          "totalMs": 17.060541,
+          "iterations": 1,
+          "msPerIteration": 17.060541
+        }
+      ],
+      "summary": {
+        "medianMs": 17.013834,
+        "p95Ms": 18.93875,
+        "minMs": 16.77875,
+        "maxMs": 18.93875,
+        "meanMs": 17.285083285714286
+      },
+      "validation": {
+        "status": "reference",
+        "referenceProviderId": "lightkurve"
+      }
+    },
+    {
+      "caseId": "pld-kepler-default",
+      "provider": {
+        "id": "rust",
+        "version": "0.1.0",
+        "runtime": "Rust native (aarch64)",
+        "timingBoundary": "native Rust algorithm API; excludes JSON parsing, IO, and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 13.242584,
+          "iterations": 18,
+          "msPerIteration": 0.7356991111111112
+        },
+        {
+          "totalMs": 12.000167000000001,
+          "iterations": 18,
+          "msPerIteration": 0.6666759444444446
+        },
+        {
+          "totalMs": 12.402916,
+          "iterations": 18,
+          "msPerIteration": 0.6890508888888889
+        },
+        {
+          "totalMs": 12.442416,
+          "iterations": 18,
+          "msPerIteration": 0.6912453333333333
+        },
+        {
+          "totalMs": 11.480125000000001,
+          "iterations": 18,
+          "msPerIteration": 0.6377847222222223
+        },
+        {
+          "totalMs": 10.792916,
+          "iterations": 18,
+          "msPerIteration": 0.5996064444444444
+        },
+        {
+          "totalMs": 10.567083,
+          "iterations": 18,
+          "msPerIteration": 0.5870601666666667
+        }
+      ],
+      "summary": {
+        "medianMs": 0.6666759444444446,
+        "p95Ms": 0.7356991111111112,
+        "minMs": 0.5870601666666667,
+        "maxMs": 0.7356991111111112,
+        "meanMs": 0.658160373015873
+      },
+      "validation": {
+        "providerId": "rust",
+        "version": "0.1.0",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "exact",
+        "status": "exact",
+        "differences": []
+      }
+    },
+    {
+      "caseId": "pld-kepler-default",
+      "provider": {
+        "id": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "runtime": "CPython 3.12.8 + fast-anything PyO3",
+        "timingBoundary": "Python API with fast-anything PyO3 Rust hot-path ports; excludes JSON decoding and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 8.463458,
+          "iterations": 9,
+          "msPerIteration": 0.9403842222222222
+        },
+        {
+          "totalMs": 8.37325,
+          "iterations": 9,
+          "msPerIteration": 0.9303611111111112
+        },
+        {
+          "totalMs": 8.51175,
+          "iterations": 9,
+          "msPerIteration": 0.9457499999999999
+        },
+        {
+          "totalMs": 8.513833,
+          "iterations": 9,
+          "msPerIteration": 0.9459814444444444
+        },
+        {
+          "totalMs": 8.369667,
+          "iterations": 9,
+          "msPerIteration": 0.929963
+        },
+        {
+          "totalMs": 8.222125,
+          "iterations": 9,
+          "msPerIteration": 0.9135694444444444
+        },
+        {
+          "totalMs": 8.283041,
+          "iterations": 9,
+          "msPerIteration": 0.920337888888889
+        }
+      ],
+      "summary": {
+        "medianMs": 0.9303611111111112,
+        "p95Ms": 0.9459814444444444,
+        "minMs": 0.9135694444444444,
+        "maxMs": 0.9459814444444444,
+        "meanMs": 0.9323353015873016
+      },
+      "validation": {
+        "providerId": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "exact",
+        "status": "exact",
+        "differences": []
+      }
+    },
+    {
+      "caseId": "pld-k2-order1-pca4",
+      "provider": {
+        "id": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "runtime": "Bun 1.3.11",
+        "gitRevision": "c6ab61a0d21c22d992bee42e742ef5e65d825c70",
+        "sourceFingerprint": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "adapterFingerprint": "a74ec9aa5c6fcedb26c186e1b0148706049350bb42549686f159cbe3b70d94e9",
+        "dependencyLockSha256": "d2aca612563c204a94ebb19cb2a96a906da1847e7bb01779de3d56006e83f115",
+        "timingBoundary": "production numerical API; excludes engine snapshots, workers, parsing, IO and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 151.72029099999997,
+          "iterations": 1,
+          "msPerIteration": 151.72029099999997
+        },
+        {
+          "totalMs": 188.35762500000004,
+          "iterations": 1,
+          "msPerIteration": 188.35762500000004
+        },
+        {
+          "totalMs": 308.50537499999996,
+          "iterations": 1,
+          "msPerIteration": 308.50537499999996
+        },
+        {
+          "totalMs": 305.5010830000001,
+          "iterations": 1,
+          "msPerIteration": 305.5010830000001
+        },
+        {
+          "totalMs": 175.43250000000012,
+          "iterations": 1,
+          "msPerIteration": 175.43250000000012
+        },
+        {
+          "totalMs": 156.020708,
+          "iterations": 1,
+          "msPerIteration": 156.020708
+        },
+        {
+          "totalMs": 149.57025,
+          "iterations": 1,
+          "msPerIteration": 149.57025
+        }
+      ],
+      "summary": {
+        "medianMs": 175.43250000000012,
+        "p95Ms": 308.50537499999996,
+        "minMs": 149.57025,
+        "maxMs": 308.50537499999996,
+        "meanMs": 205.0154045714286
+      },
+      "validation": {
+        "providerId": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "exact",
+        "status": "exact",
+        "differences": []
+      }
+    },
+    {
+      "caseId": "pld-k2-order1-pca4",
+      "provider": {
+        "id": "lightkurve",
+        "version": "2.6.0",
+        "runtime": "CPython 3.12.8"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 28.849667,
+          "iterations": 1,
+          "msPerIteration": 28.849667
+        },
+        {
+          "totalMs": 27.910125,
+          "iterations": 1,
+          "msPerIteration": 27.910125
+        },
+        {
+          "totalMs": 27.279042,
+          "iterations": 1,
+          "msPerIteration": 27.279042
+        },
+        {
+          "totalMs": 28.048416,
+          "iterations": 1,
+          "msPerIteration": 28.048416
+        },
+        {
+          "totalMs": 27.725708,
+          "iterations": 1,
+          "msPerIteration": 27.725708
+        },
+        {
+          "totalMs": 27.941625,
+          "iterations": 1,
+          "msPerIteration": 27.941625
+        },
+        {
+          "totalMs": 27.235584,
+          "iterations": 1,
+          "msPerIteration": 27.235584
+        }
+      ],
+      "summary": {
+        "medianMs": 27.910125,
+        "p95Ms": 28.849667,
+        "minMs": 27.235584,
+        "maxMs": 28.849667,
+        "meanMs": 27.855738142857142
+      },
+      "validation": {
+        "status": "reference",
+        "referenceProviderId": "lightkurve"
+      }
+    },
+    {
+      "caseId": "pld-k2-order1-pca4",
+      "provider": {
+        "id": "rust",
+        "version": "0.1.0",
+        "runtime": "Rust native (aarch64)",
+        "timingBoundary": "native Rust algorithm API; excludes JSON parsing, IO, and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 23.849833,
+          "iterations": 13,
+          "msPerIteration": 1.8346025384615385
+        },
+        {
+          "totalMs": 23.691375,
+          "iterations": 13,
+          "msPerIteration": 1.8224134615384615
+        },
+        {
+          "totalMs": 23.857333,
+          "iterations": 13,
+          "msPerIteration": 1.8351794615384616
+        },
+        {
+          "totalMs": 26.691708000000002,
+          "iterations": 13,
+          "msPerIteration": 2.0532083076923078
+        },
+        {
+          "totalMs": 25.482582999999998,
+          "iterations": 13,
+          "msPerIteration": 1.9601986923076922
+        },
+        {
+          "totalMs": 41.902541,
+          "iterations": 13,
+          "msPerIteration": 3.2232723846153846
+        },
+        {
+          "totalMs": 34.658375,
+          "iterations": 13,
+          "msPerIteration": 2.666028846153846
+        }
+      ],
+      "summary": {
+        "medianMs": 1.9601986923076922,
+        "p95Ms": 3.2232723846153846,
+        "minMs": 1.8224134615384615,
+        "maxMs": 3.2232723846153846,
+        "meanMs": 2.199271956043956
+      },
+      "validation": {
+        "providerId": "rust",
+        "version": "0.1.0",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "exact",
+        "status": "exact",
+        "differences": []
+      }
+    },
+    {
+      "caseId": "pld-k2-order1-pca4",
+      "provider": {
+        "id": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "runtime": "CPython 3.12.8 + fast-anything PyO3",
+        "timingBoundary": "Python API with fast-anything PyO3 Rust hot-path ports; excludes JSON decoding and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 23.395083,
+          "iterations": 9,
+          "msPerIteration": 2.5994536666666668
+        },
+        {
+          "totalMs": 22.815417,
+          "iterations": 9,
+          "msPerIteration": 2.5350463333333333
+        },
+        {
+          "totalMs": 23.184625,
+          "iterations": 9,
+          "msPerIteration": 2.5760694444444443
+        },
+        {
+          "totalMs": 23.173417,
+          "iterations": 9,
+          "msPerIteration": 2.574824111111111
+        },
+        {
+          "totalMs": 22.852541,
+          "iterations": 9,
+          "msPerIteration": 2.539171222222222
+        },
+        {
+          "totalMs": 22.790916,
+          "iterations": 9,
+          "msPerIteration": 2.532324
+        },
+        {
+          "totalMs": 22.717333,
+          "iterations": 9,
+          "msPerIteration": 2.5241481111111113
+        }
+      ],
+      "summary": {
+        "medianMs": 2.539171222222222,
+        "p95Ms": 2.5994536666666668,
+        "minMs": 2.5241481111111113,
+        "maxMs": 2.5994536666666668,
+        "meanMs": 2.5544338412698413
+      },
+      "validation": {
+        "providerId": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "exact",
+        "status": "exact",
+        "differences": []
+      }
+    },
+    {
+      "caseId": "sff-k2-windows20",
+      "provider": {
+        "id": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "runtime": "Bun 1.3.11",
+        "gitRevision": "c6ab61a0d21c22d992bee42e742ef5e65d825c70",
+        "sourceFingerprint": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "adapterFingerprint": "a74ec9aa5c6fcedb26c186e1b0148706049350bb42549686f159cbe3b70d94e9",
+        "dependencyLockSha256": "d2aca612563c204a94ebb19cb2a96a906da1847e7bb01779de3d56006e83f115",
+        "timingBoundary": "production numerical API; excludes engine snapshots, workers, parsing, IO and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 382.57033400000006,
+          "iterations": 1,
+          "msPerIteration": 382.57033400000006
+        },
+        {
+          "totalMs": 381.33520799999997,
+          "iterations": 1,
+          "msPerIteration": 381.33520799999997
+        },
+        {
+          "totalMs": 370.8895,
+          "iterations": 1,
+          "msPerIteration": 370.8895
+        },
+        {
+          "totalMs": 368.42554100000007,
+          "iterations": 1,
+          "msPerIteration": 368.42554100000007
+        },
+        {
+          "totalMs": 359.232209,
+          "iterations": 1,
+          "msPerIteration": 359.232209
+        },
+        {
+          "totalMs": 375.0395830000002,
+          "iterations": 1,
+          "msPerIteration": 375.0395830000002
+        },
+        {
+          "totalMs": 375.1715830000003,
+          "iterations": 1,
+          "msPerIteration": 375.1715830000003
+        }
+      ],
+      "summary": {
+        "medianMs": 375.0395830000002,
+        "p95Ms": 382.57033400000006,
+        "minMs": 359.232209,
+        "maxMs": 382.57033400000006,
+        "meanMs": 373.23770828571435
+      },
+      "validation": {
+        "providerId": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "exact",
+        "status": "exact",
+        "differences": []
+      }
+    },
+    {
+      "caseId": "sff-k2-windows20",
+      "provider": {
+        "id": "lightkurve",
+        "version": "2.6.0",
+        "runtime": "CPython 3.12.8"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 35.736542,
+          "iterations": 1,
+          "msPerIteration": 35.736542
+        },
+        {
+          "totalMs": 36.894958,
+          "iterations": 1,
+          "msPerIteration": 36.894958
+        },
+        {
+          "totalMs": 35.639916,
+          "iterations": 1,
+          "msPerIteration": 35.639916
+        },
+        {
+          "totalMs": 35.531,
+          "iterations": 1,
+          "msPerIteration": 35.531
+        },
+        {
+          "totalMs": 35.982625,
+          "iterations": 1,
+          "msPerIteration": 35.982625
+        },
+        {
+          "totalMs": 35.429917,
+          "iterations": 1,
+          "msPerIteration": 35.429917
+        },
+        {
+          "totalMs": 34.994875,
+          "iterations": 1,
+          "msPerIteration": 34.994875
+        }
+      ],
+      "summary": {
+        "medianMs": 35.639916,
+        "p95Ms": 36.894958,
+        "minMs": 34.994875,
+        "maxMs": 36.894958,
+        "meanMs": 35.74426185714286
+      },
+      "validation": {
+        "status": "reference",
+        "referenceProviderId": "lightkurve"
+      }
+    },
+    {
+      "caseId": "sff-k2-windows20",
+      "provider": {
+        "id": "rust",
+        "version": "0.1.0",
+        "runtime": "Rust native (aarch64)",
+        "timingBoundary": "native Rust algorithm API; excludes JSON parsing, IO, and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 25.4475,
+          "iterations": 7,
+          "msPerIteration": 3.635357142857143
+        },
+        {
+          "totalMs": 25.287750000000003,
+          "iterations": 7,
+          "msPerIteration": 3.612535714285715
+        },
+        {
+          "totalMs": 25.09925,
+          "iterations": 7,
+          "msPerIteration": 3.585607142857143
+        },
+        {
+          "totalMs": 25.328500000000002,
+          "iterations": 7,
+          "msPerIteration": 3.618357142857143
+        },
+        {
+          "totalMs": 25.211541,
+          "iterations": 7,
+          "msPerIteration": 3.6016487142857145
+        },
+        {
+          "totalMs": 25.156958,
+          "iterations": 7,
+          "msPerIteration": 3.593851142857143
+        },
+        {
+          "totalMs": 25.263625,
+          "iterations": 7,
+          "msPerIteration": 3.609089285714286
+        }
+      ],
+      "summary": {
+        "medianMs": 3.609089285714286,
+        "p95Ms": 3.635357142857143,
+        "minMs": 3.585607142857143,
+        "maxMs": 3.635357142857143,
+        "meanMs": 3.608063755102041
+      },
+      "validation": {
+        "providerId": "rust",
+        "version": "0.1.0",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "exact",
+        "status": "exact",
+        "differences": []
+      }
+    },
+    {
+      "caseId": "sff-k2-windows20",
+      "provider": {
+        "id": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "runtime": "CPython 3.12.8 + fast-anything PyO3",
+        "timingBoundary": "Python API with fast-anything PyO3 Rust hot-path ports; excludes JSON decoding and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 21.768,
+          "iterations": 6,
+          "msPerIteration": 3.628
+        },
+        {
+          "totalMs": 21.608792,
+          "iterations": 6,
+          "msPerIteration": 3.6014653333333335
+        },
+        {
+          "totalMs": 21.5455,
+          "iterations": 6,
+          "msPerIteration": 3.5909166666666668
+        },
+        {
+          "totalMs": 21.319208,
+          "iterations": 6,
+          "msPerIteration": 3.5532013333333334
+        },
+        {
+          "totalMs": 21.283667,
+          "iterations": 6,
+          "msPerIteration": 3.5472778333333337
+        },
+        {
+          "totalMs": 21.317459,
+          "iterations": 6,
+          "msPerIteration": 3.552909833333333
+        },
+        {
+          "totalMs": 21.641375,
+          "iterations": 6,
+          "msPerIteration": 3.606895833333333
+        }
+      ],
+      "summary": {
+        "medianMs": 3.5909166666666668,
+        "p95Ms": 3.628,
+        "minMs": 3.5472778333333337,
+        "maxMs": 3.628,
+        "meanMs": 3.582952404761905
+      },
+      "validation": {
+        "providerId": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "exact",
+        "status": "exact",
+        "differences": []
+      }
+    },
+    {
+      "caseId": "cbv-kepler-gaussian8",
+      "provider": {
+        "id": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "runtime": "Bun 1.3.11",
+        "gitRevision": "c6ab61a0d21c22d992bee42e742ef5e65d825c70",
+        "sourceFingerprint": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "adapterFingerprint": "a74ec9aa5c6fcedb26c186e1b0148706049350bb42549686f159cbe3b70d94e9",
+        "dependencyLockSha256": "d2aca612563c204a94ebb19cb2a96a906da1847e7bb01779de3d56006e83f115",
+        "timingBoundary": "production numerical API; excludes engine snapshots, workers, parsing, IO and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 20.917833,
+          "iterations": 2,
+          "msPerIteration": 10.4589165
+        },
+        {
+          "totalMs": 19.942417000000006,
+          "iterations": 2,
+          "msPerIteration": 9.971208500000003
+        },
+        {
+          "totalMs": 20.570333000000005,
+          "iterations": 2,
+          "msPerIteration": 10.285166500000003
+        },
+        {
+          "totalMs": 19.180999999999983,
+          "iterations": 2,
+          "msPerIteration": 9.590499999999992
+        },
+        {
+          "totalMs": 18.821875000000006,
+          "iterations": 2,
+          "msPerIteration": 9.410937500000003
+        },
+        {
+          "totalMs": 19.204915999999997,
+          "iterations": 2,
+          "msPerIteration": 9.602457999999999
+        },
+        {
+          "totalMs": 18.284958999999986,
+          "iterations": 2,
+          "msPerIteration": 9.142479499999993
+        }
+      ],
+      "summary": {
+        "medianMs": 9.602457999999999,
+        "p95Ms": 10.4589165,
+        "minMs": 9.142479499999993,
+        "maxMs": 10.4589165,
+        "meanMs": 9.78023807142857
+      },
+      "validation": {
+        "providerId": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "exact",
+        "status": "exact",
+        "differences": []
+      }
+    },
+    {
+      "caseId": "cbv-kepler-gaussian8",
+      "provider": {
+        "id": "lightkurve",
+        "version": "2.6.0",
+        "runtime": "CPython 3.12.8"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 19.778291,
+          "iterations": 7,
+          "msPerIteration": 2.8254701428571427
+        },
+        {
+          "totalMs": 18.984791,
+          "iterations": 7,
+          "msPerIteration": 2.712113
+        },
+        {
+          "totalMs": 19.073083,
+          "iterations": 7,
+          "msPerIteration": 2.724726142857143
+        },
+        {
+          "totalMs": 19.808792,
+          "iterations": 7,
+          "msPerIteration": 2.8298274285714284
+        },
+        {
+          "totalMs": 18.831084,
+          "iterations": 7,
+          "msPerIteration": 2.6901548571428573
+        },
+        {
+          "totalMs": 19.249167,
+          "iterations": 7,
+          "msPerIteration": 2.749881
+        },
+        {
+          "totalMs": 19.103958,
+          "iterations": 7,
+          "msPerIteration": 2.729136857142857
+        }
+      ],
+      "summary": {
+        "medianMs": 2.729136857142857,
+        "p95Ms": 2.8298274285714284,
+        "minMs": 2.6901548571428573,
+        "maxMs": 2.8298274285714284,
+        "meanMs": 2.751615632653061
+      },
+      "validation": {
+        "status": "reference",
+        "referenceProviderId": "lightkurve"
+      }
+    },
+    {
+      "caseId": "cbv-kepler-gaussian8",
+      "provider": {
+        "id": "rust",
+        "version": "0.1.0",
+        "runtime": "Rust native (aarch64)",
+        "timingBoundary": "native Rust algorithm API; excludes JSON parsing, IO, and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 6.801833,
+          "iterations": 384,
+          "msPerIteration": 0.017713106770833334
+        },
+        {
+          "totalMs": 6.736292,
+          "iterations": 384,
+          "msPerIteration": 0.017542427083333333
+        },
+        {
+          "totalMs": 6.810959,
+          "iterations": 384,
+          "msPerIteration": 0.017736872395833336
+        },
+        {
+          "totalMs": 6.8382499999999995,
+          "iterations": 384,
+          "msPerIteration": 0.017807942708333333
+        },
+        {
+          "totalMs": 6.831584,
+          "iterations": 384,
+          "msPerIteration": 0.017790583333333335
+        },
+        {
+          "totalMs": 6.822125,
+          "iterations": 384,
+          "msPerIteration": 0.017765950520833334
+        },
+        {
+          "totalMs": 6.828084,
+          "iterations": 384,
+          "msPerIteration": 0.017781468749999998
+        }
+      ],
+      "summary": {
+        "medianMs": 0.017765950520833334,
+        "p95Ms": 0.017807942708333333,
+        "minMs": 0.017542427083333333,
+        "maxMs": 0.017807942708333333,
+        "meanMs": 0.017734050223214285
+      },
+      "validation": {
+        "providerId": "rust",
+        "version": "0.1.0",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "exact",
+        "status": "exact",
+        "differences": []
+      }
+    },
+    {
+      "caseId": "cbv-kepler-gaussian8",
+      "provider": {
+        "id": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "runtime": "CPython 3.12.8 + fast-anything PyO3",
+        "timingBoundary": "Python API with fast-anything PyO3 Rust hot-path ports; excludes JSON decoding and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 9.241334,
+          "iterations": 91,
+          "msPerIteration": 0.10155312087912088
+        },
+        {
+          "totalMs": 9.300667,
+          "iterations": 91,
+          "msPerIteration": 0.10220513186813188
+        },
+        {
+          "totalMs": 9.394416,
+          "iterations": 91,
+          "msPerIteration": 0.10323534065934066
+        },
+        {
+          "totalMs": 9.363667,
+          "iterations": 91,
+          "msPerIteration": 0.10289743956043955
+        },
+        {
+          "totalMs": 9.348459,
+          "iterations": 91,
+          "msPerIteration": 0.10273031868131868
+        },
+        {
+          "totalMs": 9.18425,
+          "iterations": 91,
+          "msPerIteration": 0.10092582417582419
+        },
+        {
+          "totalMs": 9.23725,
+          "iterations": 91,
+          "msPerIteration": 0.10150824175824175
+        }
+      ],
+      "summary": {
+        "medianMs": 0.10220513186813188,
+        "p95Ms": 0.10323534065934066,
+        "minMs": 0.10092582417582419,
+        "maxMs": 0.10323534065934066,
+        "meanMs": 0.10215077394034537
+      },
+      "validation": {
+        "providerId": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "exact",
+        "status": "exact",
+        "differences": []
+      }
+    },
+    {
+      "caseId": "flatten-tess-window101",
+      "provider": {
+        "id": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "runtime": "Bun 1.3.11",
+        "gitRevision": "c6ab61a0d21c22d992bee42e742ef5e65d825c70",
+        "sourceFingerprint": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "adapterFingerprint": "a74ec9aa5c6fcedb26c186e1b0148706049350bb42549686f159cbe3b70d94e9",
+        "dependencyLockSha256": "d2aca612563c204a94ebb19cb2a96a906da1847e7bb01779de3d56006e83f115",
+        "timingBoundary": "production numerical API; excludes engine snapshots, workers, parsing, IO and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 17.479165999999992,
+          "iterations": 2,
+          "msPerIteration": 8.739582999999996
+        },
+        {
+          "totalMs": 14.752541999999991,
+          "iterations": 2,
+          "msPerIteration": 7.376270999999996
+        },
+        {
+          "totalMs": 12.878167000000005,
+          "iterations": 2,
+          "msPerIteration": 6.439083500000002
+        },
+        {
+          "totalMs": 15.686624999999992,
+          "iterations": 2,
+          "msPerIteration": 7.843312499999996
+        },
+        {
+          "totalMs": 11.901499999999999,
+          "iterations": 2,
+          "msPerIteration": 5.950749999999999
+        },
+        {
+          "totalMs": 11.06387500000001,
+          "iterations": 2,
+          "msPerIteration": 5.531937500000005
+        },
+        {
+          "totalMs": 10.958166000000006,
+          "iterations": 2,
+          "msPerIteration": 5.479083000000003
+        }
+      ],
+      "summary": {
+        "medianMs": 6.439083500000002,
+        "p95Ms": 8.739582999999996,
+        "minMs": 5.479083000000003,
+        "maxMs": 8.739582999999996,
+        "meanMs": 6.765717214285714
+      },
+      "validation": {
+        "providerId": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.flux",
+            "length": 4096,
+            "differingCount": 4073,
+            "maxAbsDiff": 1.532107773982716e-13,
+            "maxRelDiff": 1.5302423794520314e-13,
+            "tolerance": {
+              "rtol": 1e-11,
+              "atol": 1e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.fluxError",
+            "length": 4096,
+            "differingCount": 4077,
+            "maxAbsDiff": 1.2717691483254967e-16,
+            "maxRelDiff": 1.529644465454011e-13,
+            "tolerance": {
+              "rtol": 1e-11,
+              "atol": 1e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.trend",
+            "length": 4096,
+            "differingCount": 4077,
+            "maxAbsDiff": 3.536115400493145e-9,
+            "maxRelDiff": 1.529309490176071e-13,
+            "tolerance": {
+              "rtol": 1e-11,
+              "atol": 1e-12
+            }
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "flatten-tess-window101",
+      "provider": {
+        "id": "lightkurve",
+        "version": "2.6.0",
+        "runtime": "CPython 3.12.8"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 9.198791,
+          "iterations": 3,
+          "msPerIteration": 3.0662636666666665
+        },
+        {
+          "totalMs": 9.347917,
+          "iterations": 3,
+          "msPerIteration": 3.1159723333333336
+        },
+        {
+          "totalMs": 8.951292,
+          "iterations": 3,
+          "msPerIteration": 2.9837640000000003
+        },
+        {
+          "totalMs": 8.994417,
+          "iterations": 3,
+          "msPerIteration": 2.998139
+        },
+        {
+          "totalMs": 8.87475,
+          "iterations": 3,
+          "msPerIteration": 2.95825
+        },
+        {
+          "totalMs": 8.998167,
+          "iterations": 3,
+          "msPerIteration": 2.9993890000000003
+        },
+        {
+          "totalMs": 8.706916,
+          "iterations": 3,
+          "msPerIteration": 2.902305333333333
+        }
+      ],
+      "summary": {
+        "medianMs": 2.998139,
+        "p95Ms": 3.1159723333333336,
+        "minMs": 2.902305333333333,
+        "maxMs": 3.1159723333333336,
+        "meanMs": 3.0034404761904763
+      },
+      "validation": {
+        "status": "reference",
+        "referenceProviderId": "lightkurve"
+      }
+    },
+    {
+      "caseId": "flatten-tess-window101",
+      "provider": {
+        "id": "rust",
+        "version": "0.1.0",
+        "runtime": "Rust native (aarch64)",
+        "timingBoundary": "native Rust algorithm API; excludes JSON parsing, IO, and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 21.229333,
+          "iterations": 148,
+          "msPerIteration": 0.1434414391891892
+        },
+        {
+          "totalMs": 21.254667,
+          "iterations": 148,
+          "msPerIteration": 0.14361261486486487
+        },
+        {
+          "totalMs": 21.06925,
+          "iterations": 148,
+          "msPerIteration": 0.1423597972972973
+        },
+        {
+          "totalMs": 21.526540999999998,
+          "iterations": 148,
+          "msPerIteration": 0.14544960135135135
+        },
+        {
+          "totalMs": 21.444625,
+          "iterations": 148,
+          "msPerIteration": 0.14489611486486487
+        },
+        {
+          "totalMs": 21.516125,
+          "iterations": 148,
+          "msPerIteration": 0.14537922297297295
+        },
+        {
+          "totalMs": 21.2085,
+          "iterations": 148,
+          "msPerIteration": 0.14330067567567567
+        }
+      ],
+      "summary": {
+        "medianMs": 0.14361261486486487,
+        "p95Ms": 0.14544960135135135,
+        "minMs": 0.1423597972972973,
+        "maxMs": 0.14544960135135135,
+        "meanMs": 0.14406278088803087
+      },
+      "validation": {
+        "providerId": "rust",
+        "version": "0.1.0",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.flux",
+            "length": 4096,
+            "differingCount": 4063,
+            "maxAbsDiff": 1.5298873279334657e-13,
+            "maxRelDiff": 1.5280246368731154e-13,
+            "tolerance": {
+              "rtol": 1e-11,
+              "atol": 1e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.fluxError",
+            "length": 4096,
+            "differingCount": 4070,
+            "maxAbsDiff": 1.2717691483254967e-16,
+            "maxRelDiff": 1.528166151707741e-13,
+            "tolerance": {
+              "rtol": 1e-11,
+              "atol": 1e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.trend",
+            "length": 4096,
+            "differingCount": 4070,
+            "maxAbsDiff": 3.536115400493145e-9,
+            "maxRelDiff": 1.5272568390693672e-13,
+            "tolerance": {
+              "rtol": 1e-11,
+              "atol": 1e-12
+            }
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "flatten-tess-window101",
+      "provider": {
+        "id": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "runtime": "CPython 3.12.8 + fast-anything PyO3",
+        "timingBoundary": "Python API with fast-anything PyO3 Rust hot-path ports; excludes JSON decoding and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 21.8145,
+          "iterations": 71,
+          "msPerIteration": 0.3072464788732394
+        },
+        {
+          "totalMs": 21.741459,
+          "iterations": 71,
+          "msPerIteration": 0.30621773239436617
+        },
+        {
+          "totalMs": 22.793458,
+          "iterations": 71,
+          "msPerIteration": 0.3210346197183099
+        },
+        {
+          "totalMs": 21.808542,
+          "iterations": 71,
+          "msPerIteration": 0.3071625633802817
+        },
+        {
+          "totalMs": 21.755459,
+          "iterations": 71,
+          "msPerIteration": 0.30641491549295774
+        },
+        {
+          "totalMs": 21.6655,
+          "iterations": 71,
+          "msPerIteration": 0.30514788732394366
+        },
+        {
+          "totalMs": 21.772083,
+          "iterations": 71,
+          "msPerIteration": 0.30664905633802814
+        }
+      ],
+      "summary": {
+        "medianMs": 0.30664905633802814,
+        "p95Ms": 0.3210346197183099,
+        "minMs": 0.30514788732394366,
+        "maxMs": 0.3210346197183099,
+        "meanMs": 0.3085533219315895
+      },
+      "validation": {
+        "providerId": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.flux",
+            "length": 4096,
+            "differingCount": 4076,
+            "maxAbsDiff": 1.5298873279334657e-13,
+            "maxRelDiff": 1.5280246368731154e-13,
+            "tolerance": {
+              "rtol": 1e-11,
+              "atol": 1e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.fluxError",
+            "length": 4096,
+            "differingCount": 4080,
+            "maxAbsDiff": 1.2728533504979822e-16,
+            "maxRelDiff": 1.528166151707741e-13,
+            "tolerance": {
+              "rtol": 1e-11,
+              "atol": 1e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.trend",
+            "length": 4096,
+            "differingCount": 4080,
+            "maxAbsDiff": 3.536115400493145e-9,
+            "maxRelDiff": 1.5273292486332041e-13,
+            "tolerance": {
+              "rtol": 1e-11,
+              "atol": 1e-12
+            }
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "flatten-tess-window301",
+      "provider": {
+        "id": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "runtime": "Bun 1.3.11",
+        "gitRevision": "c6ab61a0d21c22d992bee42e742ef5e65d825c70",
+        "sourceFingerprint": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "adapterFingerprint": "a74ec9aa5c6fcedb26c186e1b0148706049350bb42549686f159cbe3b70d94e9",
+        "dependencyLockSha256": "d2aca612563c204a94ebb19cb2a96a906da1847e7bb01779de3d56006e83f115",
+        "timingBoundary": "production numerical API; excludes engine snapshots, workers, parsing, IO and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 25.63220899999999,
+          "iterations": 1,
+          "msPerIteration": 25.63220899999999
+        },
+        {
+          "totalMs": 23.339749999999995,
+          "iterations": 1,
+          "msPerIteration": 23.339749999999995
+        },
+        {
+          "totalMs": 20.531374999999983,
+          "iterations": 1,
+          "msPerIteration": 20.531374999999983
+        },
+        {
+          "totalMs": 28.63808400000002,
+          "iterations": 1,
+          "msPerIteration": 28.63808400000002
+        },
+        {
+          "totalMs": 17.649833,
+          "iterations": 1,
+          "msPerIteration": 17.649833
+        },
+        {
+          "totalMs": 18.990125000000006,
+          "iterations": 1,
+          "msPerIteration": 18.990125000000006
+        },
+        {
+          "totalMs": 17.772041,
+          "iterations": 1,
+          "msPerIteration": 17.772041
+        }
+      ],
+      "summary": {
+        "medianMs": 20.531374999999983,
+        "p95Ms": 28.63808400000002,
+        "minMs": 17.649833,
+        "maxMs": 28.63808400000002,
+        "meanMs": 21.793345285714285
+      },
+      "validation": {
+        "providerId": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.flux",
+            "length": 4096,
+            "differingCount": 3990,
+            "maxAbsDiff": 2.190247982980509e-12,
+            "maxRelDiff": 2.1855203519529944e-12,
+            "tolerance": {
+              "rtol": 1e-10,
+              "atol": 1e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.fluxError",
+            "length": 4096,
+            "differingCount": 4014,
+            "maxAbsDiff": 1.796522999808481e-15,
+            "maxRelDiff": 2.1855568621635532e-12,
+            "tolerance": {
+              "rtol": 1e-10,
+              "atol": 1e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.trend",
+            "length": 4096,
+            "differingCount": 4014,
+            "maxAbsDiff": 5.060428520664573e-8,
+            "maxRelDiff": 2.1855382047129687e-12,
+            "tolerance": {
+              "rtol": 1e-10,
+              "atol": 1e-12
+            }
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "flatten-tess-window301",
+      "provider": {
+        "id": "lightkurve",
+        "version": "2.6.0",
+        "runtime": "CPython 3.12.8"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 19.655,
+          "iterations": 5,
+          "msPerIteration": 3.931
+        },
+        {
+          "totalMs": 19.593542,
+          "iterations": 5,
+          "msPerIteration": 3.9187084
+        },
+        {
+          "totalMs": 19.162,
+          "iterations": 5,
+          "msPerIteration": 3.8324
+        },
+        {
+          "totalMs": 18.840417,
+          "iterations": 5,
+          "msPerIteration": 3.7680833999999996
+        },
+        {
+          "totalMs": 19.048458,
+          "iterations": 5,
+          "msPerIteration": 3.8096916
+        },
+        {
+          "totalMs": 19.407083,
+          "iterations": 5,
+          "msPerIteration": 3.8814166
+        },
+        {
+          "totalMs": 18.854792,
+          "iterations": 5,
+          "msPerIteration": 3.7709584
+        }
+      ],
+      "summary": {
+        "medianMs": 3.8324,
+        "p95Ms": 3.931,
+        "minMs": 3.7680833999999996,
+        "maxMs": 3.931,
+        "meanMs": 3.8446083428571427
+      },
+      "validation": {
+        "status": "reference",
+        "referenceProviderId": "lightkurve"
+      }
+    },
+    {
+      "caseId": "flatten-tess-window301",
+      "provider": {
+        "id": "rust",
+        "version": "0.1.0",
+        "runtime": "Rust native (aarch64)",
+        "timingBoundary": "native Rust algorithm API; excludes JSON parsing, IO, and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 20.61275,
+          "iterations": 127,
+          "msPerIteration": 0.1623051181102362
+        },
+        {
+          "totalMs": 20.676917,
+          "iterations": 127,
+          "msPerIteration": 0.16281037007874016
+        },
+        {
+          "totalMs": 20.605709,
+          "iterations": 127,
+          "msPerIteration": 0.16224967716535435
+        },
+        {
+          "totalMs": 20.689125,
+          "iterations": 127,
+          "msPerIteration": 0.16290649606299212
+        },
+        {
+          "totalMs": 20.58925,
+          "iterations": 127,
+          "msPerIteration": 0.1621200787401575
+        },
+        {
+          "totalMs": 20.453,
+          "iterations": 127,
+          "msPerIteration": 0.16104724409448817
+        },
+        {
+          "totalMs": 20.374042,
+          "iterations": 127,
+          "msPerIteration": 0.16042552755905512
+        }
+      ],
+      "summary": {
+        "medianMs": 0.16224967716535435,
+        "p95Ms": 0.16290649606299212,
+        "minMs": 0.16042552755905512,
+        "maxMs": 0.16290649606299212,
+        "meanMs": 0.16198064454443198
+      },
+      "validation": {
+        "providerId": "rust",
+        "version": "0.1.0",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.flux",
+            "length": 4096,
+            "differingCount": 3923,
+            "maxAbsDiff": 2.1895818491657337e-12,
+            "maxRelDiff": 2.184263943601283e-12,
+            "tolerance": {
+              "rtol": 1e-10,
+              "atol": 1e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.fluxError",
+            "length": 4096,
+            "differingCount": 3980,
+            "maxAbsDiff": 1.7964145795912323e-15,
+            "maxRelDiff": 2.1841513949130684e-12,
+            "tolerance": {
+              "rtol": 1e-10,
+              "atol": 1e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.trend",
+            "length": 4096,
+            "differingCount": 3980,
+            "maxAbsDiff": 5.0575181376188993e-8,
+            "maxRelDiff": 2.1841400500440252e-12,
+            "tolerance": {
+              "rtol": 1e-10,
+              "atol": 1e-12
+            }
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "flatten-tess-window301",
+      "provider": {
+        "id": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "runtime": "CPython 3.12.8 + fast-anything PyO3",
+        "timingBoundary": "Python API with fast-anything PyO3 Rust hot-path ports; excludes JSON decoding and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 24.354083,
+          "iterations": 76,
+          "msPerIteration": 0.32044846052631576
+        },
+        {
+          "totalMs": 24.277208,
+          "iterations": 76,
+          "msPerIteration": 0.3194369473684211
+        },
+        {
+          "totalMs": 24.352709,
+          "iterations": 76,
+          "msPerIteration": 0.3204303815789474
+        },
+        {
+          "totalMs": 24.314416,
+          "iterations": 76,
+          "msPerIteration": 0.3199265263157895
+        },
+        {
+          "totalMs": 24.262875,
+          "iterations": 76,
+          "msPerIteration": 0.3192483552631579
+        },
+        {
+          "totalMs": 24.306333,
+          "iterations": 76,
+          "msPerIteration": 0.31982017105263155
+        },
+        {
+          "totalMs": 24.41075,
+          "iterations": 76,
+          "msPerIteration": 0.3211940789473684
+        }
+      ],
+      "summary": {
+        "medianMs": 0.3199265263157895,
+        "p95Ms": 0.3211940789473684,
+        "minMs": 0.3192483552631579,
+        "maxMs": 0.3211940789473684,
+        "meanMs": 0.32007213157894737
+      },
+      "validation": {
+        "providerId": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.flux",
+            "length": 4096,
+            "differingCount": 3991,
+            "maxAbsDiff": 2.1895818491657337e-12,
+            "maxRelDiff": 2.184316404172192e-12,
+            "tolerance": {
+              "rtol": 1e-10,
+              "atol": 1e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.fluxError",
+            "length": 4096,
+            "differingCount": 4014,
+            "maxAbsDiff": 1.7964145795912323e-15,
+            "maxRelDiff": 2.184227147079696e-12,
+            "tolerance": {
+              "rtol": 1e-10,
+              "atol": 1e-12
+            }
+          },
+          {
+            "field": "validationOutput.fields.trend",
+            "length": 4096,
+            "differingCount": 4014,
+            "maxAbsDiff": 5.0575181376188993e-8,
+            "maxRelDiff": 2.1842308757830864e-12,
+            "tolerance": {
+              "rtol": 1e-10,
+              "atol": 1e-12
+            }
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bls-tess-grid1024",
+      "provider": {
+        "id": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "runtime": "Bun 1.3.11",
+        "gitRevision": "c6ab61a0d21c22d992bee42e742ef5e65d825c70",
+        "sourceFingerprint": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "adapterFingerprint": "a74ec9aa5c6fcedb26c186e1b0148706049350bb42549686f159cbe3b70d94e9",
+        "dependencyLockSha256": "d2aca612563c204a94ebb19cb2a96a906da1847e7bb01779de3d56006e83f115",
+        "timingBoundary": "production numerical API; excludes engine snapshots, workers, parsing, IO and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 117.3375,
+          "iterations": 1,
+          "msPerIteration": 117.3375
+        },
+        {
+          "totalMs": 117.12,
+          "iterations": 1,
+          "msPerIteration": 117.12
+        },
+        {
+          "totalMs": 118.10562499999997,
+          "iterations": 1,
+          "msPerIteration": 118.10562499999997
+        },
+        {
+          "totalMs": 117.61062500000003,
+          "iterations": 1,
+          "msPerIteration": 117.61062500000003
+        },
+        {
+          "totalMs": 117.279041,
+          "iterations": 1,
+          "msPerIteration": 117.279041
+        },
+        {
+          "totalMs": 116.92170899999996,
+          "iterations": 1,
+          "msPerIteration": 116.92170899999996
+        },
+        {
+          "totalMs": 117.30549999999994,
+          "iterations": 1,
+          "msPerIteration": 117.30549999999994
+        }
+      ],
+      "summary": {
+        "medianMs": 117.30549999999994,
+        "p95Ms": 118.10562499999997,
+        "minMs": 116.92170899999996,
+        "maxMs": 118.10562499999997,
+        "meanMs": 117.38285714285712
+      },
+      "validation": {
+        "providerId": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "exact",
+        "status": "exact",
+        "differences": []
+      }
+    },
+    {
+      "caseId": "bls-tess-grid1024",
+      "provider": {
+        "id": "lightkurve",
+        "version": "2.6.0",
+        "runtime": "CPython 3.12.8"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 9.71075,
+          "iterations": 1,
+          "msPerIteration": 9.71075
+        },
+        {
+          "totalMs": 9.495084,
+          "iterations": 1,
+          "msPerIteration": 9.495084
+        },
+        {
+          "totalMs": 9.532833,
+          "iterations": 1,
+          "msPerIteration": 9.532833
+        },
+        {
+          "totalMs": 9.457417,
+          "iterations": 1,
+          "msPerIteration": 9.457417
+        },
+        {
+          "totalMs": 9.413583,
+          "iterations": 1,
+          "msPerIteration": 9.413583
+        },
+        {
+          "totalMs": 9.386959,
+          "iterations": 1,
+          "msPerIteration": 9.386959
+        },
+        {
+          "totalMs": 9.36625,
+          "iterations": 1,
+          "msPerIteration": 9.36625
+        }
+      ],
+      "summary": {
+        "medianMs": 9.457417,
+        "p95Ms": 9.71075,
+        "minMs": 9.36625,
+        "maxMs": 9.71075,
+        "meanMs": 9.480410857142857
+      },
+      "validation": {
+        "status": "reference",
+        "referenceProviderId": "lightkurve"
+      }
+    },
+    {
+      "caseId": "bls-tess-grid1024",
+      "provider": {
+        "id": "rust",
+        "version": "0.1.0",
+        "runtime": "Rust native (aarch64)",
+        "timingBoundary": "native Rust algorithm API; excludes JSON parsing, IO, and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 24.7565,
+          "iterations": 9,
+          "msPerIteration": 2.750722222222222
+        },
+        {
+          "totalMs": 24.441584,
+          "iterations": 9,
+          "msPerIteration": 2.7157315555555552
+        },
+        {
+          "totalMs": 24.195041,
+          "iterations": 9,
+          "msPerIteration": 2.688337888888889
+        },
+        {
+          "totalMs": 26.034292,
+          "iterations": 9,
+          "msPerIteration": 2.8926991111111113
+        },
+        {
+          "totalMs": 24.630791,
+          "iterations": 9,
+          "msPerIteration": 2.7367545555555552
+        },
+        {
+          "totalMs": 24.779916999999998,
+          "iterations": 9,
+          "msPerIteration": 2.7533241111111106
+        },
+        {
+          "totalMs": 24.511000000000003,
+          "iterations": 9,
+          "msPerIteration": 2.7234444444444446
+        }
+      ],
+      "summary": {
+        "medianMs": 2.7367545555555552,
+        "p95Ms": 2.8926991111111113,
+        "minMs": 2.688337888888889,
+        "maxMs": 2.8926991111111113,
+        "meanMs": 2.7515734126984124
+      },
+      "validation": {
+        "providerId": "rust",
+        "version": "0.1.0",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "exact",
+        "status": "exact",
+        "differences": []
+      }
+    },
+    {
+      "caseId": "bls-tess-grid1024",
+      "provider": {
+        "id": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "runtime": "CPython 3.12.8 + fast-anything PyO3",
+        "timingBoundary": "Python API with fast-anything PyO3 Rust hot-path ports; excludes JSON decoding and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 27.470125,
+          "iterations": 6,
+          "msPerIteration": 4.578354166666666
+        },
+        {
+          "totalMs": 27.446875,
+          "iterations": 6,
+          "msPerIteration": 4.574479166666666
+        },
+        {
+          "totalMs": 27.025,
+          "iterations": 6,
+          "msPerIteration": 4.504166666666666
+        },
+        {
+          "totalMs": 26.975125,
+          "iterations": 6,
+          "msPerIteration": 4.495854166666667
+        },
+        {
+          "totalMs": 26.662125,
+          "iterations": 6,
+          "msPerIteration": 4.4436875
+        },
+        {
+          "totalMs": 27.5385,
+          "iterations": 6,
+          "msPerIteration": 4.5897499999999996
+        },
+        {
+          "totalMs": 26.795708,
+          "iterations": 6,
+          "msPerIteration": 4.465951333333334
+        }
+      ],
+      "summary": {
+        "medianMs": 4.504166666666666,
+        "p95Ms": 4.5897499999999996,
+        "minMs": 4.4436875,
+        "maxMs": 4.5897499999999996,
+        "meanMs": 4.521749
+      },
+      "validation": {
+        "providerId": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "exact",
+        "status": "exact",
+        "differences": []
+      }
+    },
+    {
+      "caseId": "lomb-scargle-tess-grid1024",
+      "provider": {
+        "id": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "runtime": "Bun 1.3.11",
+        "gitRevision": "c6ab61a0d21c22d992bee42e742ef5e65d825c70",
+        "sourceFingerprint": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "adapterFingerprint": "a74ec9aa5c6fcedb26c186e1b0148706049350bb42549686f159cbe3b70d94e9",
+        "dependencyLockSha256": "d2aca612563c204a94ebb19cb2a96a906da1847e7bb01779de3d56006e83f115",
+        "timingBoundary": "production numerical API; excludes engine snapshots, workers, parsing, IO and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 37.169957999999994,
+          "iterations": 1,
+          "msPerIteration": 37.169957999999994
+        },
+        {
+          "totalMs": 31.937167000000002,
+          "iterations": 1,
+          "msPerIteration": 31.937167000000002
+        },
+        {
+          "totalMs": 31.926915999999977,
+          "iterations": 1,
+          "msPerIteration": 31.926915999999977
+        },
+        {
+          "totalMs": 30.45958399999998,
+          "iterations": 1,
+          "msPerIteration": 30.45958399999998
+        },
+        {
+          "totalMs": 30.11175,
+          "iterations": 1,
+          "msPerIteration": 30.11175
+        },
+        {
+          "totalMs": 28.434291,
+          "iterations": 1,
+          "msPerIteration": 28.434291
+        },
+        {
+          "totalMs": 28.529166000000032,
+          "iterations": 1,
+          "msPerIteration": 28.529166000000032
+        }
+      ],
+      "summary": {
+        "medianMs": 30.45958399999998,
+        "p95Ms": 37.169957999999994,
+        "minMs": 28.434291,
+        "maxMs": 37.169957999999994,
+        "meanMs": 31.224118857142855
+      },
+      "validation": {
+        "providerId": "typescript",
+        "version": "61c83039aa7e860e89b2ed90d11b0bba87e628c9f7526f88310c05e60d5d2878",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.power",
+            "length": 1024,
+            "differingCount": 851,
+            "maxAbsDiff": 5.329070518200751e-15,
+            "maxRelDiff": 1.103911977721547e-14,
+            "tolerance": {
+              "rtol": 1e-12,
+              "atol": 1e-13
+            }
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "lomb-scargle-tess-grid1024",
+      "provider": {
+        "id": "lightkurve",
+        "version": "2.6.0",
+        "runtime": "CPython 3.12.8"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 6.408416,
+          "iterations": 1,
+          "msPerIteration": 6.408416
+        },
+        {
+          "totalMs": 6.061583,
+          "iterations": 1,
+          "msPerIteration": 6.061583
+        },
+        {
+          "totalMs": 7.496667,
+          "iterations": 1,
+          "msPerIteration": 7.496667
+        },
+        {
+          "totalMs": 5.960959,
+          "iterations": 1,
+          "msPerIteration": 5.960959
+        },
+        {
+          "totalMs": 5.712291,
+          "iterations": 1,
+          "msPerIteration": 5.712291
+        },
+        {
+          "totalMs": 6.064292,
+          "iterations": 1,
+          "msPerIteration": 6.064292
+        },
+        {
+          "totalMs": 5.952458,
+          "iterations": 1,
+          "msPerIteration": 5.952458
+        }
+      ],
+      "summary": {
+        "medianMs": 6.061583,
+        "p95Ms": 7.496667,
+        "minMs": 5.712291,
+        "maxMs": 7.496667,
+        "meanMs": 6.236666571428572
+      },
+      "validation": {
+        "status": "reference",
+        "referenceProviderId": "lightkurve"
+      }
+    },
+    {
+      "caseId": "lomb-scargle-tess-grid1024",
+      "provider": {
+        "id": "rust",
+        "version": "0.1.0",
+        "runtime": "Rust native (aarch64)",
+        "timingBoundary": "native Rust algorithm API; excludes JSON parsing, IO, and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 24.318042000000002,
+          "iterations": 45,
+          "msPerIteration": 0.5404009333333334
+        },
+        {
+          "totalMs": 24.100334,
+          "iterations": 45,
+          "msPerIteration": 0.5355629777777777
+        },
+        {
+          "totalMs": 24.030584,
+          "iterations": 45,
+          "msPerIteration": 0.5340129777777778
+        },
+        {
+          "totalMs": 24.823334,
+          "iterations": 45,
+          "msPerIteration": 0.5516296444444444
+        },
+        {
+          "totalMs": 23.681458,
+          "iterations": 45,
+          "msPerIteration": 0.5262546222222222
+        },
+        {
+          "totalMs": 23.730833,
+          "iterations": 45,
+          "msPerIteration": 0.5273518444444445
+        },
+        {
+          "totalMs": 23.624791,
+          "iterations": 45,
+          "msPerIteration": 0.5249953555555555
+        }
+      ],
+      "summary": {
+        "medianMs": 0.5340129777777778,
+        "p95Ms": 0.5516296444444444,
+        "minMs": 0.5249953555555555,
+        "maxMs": 0.5516296444444444,
+        "meanMs": 0.5343154793650794
+      },
+      "validation": {
+        "providerId": "rust",
+        "version": "0.1.0",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.power",
+            "length": 1024,
+            "differingCount": 925,
+            "maxAbsDiff": 7.105427357601002e-15,
+            "maxRelDiff": 1.3260291911484795e-14,
+            "tolerance": {
+              "rtol": 1e-12,
+              "atol": 1e-13
+            }
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "lomb-scargle-tess-grid1024",
+      "provider": {
+        "id": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "runtime": "CPython 3.12.8 + fast-anything PyO3",
+        "timingBoundary": "Python API with fast-anything PyO3 Rust hot-path ports; excludes JSON decoding and process startup"
+      },
+      "status": "ok",
+      "samples": [
+        {
+          "totalMs": 14.54125,
+          "iterations": 34,
+          "msPerIteration": 0.42768382352941176
+        },
+        {
+          "totalMs": 14.391583,
+          "iterations": 34,
+          "msPerIteration": 0.4232818529411765
+        },
+        {
+          "totalMs": 14.33875,
+          "iterations": 34,
+          "msPerIteration": 0.42172794117647056
+        },
+        {
+          "totalMs": 14.346542,
+          "iterations": 34,
+          "msPerIteration": 0.4219571176470588
+        },
+        {
+          "totalMs": 14.358334,
+          "iterations": 34,
+          "msPerIteration": 0.4223039411764706
+        },
+        {
+          "totalMs": 14.335709,
+          "iterations": 34,
+          "msPerIteration": 0.42163849999999997
+        },
+        {
+          "totalMs": 14.404625,
+          "iterations": 34,
+          "msPerIteration": 0.4236654411764706
+        }
+      ],
+      "summary": {
+        "medianMs": 0.4223039411764706,
+        "p95Ms": 0.42768382352941176,
+        "minMs": 0.42163849999999997,
+        "maxMs": 0.42768382352941176,
+        "meanMs": 0.4231798025210084
+      },
+      "validation": {
+        "providerId": "python-fast",
+        "version": "0.1.0-fast-anything",
+        "referenceProviderId": "lightkurve",
+        "referenceVersion": "2.6.0",
+        "policyMode": "tolerance",
+        "status": "within-tolerance",
+        "differences": [],
+        "toleratedFields": [
+          {
+            "field": "validationOutput.fields.power",
+            "length": 1024,
+            "differingCount": 1022,
+            "maxAbsDiff": 9.370282327836321e-13,
+            "maxRelDiff": 8.22046452743312e-13,
+            "tolerance": {
+              "rtol": 1e-12,
+              "atol": 1e-13
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "caseValidation": [
+    {
+      "caseId": "pld-kepler-default",
+      "referenceProviderId": "lightkurve",
+      "referenceVersion": "2.6.0",
+      "policy": {
+        "mode": "exact",
+        "fieldTolerances": {},
+        "optionalFields": []
+      },
+      "status": "exact"
+    },
+    {
+      "caseId": "pld-k2-order1-pca4",
+      "referenceProviderId": "lightkurve",
+      "referenceVersion": "2.6.0",
+      "policy": {
+        "mode": "exact",
+        "fieldTolerances": {},
+        "optionalFields": []
+      },
+      "status": "exact"
+    },
+    {
+      "caseId": "sff-k2-windows20",
+      "referenceProviderId": "lightkurve",
+      "referenceVersion": "2.6.0",
+      "policy": {
+        "mode": "exact",
+        "fieldTolerances": {},
+        "optionalFields": []
+      },
+      "status": "exact"
+    },
+    {
+      "caseId": "cbv-kepler-gaussian8",
+      "referenceProviderId": "lightkurve",
+      "referenceVersion": "2.6.0",
+      "policy": {
+        "mode": "exact",
+        "fieldTolerances": {},
+        "optionalFields": []
+      },
+      "status": "exact"
+    },
+    {
+      "caseId": "flatten-tess-window101",
+      "referenceProviderId": "lightkurve",
+      "referenceVersion": "2.6.0",
+      "policy": {
+        "mode": "tolerance",
+        "fieldTolerances": {
+          "flux": {
+            "rtol": 1e-11,
+            "atol": 1e-12
+          },
+          "fluxError": {
+            "rtol": 1e-11,
+            "atol": 1e-12
+          },
+          "trend": {
+            "rtol": 1e-11,
+            "atol": 1e-12
+          }
+        },
+        "optionalFields": [],
+        "reason": "Clipping masks, segment cuts, anchors, interpolation, and division match identically; residual differences (~1.5e-13 rel) come from SciPy LAPACK dgelsd Savitzky-Golay coefficients and NI_Correlate1D / NumPy reduction order."
+      },
+      "status": "within-tolerance"
+    },
+    {
+      "caseId": "flatten-tess-window301",
+      "referenceProviderId": "lightkurve",
+      "referenceVersion": "2.6.0",
+      "policy": {
+        "mode": "tolerance",
+        "fieldTolerances": {
+          "flux": {
+            "rtol": 1e-10,
+            "atol": 1e-12
+          },
+          "fluxError": {
+            "rtol": 1e-10,
+            "atol": 1e-12
+          },
+          "trend": {
+            "rtol": 1e-10,
+            "atol": 1e-12
+          }
+        },
+        "optionalFields": [],
+        "reason": "Clipping masks, segment cuts, anchors, interpolation, and division match identically; residual differences (~2.2e-12 rel) are dominated by SciPy's unscaled Vandermonde dgelsd Savitzky-Golay solve, which has larger coefficient error than TypeScript's scaled solver."
+      },
+      "status": "within-tolerance"
+    },
+    {
+      "caseId": "bls-tess-grid1024",
+      "referenceProviderId": "lightkurve",
+      "referenceVersion": "2.6.0",
+      "policy": {
+        "mode": "exact",
+        "fieldTolerances": {},
+        "optionalFields": []
+      },
+      "status": "exact"
+    },
+    {
+      "caseId": "lomb-scargle-tess-grid1024",
+      "referenceProviderId": "lightkurve",
+      "referenceVersion": "2.6.0",
+      "policy": {
+        "mode": "tolerance",
+        "fieldTolerances": {
+          "power": {
+            "rtol": 1e-12,
+            "atol": 1e-13
+          }
+        },
+        "optionalFields": [],
+        "reason": "Trial period grid is exact; residual power differences (~1.1e-14 rel, max abs ~5.3e-15) come from NumPy PocketFFT / BLAS / libm trigonometric moment construction in Astropy 8 LRA NUFFT."
+      },
+      "status": "within-tolerance"
+    }
+  ]
+}
