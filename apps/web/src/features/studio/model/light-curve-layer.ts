@@ -88,8 +88,6 @@ export interface LightCurveLayer {
   id: number;
   name: string;
   config: ActiveLayerConfig;
-  /** Custom pixel selection associated with the layer, when known upfront. */
-  pixels?: readonly number[];
   /** Snapshot label of the aperture used when creating this layer. */
   apertureLabel?: string;
 }
@@ -283,15 +281,8 @@ export function summarizeLayerConfig(
   }
 }
 
-export function layerAperturePixels(
-  layer: LightCurveLayer,
-  resolvedPixels?: readonly number[],
-): readonly number[] | null {
-  if (resolvedPixels?.length) return resolvedPixels;
-  if (layer.pixels?.length) return layer.pixels;
-  if (layer.config.method === "sff" && layer.config.inputSource === "series") return null;
-  if (layer.config.apertureMask === "custom" && layer.config.customPixels?.length) {
-    return layer.config.customPixels;
-  }
-  return null;
+/** Committed extraction definition for an imported source or diagnostic pixel identity. */
+export interface LayerExtractionOverride {
+  config: ActiveLayerConfig;
+  apertureLabel: string;
 }

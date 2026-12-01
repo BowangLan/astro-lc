@@ -7,8 +7,8 @@ import {
   analysisFluxInput,
   defaultPeriodAnalysis,
   effectivePeriodIndex,
-  observationTimeInDays,
 } from "../src/features/studio/model/period-analysis";
+
 import type { FitsObservation } from "../src/features/studio/model/fits";
 import { PeriodAnalysisStore } from "../src/features/studio/state/period-analysis-store";
 import type { PeriodAnalysisWorker } from "../src/features/studio/state/period-analysis-store";
@@ -19,8 +19,8 @@ import {
   analysisPointIndexForKey,
   nearestAnalysisPoint,
 } from "../src/features/studio/model/analysis-chart-selection";
-import { analysisSources } from "../src/features/studio/model/period-analysis";
-import { resolveActiveLayer } from "../src/features/studio/model/active-layer";
+import { processLayerFlux } from "../src/features/studio/model/layer-snapshot";
+import { LayerSnapshotCache } from "../src/features/studio/state/layer-snapshot-cache";
 import {
   defaultLayerConfig,
   layerConfigCacheKey,
@@ -176,16 +176,17 @@ function observation(): FitsObservation {
 
 test("feature adapter converts recognized time units and preserves source indices after filtering", () => {
   const obs = observation();
-  const times = observationTimeInDays(obs);
-  expect(times[1]).toBeCloseTo(1 / 24, 12);
-  expect(obs.time[1]).toBe(3600);
-  expect(() => observationTimeInDays({ ...obs, timeUnit: "unknown" })).toThrow("recognized");
-  const input = analysisFluxInput(
-    times,
-    { id: "source:test", label: "test", unit: null, flux: Float64Array.from([1, 2, NaN, 3, 4]) },
-    Float64Array.from([0, 1, 0, 0, 0]),
+  const raw = { flux: Float64Array.from([1, 2, NaN, 3, 4]) };
+  const native = processLayerFlux(
+    { ...obs, quality: { name: "QUALITY", flags: Float64Array.from([0, 1, 0, 0, 0]) } },
+    raw,
+    true,
     false,
-  )!;
+  ).processed.curve;
+  const input = analysisFluxInput(native, obs);
+  expect(input.time[1]).toBeCloseTo(3 / 24, 12);
+  expect(obs.time[1]).toBe(3600);
+  expect(() => analysisFluxInput(native, { ...obs, timeUnit: "unknown" })).toThrow("recognized");
   expect([...input.sourceIndices]).toEqual([0, 3, 4]);
   expect([...input.flux]).toEqual([1, 3, 4]);
 });
@@ -254,7 +255,7 @@ test("folded picking distinguishes repeated phases using flux and source identit
   expect(nearestAnalysisPoint(x, y, 0, 1.009, 200, 2000)).toBe(2);
 });
 
-test("analysis inputs follow the Pixels active layer rules for single, multiple, and hidden layers", () => {
+test("analysis inputs follow explicit focus among visible layers", () => {
   const obs: FitsObservation = {
     ...observation(),
     series: [
@@ -270,23 +271,27 @@ test("analysis inputs follow the Pixels active layer rules for single, multiple,
   const config = defaultLayerConfig("sap", obs);
   const layer = { id: 7, name: "Custom aperture", config };
   const flux = Float64Array.of(2, 4, 6, 8, 10);
-  const sources = analysisSources(
-    obs,
-    [layer],
-    new Map([[layerConfigCacheKey(config), { status: "ready", flux }]]),
-    [],
-  );
-  const activeSource = (hidden: string[]) => {
-    const active = resolveActiveLayer(obs, [layer], new Map(), new Set(hidden));
-    return sources.find((source) => source.id === active.layer?.id);
+  const extracted = new Map([[layerConfigCacheKey(config), { status: "ready" as const, flux }]]);
+  const cache = new LayerSnapshotCache(obs);
+  const activeSource = (hidden: string[], activeId: string | null) => {
+    cache.update(
+      {
+        layers: [layer],
+        selectedPixels: new Map(),
+        hiddenLayers: new Set(hidden),
+        activeLayerId: activeId,
+        hideFlagged: false,
+        previewConfig: null,
+      },
+      extracted,
+    );
+    return cache.getSnapshot().activeLayer;
   };
-  // A single visible aperture is analyzed automatically.
-  expect(activeSource(["source:Other", "source:PLD Flux"])?.flux).toBe(flux);
-  // As in Pixels, multiple visible layers fall back to the original PLD source,
-  // even if that source curve itself is hidden.
-  expect(activeSource(["source:PLD Flux"])?.flux).toBe(obs.series[1].flux);
-  expect(activeSource(["source:PLD Flux", "aperture:7"])?.flux).toBe(obs.series[0].flux);
-  expect(activeSource(["source:Other", "source:PLD Flux", "aperture:7"])).toBeUndefined();
+  expect(activeSource(["source:PLD Flux"], "aperture:7")?.data.status).toBe("ready");
+  const active = cache.getSnapshot().activeLayer!;
+  if (active.data.status !== "ready") throw new Error("Missing curve");
+  expect(active.data.raw.flux).toBe(flux);
+  expect(activeSource([], null)).toBeNull();
 });
 
 test("chart navigation starts at the first point and respects sorted-row boundaries", () => {
@@ -379,19 +384,26 @@ test("blank bounds remain automatic while applied quality and processing edits a
   expect(parsed.hideFlagged).toBe(true);
 });
 
-test("unrelated extraction changes retain source flux/error references used by the job memo", () => {
+test("unrelated extraction changes retain processed data references", () => {
   const obs = observation();
-  const flux = Float64Array.from([1, 2, 1, 2, 1]),
-    fluxError = Float64Array.from([1, 1, 1, 1, 1]);
-  obs.series = [{ name: "SAP_FLUX", flux, fluxError, unit: null }];
-  const first = analysisSources(obs, [], new Map(), []);
-  const second = analysisSources(
-    obs,
-    [],
-    new Map([["unrelated", { status: "ready", flux: flux.slice() }]]),
-    [],
+  obs.series = [{ name: "FLUX", unit: null, flux: Float64Array.of(1, 2, 3, 4, 5) }];
+  const config = defaultLayerConfig("sap", obs);
+  const cache = new LayerSnapshotCache(obs);
+  const input = {
+    layers: [{ id: 1, name: "Other", config }],
+    selectedPixels: new Map<number, string>(),
+    hiddenLayers: new Set<string>(),
+    activeLayerId: "source:FLUX",
+    hideFlagged: false,
+    previewConfig: null,
+  };
+  cache.update(input, new Map());
+  const first = cache.getSnapshot().activeLayer!;
+  const prepared = cache.getAnalysisInput();
+  cache.update(
+    input,
+    new Map([[layerConfigCacheKey(config), { status: "ready", flux: new Float64Array(5) }]]),
   );
-  expect(first[0]).not.toBe(second[0]);
-  expect(first[0].flux).toBe(second[0].flux);
-  expect(first[0].fluxError).toBe(second[0].fluxError);
+  expect(cache.getSnapshot().activeLayer).toBe(first);
+  expect(cache.getAnalysisInput()).toBe(prepared);
 });

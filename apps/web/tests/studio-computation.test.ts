@@ -9,7 +9,7 @@ import {
   layerConfigCacheKey,
 } from "../src/features/studio/model/light-curve-layer";
 import { alignCurveToObservation } from "../src/features/studio/model/studio-curve-adapter";
-import { analysisFluxInput, analysisSources } from "../src/features/studio/model/period-analysis";
+import { LayerSnapshotCache } from "../src/features/studio/state/layer-snapshot-cache";
 
 function observation(): FitsObservation {
   return {
@@ -107,17 +107,32 @@ test("analysis preparation preserves derived flux units and declared day/referen
     ],
   ]);
   const layers = [{ id: 1, name: "Derived", config }];
-  const source = analysisSources(input, layers, extracted, [])[0];
+  const cache = new LayerSnapshotCache(input);
+  const update = () =>
+    cache.update(
+      {
+        layers,
+        selectedPixels: new Map(),
+        hiddenLayers: new Set(),
+        activeLayerId: "aperture:1",
+        hideFlagged: false,
+        previewConfig: null,
+      },
+      extracted,
+    );
+  update();
+  const source = cache.getSnapshot().activeLayer!;
   expect(source.unit).toBe("relative");
-  const prepared = analysisFluxInput(input.time, source, undefined, false, {
-    unit: "d",
-    referenceBjd: 2457000,
-  })!;
+  const prepared = cache.getAnalysisInput().curve!;
   expect(prepared.fluxUnit).toBe("relative");
-  expect(prepared.timeMetadata).toEqual({ unit: "d", referenceBjd: 2457000 });
+  expect(prepared.timeMetadata).toEqual({
+    unit: "d",
+    referenceBjd: input.metadata?.bjdRef ?? null,
+  });
   expect(Array.from(prepared.sourceIndices)).toEqual([1, 3]);
   extracted.get(layerConfigCacheKey(config))!.curve.fluxUnit = null;
-  expect(analysisSources(input, layers, extracted, [])[0].unit).toBeNull();
+  update();
+  expect(cache.getSnapshot().activeLayer!.unit).toBeNull();
 });
 
 test("studio SAP dispatch honors a different implementation without changing layer settings", async () => {

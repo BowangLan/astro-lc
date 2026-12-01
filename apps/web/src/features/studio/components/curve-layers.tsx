@@ -8,6 +8,7 @@ export interface CurveLayerControl {
   label: string;
   color: string;
   visible: boolean;
+  active?: boolean;
   title?: string;
   actions?: ReactNode;
 }
@@ -31,7 +32,8 @@ export function CurveLayers({
       {layers.map((layer) => (
         <div
           key={layer.id}
-          className="flex max-w-full shrink-0 items-center rounded-lg border bg-background"
+          data-active={layer.active || undefined}
+          className="flex max-w-full shrink-0 items-center rounded-lg border bg-background data-[active=true]:border-primary"
         >
           <Button
             type="button"
@@ -48,6 +50,9 @@ export function CurveLayers({
               style={{ backgroundColor: layer.color }}
             />
             <span className="max-w-40 truncate">{layer.label}</span>
+            {layer.active ? (
+              <span className="text-[0.625rem] text-muted-foreground">Active</span>
+            ) : null}
           </Button>
           {layer.actions ? (
             <Popover.Root>

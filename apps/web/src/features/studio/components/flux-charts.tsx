@@ -2,8 +2,14 @@ import { ChartActions } from "./chart-actions";
 import { useChartFilters } from "../hooks/use-chart-filters";
 import { matchingChartRows } from "../model/chart-data";
 import { histogramChartData } from "../model/chart-data-adapters";
-import { readLayerCadences } from "../model/layer-cadences";
-import type { Cadence } from "../model/layer-cadences";
+import {
+  layerChartSeries,
+  layerHistogram,
+  layerApertureLabel,
+  layerDistributionStatus,
+} from "../model/layer-chart-data";
+import type { LayerChartSeries } from "../model/layer-chart-data";
+import type { LayerSnapshot } from "../model/layer-snapshot";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Label as AxisLabel, XAxis, YAxis } from "recharts";
@@ -15,128 +21,33 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { FitsObservation } from "../model/fits";
 import { formatPlotNumber } from "../model/chart-format";
-import { fluxChartApertureLabels } from "../model/flux-chart-metadata";
-import {
-  layerConfigCacheKey,
-  methodShortLabel,
-  summarizeLayerConfig,
-} from "../model/light-curve-layer";
-import type { ActiveLayerConfig, LightCurveLayer } from "../model/light-curve-layer";
-import type { LayerCurveState } from "../state/layer-extraction-store";
-import { apertureColor, fluxColor } from "../model/layer-colors";
+import { summarizeLayerConfig } from "../model/light-curve-layer";
+import type { LightCurveLayer } from "../model/light-curve-layer";
 import { CurveLayers } from "./curve-layers";
 import type { CurveLayerControl } from "./curve-layers";
 import { LightCurveChart } from "./light-curve-chart";
-import { pixelCoordinates } from "../model/pixel-selection";
-import { emptyLayers } from "../state/studio-store";
+import { defaultPeriodAnalysis } from "../model/period-analysis";
+
 import {
+  useLayerSnapshot,
   useActiveDataset,
-  useActiveLayerExtractions,
   useStudioActions,
   useStudioSelector,
 } from "../hooks/use-studio-store";
 
-const emptyHiddenLayers: ReadonlySet<string> = new Set();
 const countFormat = new Intl.NumberFormat("en");
 const distributionConfig = {
   count: { label: "Cadences", color: "var(--color-blue-400)" },
 } satisfies ChartConfig;
 const axisTick = { fill: "var(--muted-foreground)", fontFamily: "var(--font-mono)", fontSize: 10 };
-function isComparisonFlux(name: string) {
-  return name === "PDCSAP_FLUX" || name === "SAP_FLUX";
-}
-
-interface StatusMessage {
-  id: string;
-  label: string;
-  methodLabel: string;
-  pending: boolean;
-  warning?: boolean;
-  message: string;
-}
-
-function collectStatusMessages(
-  series: FitsObservation["series"],
-  customLayers: readonly LightCurveLayer[],
-  hidden: ReadonlySet<string>,
-  extractedCurves: ReadonlyMap<string, LayerCurveState>,
-  aperturePreview: readonly number[] | null,
-  previewConfig: ActiveLayerConfig | null,
-  previewKey: string | null,
-): StatusMessage[] {
-  const statusMessages: StatusMessage[] = [];
-  for (const item of series) {
-    if (
-      !hidden.has(`source:${item.name}`) &&
-      item.processing &&
-      (item.processing.status === "unavailable" || item.processing.message)
-    )
-      statusMessages.push({
-        id: `source:${item.name}`,
-        label: item.name,
-        methodLabel: item.processing.method.toUpperCase(),
-        pending: false,
-        warning: item.processing.status === "ready",
-        message: item.processing.message ?? "PLD correction is unavailable for this observation.",
-      });
-  }
-  for (const layer of customLayers) {
-    if (hidden.has(`aperture:${layer.id}`)) continue;
-    const methodLabel = methodShortLabel(layer.config.method);
-    const state = extractedCurves.get(layerConfigCacheKey(layer.config));
-    if (!state || state.status !== "ready")
-      statusMessages.push({
-        id: `aperture:${layer.id}`,
-        label: layer.name,
-        methodLabel,
-        pending: !state || state.status === "pending",
-        message:
-          state?.status === "unavailable"
-            ? state.message
-            : `Calculating ${methodLabel} light curve…`,
-      });
-    else if (state.warnings?.length)
-      statusMessages.push({
-        id: `aperture:${layer.id}`,
-        label: layer.name,
-        methodLabel,
-        pending: false,
-        warning: true,
-        message: state.warnings.join(" "),
-      });
-  }
-  if (aperturePreview?.length && previewConfig && previewKey) {
-    const state = extractedCurves.get(previewKey);
-    const methodLabel = methodShortLabel(previewConfig.method);
-    if (!state || state.status !== "ready")
-      statusMessages.push({
-        id: "preview",
-        label: `Aperture Preview (${methodLabel})`,
-        methodLabel,
-        pending: !state || state.status === "pending",
-        message:
-          state?.status === "unavailable" ? state.message : `Calculating ${methodLabel} preview…`,
-      });
-    else if (state.warnings?.length)
-      statusMessages.push({
-        id: "preview",
-        label: `Aperture Preview (${methodLabel})`,
-        methodLabel,
-        pending: false,
-        warning: true,
-        message: state.warnings.join(" "),
-      });
-  }
-  return statusMessages;
-}
-
 export function FluxCharts({ observation }: { observation: FitsObservation }) {
   const dataset = useActiveDataset();
   const selectedPixels = useStudioSelector((state) => state.selectedPixels);
-  const aperturePreview = useStudioSelector((state) => state.aperturePreview);
-  const previewConfig = useStudioSelector((state) => state.previewConfig);
-  const extractedCurves = useActiveLayerExtractions();
+  const { layers: snapshots, activeLayer, preview } = useLayerSnapshot();
+  const builderOpen = useStudioSelector((state) => state.apertureBuilder !== null);
   const {
+    configureAnalysis,
+    activateLayer,
     clearPixelSelection,
     openCreateLayer,
     openDuplicateLayer,
@@ -148,197 +59,127 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
     removePixel,
   } = useStudioActions();
 
-  const customLayers = dataset?.layers ?? emptyLayers;
-  const hidden = dataset?.hiddenLayers ?? emptyHiddenLayers;
-  const outlierLayers = dataset?.outlierLayers;
   const { quality, series, pixelFrames, time, timeLabel } = observation;
-  const comparison = series.filter(({ name }) => isComparisonFlux(name));
-  const [unflaggedOnly, setUnflaggedOnly] = useState(false);
-  const [normalize, setNormalize] = useState(comparison.length === 2);
-  const [seriesIndex, setSeriesIndex] = useState(0);
-  const latestLayerId = customLayers.at(-1)?.id ?? null;
+  const unflaggedOnly = (dataset?.analysis ?? defaultPeriodAnalysis).hideFlagged;
+  const [normalize, setNormalize] = useState(
+    () =>
+      series.some((item) => item.name === "PDCSAP_FLUX") &&
+      series.some((item) => item.name === "SAP_FLUX"),
+  );
+  const latestLayerId = dataset?.layers?.at(-1)?.id ?? null;
   const [chartSelection, setChartSelection] = useState<{ view: string; layerId: number | null }>(
     () => ({ view: "light-curve", layerId: latestLayerId }),
   );
   const chartView = chartSelection.layerId === latestLayerId ? chartSelection.view : "light-curve";
   const qualityFilter = unflaggedOnly ? quality?.flags : undefined;
-  const previewKey = useMemo(
-    () => (previewConfig ? layerConfigCacheKey(previewConfig) : null),
-    [previewConfig],
+  const chartLayers = useMemo(
+    () => (preview ? [...snapshots, preview] : snapshots),
+    [snapshots, preview],
   );
-
-  const statusMessages = useMemo(
-    () =>
-      collectStatusMessages(
-        series,
-        customLayers,
-        hidden,
-        extractedCurves,
-        aperturePreview,
-        previewConfig,
-        previewKey,
+  const statusMessages = chartLayers
+    .filter((layer) => layer.visible)
+    .flatMap((layer) => {
+      if (layer.data.status === "pending")
+        return [
+          { id: layer.id, label: layer.label, pending: true, message: "Calculating light curve…" },
+        ];
+      if (layer.data.status === "unavailable")
+        return [{ id: layer.id, label: layer.label, pending: false, message: layer.data.message }];
+      return layer.warnings.length
+        ? [{ id: layer.id, label: layer.label, pending: false, message: layer.warnings.join(" ") }]
+        : [];
+    });
+  const layers: CurveLayerControl[] = chartLayers.map((layer) => ({
+    id: layer.id,
+    label: layer.label,
+    color: layer.color,
+    visible: layer.visible,
+    active: activeLayer?.id === layer.id,
+    title: `${layer.label}${layer.unit ? ` (${layer.unit})` : ""}${layer.removeOutliers ? " · Outliers removed (5σ)" : ""}`,
+    actions:
+      layer.origin === "preview" ? undefined : (
+        <div className="flex flex-col gap-2">
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            onClick={() => activateLayer(layer.id)}
+            disabled={activeLayer?.id === layer.id}
+          >
+            {activeLayer?.id === layer.id ? "Active Layer" : "Use as Active Layer"}
+          </Button>
+          <Label className="cursor-pointer gap-2 px-1 py-1 text-xs">
+            <input
+              type="checkbox"
+              checked={layer.removeOutliers}
+              onChange={() => toggleOutliers(layer.id)}
+              className="size-3.5 accent-primary"
+            />
+            Remove Outliers
+          </Label>
+          <p className="px-1 text-xs text-muted-foreground">
+            Iterative 5σ flux clipping, up to 5 iterations. Applies to this layer only.
+          </p>
+          {layer.config ? (
+            <p className="px-1 text-xs text-muted-foreground">
+              {summarizeLayerConfig(
+                layer.config,
+                layer.aperture?.pixelCount ?? undefined,
+                layer.aperture?.label ?? undefined,
+              )}
+            </p>
+          ) : null}
+          {layer.origin === "custom" && layer.config && layer.customLayerId !== null ? (
+            <LayerActions
+              layer={{
+                id: layer.customLayerId,
+                name: layer.name,
+                config: layer.config,
+                apertureLabel: layer.aperture?.label ?? undefined,
+              }}
+              onRename={renameLayer}
+              onDuplicate={openDuplicateLayer}
+              onRemove={removeLayer}
+              onInspect={isolateLayer}
+            />
+          ) : null}
+          {layer.pixelIndex !== null ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => removePixel(layer.pixelIndex!)}
+            >
+              Remove Pixel
+            </Button>
+          ) : null}
+        </div>
       ),
-    [series, customLayers, hidden, extractedCurves, aperturePreview, previewConfig, previewKey],
-  );
-
-  const { layers, curves, omitted, units, cadenceCount } = useMemo(() => {
-    const layers: CurveLayerControl[] = [];
-    const curves: {
-      id: string;
-      label: string;
-      color: string;
-      line: boolean;
-      breakAtMissing: boolean;
-      points: Cadence[];
-    }[] = [];
+  }));
+  const { curves, omitted, units, cadenceCount, apertureLabels } = useMemo(() => {
+    const curves: LayerChartSeries[] = [];
     const omitted: string[] = [];
     const units = new Set<string | null>();
-    function add(
-      id: string,
-      label: string,
-      color: string,
-      unit: string | null,
-      fluxAt: (index: number) => number,
-      line: boolean,
-      actions?: React.ReactNode,
-    ) {
-      const visible = !hidden.has(id);
-      layers.push({
-        id,
-        label,
-        color,
-        visible,
-        title: `${unit ? `${label} (${unit})` : label}${outlierLayers?.has(id) ? " · Outliers removed (5σ)" : ""}`,
-        actions:
-          id === "preview" ? (
-            actions
-          ) : (
-            <div className="flex flex-col gap-2">
-              <Label className="cursor-pointer gap-2 px-1 py-1 text-xs">
-                <input
-                  type="checkbox"
-                  checked={outlierLayers?.has(id) ?? false}
-                  onChange={() => toggleOutliers(id)}
-                  className="size-3.5 accent-primary"
-                />
-                Remove Outliers
-              </Label>
-              <p className="px-1 text-xs text-muted-foreground">
-                Iterative 5σ flux clipping, up to 5 iterations. Applies to this layer only.
-              </p>
-              {actions}
-            </div>
-          ),
-      });
-      if (!visible) return;
-      let points = readLayerCadences(time, fluxAt, qualityFilter, outlierLayers?.has(id));
-      if (normalize && points.length) {
-        const median = medianFlux(points);
-        if (!(median > 0)) {
-          omitted.push(label);
-          return;
-        }
-        points = points.map((point) => ({ ...point, flux: point.flux / median }));
-      }
-      if (points.length) units.add(unit);
-      curves.push({ id, label, color, line, breakAtMissing: true, points });
-    }
-    series.forEach((item, index) =>
-      add(
-        `source:${item.name}`,
-        item.name,
-        fluxColor(item.name, index),
-        item.unit,
-        (i) => item.flux[i],
-        isComparisonFlux(item.name),
-      ),
-    );
-    if (pixelFrames) {
-      const frameSize = pixelFrames.width * pixelFrames.height;
-      selectedPixels.forEach((color, index) => {
-        const { column, row } = pixelCoordinates(index, pixelFrames.width);
-        const label = `Pixel (${column + 1}, ${row + 1})`;
-        add(
-          `pixel:${index}`,
-          label,
-          color,
-          pixelFrames.unit,
-          (i) => pixelFrames.values[pixelFrames.cadenceRows[i] * frameSize + index],
-          true,
-          <Button
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start"
-            onClick={() => removePixel(index)}
-          >
-            Remove Pixel
-          </Button>,
-        );
-      });
-    }
-    customLayers.forEach((layer) => {
-      const config = layer.config;
-      const state = extractedCurves.get(layerConfigCacheKey(config));
-      const methodLabel = methodShortLabel(config.method);
-      const unit =
-        config.method === "sff" && config.inputSource === "series"
-          ? (series.find((s) => s.name === config.seriesName)?.unit ?? null)
-          : (pixelFrames?.unit ?? series[0]?.unit ?? null);
-      const resolvedPixelCount =
-        state?.status === "ready" ? state.aperturePixels?.length : layer.pixels?.length;
-      add(
-        `aperture:${layer.id}`,
-        `${layer.name} · ${methodLabel}`,
-        apertureColor(layer.id),
-        unit,
-        (i) => (state?.status === "ready" ? state.flux[i] : NaN),
-        false,
-        <LayerActions
-          layer={layer}
-          resolvedPixelCount={resolvedPixelCount}
-          onRename={renameLayer}
-          onDuplicate={openDuplicateLayer}
-          onRemove={removeLayer}
-          onInspect={isolateLayer}
-        />,
-      );
-    });
-    if (pixelFrames && aperturePreview?.length && previewConfig && previewKey) {
-      const state = extractedCurves.get(previewKey);
-      const methodLabel = methodShortLabel(previewConfig.method);
-      add(
-        "preview",
-        `Aperture Preview (${methodLabel}) · ${aperturePreview.length} Pixels`,
-        "var(--color-sky-400)",
-        pixelFrames.unit,
-        (i) => (state?.status === "ready" ? state.flux[i] : NaN),
-        false,
-      );
-    }
     const indices = new Set<number>();
-    for (const curve of curves) for (const point of curve.points) indices.add(point.index);
-    return { layers, curves, omitted, units, cadenceCount: indices.size };
-  }, [
-    series,
-    pixelFrames,
-    time,
-    qualityFilter,
-    normalize,
-    hidden,
-    selectedPixels,
-    customLayers,
-    extractedCurves,
-    aperturePreview,
-    previewConfig,
-    previewKey,
-    renameLayer,
-    openDuplicateLayer,
-    removeLayer,
-    isolateLayer,
-    removePixel,
-    outlierLayers,
-    toggleOutliers,
-  ]);
+    const apertureLabels: string[] = [];
+    for (const layer of chartLayers) {
+      if (!layer.visible) continue;
+      const curve = layerChartSeries(layer, normalize);
+      if (!curve) {
+        if (layer.data.status === "ready" && layer.data.processed.points.length)
+          omitted.push(layer.label);
+        continue;
+      }
+      curves.push(curve);
+      if (curve.points.length) {
+        units.add(layer.unit);
+        const label = layerApertureLabel(layer);
+        if (label) apertureLabels.push(label);
+      }
+      for (const point of curve.points) indices.add(point.index);
+    }
+    return { curves, omitted, units, cadenceCount: indices.size, apertureLabels };
+  }, [chartLayers, normalize]);
   const unit = units.values().next().value;
   const yLabel = normalize
     ? "Normalized flux"
@@ -347,20 +188,9 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
       : unit
         ? `Flux (${unit})`
         : "Flux";
-  const apertureLabels = fluxChartApertureLabels(
-    curves.filter((curve) => curve.points.length > 0),
-    observation.aperture,
-    customLayers.map((layer) => {
-      const state = extractedCurves.get(layerConfigCacheKey(layer.config));
-      return {
-        id: layer.id,
-        pixelCount: state?.status === "ready" ? state.aperturePixels?.length : undefined,
-      };
-    }),
-  );
   return (
     <Tabs
-      value={aperturePreview !== null ? "light-curve" : chartView}
+      value={builderOpen ? "light-curve" : chartView}
       onValueChange={(view) => setChartSelection({ view, layerId: latestLayerId })}
       activationMode="manual"
       className="@container min-h-0 flex-1 gap-0"
@@ -374,11 +204,7 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
           <TabsTrigger value="light-curve" className="text-xs @lg:text-sm">
             Light Curve
           </TabsTrigger>
-          <TabsTrigger
-            value="distribution"
-            disabled={aperturePreview !== null}
-            className="text-xs @lg:text-sm"
-          >
+          <TabsTrigger value="distribution" disabled={builderOpen} className="text-xs @lg:text-sm">
             Flux Distribution
           </TabsTrigger>
         </TabsList>
@@ -388,7 +214,7 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
               type="checkbox"
               aria-label="Hide Flagged Cadences"
               checked={unflaggedOnly}
-              onChange={(event) => setUnflaggedOnly(event.target.checked)}
+              onChange={(event) => configureAnalysis({ hideFlagged: event.target.checked })}
               className="size-3.5 accent-primary @lg:size-4"
             />
             <span>
@@ -433,14 +259,13 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
               role="status"
               className="max-h-24 shrink-0 space-y-1 overflow-y-auto text-xs text-muted-foreground"
             >
-              {statusMessages.map(({ id, label, methodLabel, pending, warning, message }) => (
+              {statusMessages.map(({ id, label, pending, message }) => (
                 <p key={id} className="flex items-start gap-1.5">
                   {pending ? (
                     <Spinner aria-hidden="true" className="mt-0.5 size-3 shrink-0" />
                   ) : null}
                   <span>
-                    {label}:{" "}
-                    {pending || warning ? message : `${methodLabel} unavailable. ${message}`}
+                    {label}: {message}
                   </span>
                 </p>
               ))}
@@ -470,13 +295,7 @@ export function FluxCharts({ observation }: { observation: FitsObservation }) {
         value="distribution"
         className="flex min-h-0 flex-col p-2 @lg:p-3 data-[state=inactive]:hidden"
       >
-        <DistributionPanel
-          observation={observation}
-          qualityFilter={qualityFilter}
-          removeOutliers={outlierLayers?.has(`source:${series[seriesIndex].name}`) ?? false}
-          seriesIndex={seriesIndex}
-          onSelect={setSeriesIndex}
-        />
+        <DistributionPanel observation={observation} layer={activeLayer} filtered={unflaggedOnly} />
       </TabsContent>
     </Tabs>
   );
@@ -489,14 +308,7 @@ function StudioLightCurveChart({
   times,
   idleLabel,
 }: {
-  series: {
-    id: string;
-    label: string;
-    color: string;
-    line: boolean;
-    breakAtMissing: boolean;
-    points: Cadence[];
-  }[];
+  series: LayerChartSeries[];
   xLabel: string;
   yLabel: string;
   times: Float64Array;
@@ -518,14 +330,12 @@ function StudioLightCurveChart({
 
 function LayerActions({
   layer,
-  resolvedPixelCount,
   onRename,
   onDuplicate,
   onRemove,
   onInspect,
 }: {
   layer: LightCurveLayer;
-  resolvedPixelCount?: number;
   onRename: (id: number, name: string) => void;
   onDuplicate: (layer: LightCurveLayer) => void;
   onRemove: (id: number) => void;
@@ -557,9 +367,6 @@ function LayerActions({
           </Button>
         </div>
       </form>
-      <span className="px-1 py-1 text-muted-foreground">
-        {summarizeLayerConfig(layer.config, resolvedPixelCount, layer.apertureLabel)}
-      </span>
       <Button
         type="button"
         variant="ghost"
@@ -591,38 +398,19 @@ function LayerActions({
   );
 }
 
-function medianFlux(points: Cadence[]) {
-  const sorted = Float64Array.from(points, ({ flux }) => flux).sort();
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : sorted[middle - 1] / 2 + sorted[middle] / 2;
-}
-
 function DistributionPanel({
   observation,
-  qualityFilter,
-  removeOutliers,
-  seriesIndex,
-  onSelect,
+  layer,
+  filtered,
 }: {
   observation: FitsObservation;
-  qualityFilter?: Float64Array;
-  removeOutliers: boolean;
-  seriesIndex: number;
-  onSelect: (index: number) => void;
+  layer: LayerSnapshot | null;
+  filtered: boolean;
 }) {
-  const { time, series } = observation;
-  const { flux, unit, name, processing } = series[seriesIndex];
-  const { bins, count } = useMemo(() => {
-    const points = readLayerCadences(
-      time,
-      (cadence) => flux[cadence],
-      qualityFilter,
-      removeOutliers,
-    );
-    return { bins: histogram(points), count: points.length };
-  }, [time, flux, qualityFilter, removeOutliers]);
+  const { bins, count } = useMemo(() => layerHistogram(layer), [layer]);
+  const unit = layer?.unit;
   const fluxLabel = unit ? `Flux (${unit})` : "Flux";
-  const { filters, setFilters } = useChartFilters(`${name}:${fluxLabel}`);
+  const { filters, setFilters } = useChartFilters(`${layer?.id}:${unit}`);
   const data = useMemo(() => histogramChartData(bins, fluxLabel), [bins, fluxLabel]);
   const matchingRows = useMemo(() => matchingChartRows(data, filters), [data, filters]);
   const visibleBins = useMemo(
@@ -643,30 +431,9 @@ function DistributionPanel({
       <p className="text-[0.6875rem] text-muted-foreground">
         X filters bin centers; Y filters cadence counts. Raw Data lists all histogram bins.
       </p>
-      {series.length > 1 ? (
-        <Label className="flex items-center gap-2">
-          Flux Column
-          <select
-            value={seriesIndex}
-            onChange={(event) => onSelect(Number(event.target.value))}
-            className="min-h-8 max-w-44 rounded-md border bg-card px-2 font-mono outline-ring focus-visible:outline-2"
-          >
-            {series.map((item, index) => (
-              <option key={item.name} value={index}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </Label>
-      ) : (
-        <span className="block text-xs text-muted-foreground">{name}</span>
-      )}
-      {processing && (processing.status === "unavailable" || processing.message) ? (
-        <p role="status" className="text-xs text-muted-foreground">
-          {processing.status === "unavailable" ? "PLD unavailable. " : ""}
-          {processing.message}
-        </p>
-      ) : null}
+      <span className="block text-xs text-muted-foreground">
+        {layer?.label ?? "No active layer"}
+      </span>
       {visibleBins.length ? (
         <ChartContainer
           config={distributionConfig}
@@ -727,20 +494,15 @@ function DistributionPanel({
           role="status"
           className="min-h-0 grid flex-1 place-items-center px-3 text-center text-xs text-muted-foreground"
         >
-          {count
-            ? "No bins match these filters. Clear a filter to see the distribution."
-            : "No finite flux values match the quality filter."}
+          {layerDistributionStatus(layer) ??
+            "No bins match these filters. Clear a filter to see the distribution."}
         </p>
       )}
       <CadenceSummary
         observation={observation}
         count={count}
-        filtered={Boolean(qualityFilter)}
-        apertureLabels={fluxChartApertureLabels(
-          [{ id: `source:${name}`, label: name }],
-          observation.aperture,
-          [],
-        )}
+        filtered={filtered}
+        apertureLabels={layer && layerApertureLabel(layer) ? [layerApertureLabel(layer)!] : []}
       />
     </div>
   );
@@ -766,28 +528,4 @@ function CadenceSummary({
       {filtered && quality ? <span>{quality.name} = 0</span> : null}
     </div>
   );
-}
-
-function histogram(points: Cadence[]) {
-  if (!points.length) return [];
-  let min = Infinity;
-  let max = -Infinity;
-  for (const { flux } of points) {
-    min = Math.min(min, flux);
-    max = Math.max(max, flux);
-  }
-  const size = min === max ? 1 : Math.min(32, Math.ceil(Math.sqrt(points.length)));
-  const width = (max - min) / size;
-  const bins = Array.from({ length: size }, (_, index) => ({
-    index,
-    lower: min + index * width,
-    center: min + (index + 0.5) * width,
-    upper: index === size - 1 ? max : min + (index + 1) * width,
-    count: 0,
-  }));
-  for (const { flux } of points) {
-    const index = width > 0 ? Math.min(size - 1, Math.floor((flux - min) / width)) : 0;
-    bins[index].count++;
-  }
-  return bins;
 }

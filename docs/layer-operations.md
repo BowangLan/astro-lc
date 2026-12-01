@@ -20,7 +20,7 @@ Remove unusually high or low flux samples using iterative sigma clipping. This i
 
 #### Usage
 
-Open a source, diagnostic pixel, or custom layer's **…** menu and enable **Remove Outliers**. It affects only that layer. Disable it to restore the unclipped curve. The temporary aperture-preview layer has no toggle.
+Open a source, diagnostic pixel, or custom layer's **…** menu and enable **Remove Outliers**. It activates that layer and recomputes Periodogram and Folded Flux from its processed input, while comparison curves can remain visible. Disable it to restore the unclipped curve. The temporary aperture-preview layer has no toggle.
 
 The setting remains enabled when switching between open datasets. It is retained in session memory while its dataset is open and is lost when that dataset is closed or the page reloads.
 
@@ -41,9 +41,9 @@ Each iteration recomputes the center and spread from retained samples, then reje
 
 The resulting curve omits rejected points. Its derived `points[].index` values preserve the original `observation.time` indices; `points[].time` and `points[].flux` remain aligned. For pixel inspection, `observation.pixelFrames.cadenceRows[points[i].index]` maps a displayed point back to its original FITS row.
 
-The selected source's **Flux Distribution** uses the same clipping setting. Custom and diagnostic pixel layers are not histogram inputs today.
+**Flux Distribution** follows `StudioDataset.activeLayerId`, including custom and diagnostic pixel layers. It uses the same `LayerSnapshot.data.processed` samples as the main chart and period-input adapter.
 
-The operation derives a rejection mask and plotted points. It does not replace `observation.series[].flux`, `observation.series[].fluxError`, or cached `LayerCurveState.flux` and `LayerCurveState.fluxError`. **Save FITS** saves the original `Dataset.file`.
+The operation derives a rejection mask and plotted points. It does not replace `observation.series[].flux`, `observation.series[].fluxError`, or cached `LayerCurveState.flux` and `LayerCurveState.fluxError`. **Save FITS** saves the original `StudioDataset.file`.
 
 #### Limitations
 
@@ -54,9 +54,9 @@ The operation derives a rejection mask and plotted points. It does not replace `
 
 #### Implementation Reference
 
-- **Setting:** `workspace.datasets[].outlierLayers` (`Dataset.outlierLayers`) stores enabled layer IDs: `source:<name>`, `pixel:<index>`, or `aperture:<id>`. Absence from the set means disabled. Source and diagnostic pixel layers have no `LightCurveLayer.config`, so this setting also covers those layer kinds.
+- **Setting:** `StudioState.datasets[].outlierLayers` (`StudioDataset.outlierLayers`) stores enabled layer IDs: `source:<name>`, `pixel:<index>`, or `aperture:<id>`. Absence from the set means disabled. Applied source and diagnostic-pixel extraction configurations use `StudioDataset.layerOverrides.get(layerId).config`; clipping remains independent of extraction configurations.
 - **Algorithm:** `outlierMask()` in [remove-outliers.ts](../apps/web/src/lib/lightcurve/outliers/remove-outliers.ts) returns a derived `Uint8Array`; a nonzero entry means rejected. It leaves its input flux unchanged.
-- **Integration:** `readLayerCadences()` in [layer-cadences.ts](../apps/web/src/features/studio/model/layer-cadences.ts) applies quality filtering, finite-flux selection, and optional clipping. [flux-charts.tsx](../apps/web/src/features/studio/components/flux-charts.tsx) supplies the per-layer toggle and uses the resulting points for plotting and source histograms.
+- **Integration:** `readLayerCadences()` in [layer-cadences.ts](../apps/web/src/features/studio/model/layer-cadences.ts) selects finite time/flux, applies quality filtering, and performs optional clipping. `processLayerFlux()` in [layer-snapshot.ts](../apps/web/src/features/studio/model/layer-snapshot.ts) runs that selection once, deriving both `LayerSnapshot.data.processed.curve` and `.points`. [flux-charts.tsx](../apps/web/src/features/studio/components/flux-charts.tsx) supplies the toggle and projects the published snapshot for plotting and histograms; it does not select or clip cadences again.
 - **Tests:** [remove-outliers.test.ts](../apps/web/tests/remove-outliers.test.ts) checks iterative rejection, edge cases, reference masks, quality-filter order, and source cadence identity. [outlier-reference.json](../apps/web/tests/fixtures/outlier-reference.json) records the Astropy reference version and expected masks.
 - **Upstream counterpart:** `LightCurve.remove_outliers()` in the [reference Lightkurve source](https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/lightcurve.py).
 
@@ -75,7 +75,7 @@ The current evaluation order is:
 
 ### Interactions With Filters and Display Controls
 
-**Hide Flagged Cadences** uses `observation.quality.flags[i] === 0` to select samples. **Remove Outliers** uses the flux statistics of the remaining samples. Changing the quality selection can therefore change the computed clipping mask.
+**Hide Flagged Cadences** uses `observation.quality.flags[i] === 0` to select samples. **Remove Outliers** uses the flux statistics of the remaining samples. Changing the quality selection can therefore change the computed clipping mask. `StudioDataset.analysis.hideFlagged` saves the shared quality policy edited by the main chart and Periodogram Settings. `StudioStore` schedules recalculation when that policy, the active layer’s clipping setting, or its committed extraction input changes.
 
 PLD/SFF's `LightCurveLayer.config.sigma` and `LightCurveLayer.config.niters` control clipping during the correction fit, before this layer operation. They are independent of the fixed thresholds and iteration limit used by Remove Outliers.
 

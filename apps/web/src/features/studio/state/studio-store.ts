@@ -1,9 +1,14 @@
 import type { SearchProduct } from "@/features/archive-search/api";
 import { evaluateThresholdMask } from "@/lib/photometry/sap/sap-photometry";
 import type { FitsObservation } from "../model/fits";
+import type { PreparedLayerInput } from "./layer-snapshot-cache";
+import { LayerSnapshotCache, emptyDatasetLayers, emptyAnalysisInput } from "./layer-snapshot-cache";
+import type { LayerSnapshotData } from "../model/layer-snapshot";
+import { resolveActiveLayerId } from "../model/active-layer";
+import { emptyLayerCurves } from "./layer-extraction-store";
 import { LayerExtractionStore } from "./layer-extraction-store";
 import { initialHiddenLayers, visibleLayerIds } from "../model/layer-visibility";
-import { canonicalPixels, sapPreviewConfig } from "../model/light-curve-layer";
+import { canonicalPixels, defaultLayerConfig, sapPreviewConfig } from "../model/light-curve-layer";
 import type { ActiveLayerConfig, LightCurveLayer } from "../model/light-curve-layer";
 import { loadFits } from "../workers/load-fits";
 import { emptyPixelSelection, selectPixels } from "../model/pixel-selection";
@@ -12,6 +17,7 @@ import type { ApertureOrigin, SavedAperture } from "../model/saved-aperture";
 
 import { defaultPeriodAnalysis } from "../model/period-analysis";
 import type { PeriodAnalysisSettings } from "../model/period-analysis";
+import type { LayerExtractionOverride } from "../model/light-curve-layer";
 import { PeriodAnalysisStore } from "./period-analysis-store";
 
 export const emptyLayers: readonly LightCurveLayer[] = [];
@@ -38,6 +44,10 @@ export interface StudioDataset {
   hiddenLayers: ReadonlySet<string>;
   outlierLayers?: ReadonlySet<string>;
   analysis?: PeriodAnalysisSettings;
+  /** Explicit focus for Pixels and all derived charts; independent of comparison visibility. */
+  activeLayerId: string | null;
+  /** Imported source/pixel edits preserve the layer ID and leave FITS arrays unchanged. */
+  layerOverrides?: ReadonlyMap<string, LayerExtractionOverride>;
 }
 
 export interface ApertureBuilderState {
@@ -84,7 +94,11 @@ export interface StudioActions {
   setAperturePreview: (indices: readonly number[] | null) => void;
   openApertureBuilder: (editingAperture?: SavedAperture | null) => void;
   cancelApertureBuilder: () => void;
-  saveAperture: (draft: ApertureDraft, options?: { createLayer?: boolean }) => void;
+  saveAperture: (
+    draft: ApertureDraft,
+    options?: { createLayer?: boolean; applyToLayer?: boolean },
+  ) => void;
+  activateLayer: (id: string) => void;
   removeAperture: (id: number) => void;
   openCreateLayer: () => void;
   openDuplicateLayer: (layer: LightCurveLayer) => void;
@@ -101,6 +115,7 @@ export interface StudioActions {
 
 export interface StudioStoreOptions {
   loadObservation?: (file: File, signal: AbortSignal) => Promise<FitsObservation | null>;
+  createAnalysisStore?: () => PeriodAnalysisStore;
   createExtractionStore?: (observation: FitsObservation) => LayerExtractionStore;
 }
 
@@ -146,6 +161,18 @@ export class StudioStore {
   private state: StudioState = initialState;
   private listeners = new Set<() => void>();
   private analysisStores = new Map<number, PeriodAnalysisStore>();
+  private analysisJobs = new Map<
+    number,
+    {
+      layerId: string | null;
+      data: LayerSnapshotData | null;
+      hideFlagged: boolean;
+      search: PeriodAnalysisSettings["search"];
+    }
+  >();
+  private layerCaches = new Map<number, LayerSnapshotCache>();
+  private extractionSubscriptions = new Map<number, () => void>();
+  private createAnalysisStore: () => PeriodAnalysisStore;
   private extractionStores = new Map<number, LayerExtractionStore>();
   private playbackTimer: ReturnType<typeof setInterval> | null = null;
   private previewTimer: ReturnType<typeof setTimeout> | null = null;
@@ -156,12 +183,14 @@ export class StudioStore {
   readonly actions: StudioActions;
 
   constructor(options?: StudioStoreOptions) {
+    this.createAnalysisStore = options?.createAnalysisStore ?? (() => new PeriodAnalysisStore());
     this.loadObservation = options?.loadObservation ?? loadFits;
     this.createExtractionStore =
       options?.createExtractionStore ?? ((observation) => new LayerExtractionStore(observation));
 
     this.actions = {
       configureAnalysis: this.configureAnalysis,
+      activateLayer: this.activateLayer,
       addDataset: this.addDataset,
       activateDataset: this.activateDataset,
       removeDataset: this.removeDataset,
@@ -206,13 +235,72 @@ export class StudioStore {
   }
 
   getAnalysisStore(datasetId: number | null): PeriodAnalysisStore | null {
-    if (datasetId === null) return null;
-    let store = this.analysisStores.get(datasetId);
-    if (!store) {
-      store = new PeriodAnalysisStore();
-      this.analysisStores.set(datasetId, store);
+    return datasetId === null ? null : (this.analysisStores.get(datasetId) ?? null);
+  }
+
+  getLayerSnapshot = (datasetId: number | null) =>
+    datasetId === null
+      ? emptyDatasetLayers
+      : (this.layerCaches.get(datasetId)?.getSnapshot() ?? emptyDatasetLayers);
+
+  getAnalysisInput = (datasetId: number | null): PreparedLayerInput =>
+    datasetId === null
+      ? emptyAnalysisInput
+      : (this.layerCaches.get(datasetId)?.getAnalysisInput() ?? emptyAnalysisInput);
+
+  private refreshDatasetLayers(dataset: StudioDataset) {
+    if (!dataset.observation) return;
+    const isActive = dataset.id === this.state.activeId;
+    this.layerCaches.get(dataset.id)!.update(
+      {
+        layers: dataset.layers ?? emptyLayers,
+        overrides: dataset.layerOverrides,
+        selectedPixels: isActive ? this.state.selectedPixels : emptyPixelSelection,
+        hiddenLayers: dataset.hiddenLayers,
+        outlierLayers: dataset.outlierLayers,
+        hideFlagged: (dataset.analysis ?? defaultPeriodAnalysis).hideFlagged,
+        activeLayerId: dataset.activeLayerId,
+        previewConfig: isActive ? this.state.previewConfig : null,
+      },
+      this.getExtractionStore(dataset.id)?.getSnapshot() ?? emptyLayerCurves,
+    );
+  }
+
+  /** Saved state, layer snapshots and candidate resets are committed before worker notifications. */
+  private syncActiveAnalysis() {
+    const dataset = this.activeDataset();
+    if (!dataset) return;
+    const settings = dataset.analysis ?? defaultPeriodAnalysis;
+    const active = this.getLayerSnapshot(dataset.id).activeLayer;
+    const job = {
+      layerId: active?.id ?? null,
+      data: active?.data ?? null,
+      hideFlagged: settings.hideFlagged,
+      search: settings.search,
+    };
+    const previous = this.analysisJobs.get(dataset.id);
+    if (
+      previous?.layerId === job.layerId &&
+      previous?.data === job.data &&
+      previous?.hideFlagged === job.hideFlagged &&
+      previous?.search === job.search
+    )
+      return;
+    this.analysisJobs.set(dataset.id, job);
+    if (settings.selectedIndex !== null) {
+      this.state = {
+        ...this.state,
+        datasets: this.state.datasets.map((item) =>
+          item.id === dataset.id
+            ? { ...item, analysis: { ...settings, selectedIndex: null } }
+            : item,
+        ),
+      };
     }
-    return store;
+    this.getAnalysisStore(dataset.id)?.request(
+      this.getAnalysisInput(dataset.id).curve,
+      settings.search,
+    );
   }
 
   private ensureExtractionStore(dataset: StudioDataset): LayerExtractionStore | null {
@@ -221,21 +309,67 @@ export class StudioStore {
     if (existing) return existing;
     const created = this.createExtractionStore(dataset.observation);
     this.extractionStores.set(dataset.id, created);
+    this.layerCaches.set(dataset.id, new LayerSnapshotCache(dataset.observation));
+    this.analysisStores.set(dataset.id, this.createAnalysisStore());
+    this.extractionSubscriptions.set(
+      dataset.id,
+      created.subscribe(() => {
+        const current = this.state.datasets.find((item) => item.id === dataset.id);
+        if (!current) return;
+        this.refreshDatasetLayers(current);
+        if (this.state.activeId === dataset.id) this.syncActiveAnalysis();
+        for (const listener of this.listeners) listener();
+      }),
+    );
     return created;
   }
 
   dispose() {
+    for (const unsubscribe of this.extractionSubscriptions.values()) unsubscribe();
+    this.extractionSubscriptions.clear();
     for (const store of this.analysisStores.values()) store.close();
     this.clearPlaybackTimer();
     this.clearPreviewTimer();
-    for (const store of this.extractionStores.values()) {
-      store.close();
-    }
+    for (const store of this.extractionStores.values()) store.close();
+    this.extractionStores.clear();
+    this.analysisStores.clear();
+    this.layerCaches.clear();
+    this.analysisJobs.clear();
   }
 
   private setState(next: StudioState) {
     if (next === this.state) return;
+    if (
+      next.datasets !== this.state.datasets ||
+      next.selectedPixels !== this.state.selectedPixels ||
+      next.activeId !== this.state.activeId
+    ) {
+      next = {
+        ...next,
+        datasets: next.datasets.map((dataset) => {
+          if (dataset.id !== next.activeId) return dataset;
+          const visible = visibleLayerIds(
+            dataset.observation?.series ?? [],
+            dataset.layers ?? emptyLayers,
+            next.selectedPixels,
+            dataset.hiddenLayers,
+          );
+          const activeLayerId = resolveActiveLayerId(visible, dataset.activeLayerId);
+          return activeLayerId === dataset.activeLayerId ? dataset : { ...dataset, activeLayerId };
+        }),
+      };
+    }
+    const previous = this.state;
     this.state = next;
+    if (
+      next.datasets !== previous.datasets ||
+      next.selectedPixels !== previous.selectedPixels ||
+      next.activeId !== previous.activeId ||
+      next.previewConfig !== previous.previewConfig
+    ) {
+      for (const dataset of this.state.datasets) this.refreshDatasetLayers(dataset);
+      this.syncActiveAnalysis();
+    }
     for (const listener of this.listeners) listener();
   }
 
@@ -284,9 +418,10 @@ export class StudioStore {
     if (!dataset?.observation) return;
     const extractionStore = this.ensureExtractionStore(dataset);
     if (!extractionStore) return;
-    const configs: ActiveLayerConfig[] = (dataset.layers ?? emptyLayers).map(
-      (layer) => layer.config,
-    );
+    const configs: ActiveLayerConfig[] = [
+      ...(dataset.layers ?? emptyLayers).map((layer) => layer.config),
+      ...Array.from(dataset.layerOverrides?.values() ?? [], (override) => override.config),
+    ];
     const { previewConfig } = this.state;
     if (!previewConfig) {
       extractionStore.request(configs);
@@ -333,6 +468,7 @@ export class StudioStore {
       observation,
       historyId,
       hiddenLayers: initialHiddenLayers(observation?.series ?? []),
+      activeLayerId: null,
     };
     this.ensureExtractionStore(nextDataset);
     this.setState({
@@ -358,7 +494,11 @@ export class StudioStore {
   };
 
   private removeDataset = (id: number) => {
-    this.analysisStores.get(id)?.close();
+    const analysisStore = this.analysisStores.get(id);
+    this.extractionSubscriptions.get(id)?.();
+    this.extractionSubscriptions.delete(id);
+    this.layerCaches.delete(id);
+    this.analysisJobs.delete(id);
     this.analysisStores.delete(id);
     const extractionStore = this.extractionStores.get(id);
     if (extractionStore) {
@@ -371,6 +511,7 @@ export class StudioStore {
       current.activeId === id ? (remaining.at(-1)?.id ?? null) : current.activeId;
     const nextBase = resetTransientState(current, remainingActiveId);
     this.setState({ ...nextBase, datasets: remaining });
+    analysisStore?.close();
     this.syncPlaybackTimer();
     this.syncActiveExtractions();
   };
@@ -413,7 +554,7 @@ export class StudioStore {
             if (item.id !== activeId) return item;
             const hiddenLayers = new Set(item.hiddenLayers);
             for (const index of added) hiddenLayers.delete(`pixel:${index}`);
-            return { ...item, hiddenLayers };
+            return { ...item, hiddenLayers, activeLayerId: `pixel:${added.at(-1)}` };
           })
         : current.datasets,
     });
@@ -488,10 +629,15 @@ export class StudioStore {
     this.syncActiveExtractions();
   };
 
-  private saveAperture = (draft: ApertureDraft, options?: { createLayer?: boolean }) => {
+  private saveAperture = (
+    draft: ApertureDraft,
+    options?: { createLayer?: boolean; applyToLayer?: boolean },
+  ) => {
     const pixels = canonicalPixels(draft.pixels);
     const dataset = this.activeDataset();
     if (!pixels.length || !dataset) return;
+    if (options?.applyToLayer && (!dataset.activeLayerId || !dataset.observation?.pixelFrames))
+      return;
     const existingApertures = dataset.apertures ?? emptyApertures;
     const existing =
       draft.id != null ? existingApertures.find((item) => item.id === draft.id) : undefined;
@@ -511,8 +657,11 @@ export class StudioStore {
         if (item.id !== activeId) return item;
         const list = item.apertures ?? [];
         const hasExisting = draft.id != null && list.some((ap) => ap.id === draft.id);
+        const updated = options?.applyToLayer
+          ? this.withAppliedAperture(item, savedAperture)
+          : item;
         return {
-          ...item,
+          ...updated,
           apertures: hasExisting
             ? list.map((ap) => (ap.id === savedAperture.id ? savedAperture : ap))
             : [...list, savedAperture],
@@ -532,6 +681,52 @@ export class StudioStore {
     });
     this.syncPlaybackTimer();
     this.syncActiveExtractions();
+  };
+
+  private withAppliedAperture(dataset: StudioDataset, aperture: SavedAperture): StudioDataset {
+    const id = dataset.activeLayerId!;
+    const observation = dataset.observation!;
+    const customLayer = dataset.layers?.find((layer) => id === `aperture:${layer.id}`);
+    const source = observation.series.find((series) => id === `source:${series.name}`);
+    const previous =
+      customLayer?.config ??
+      dataset.layerOverrides?.get(id)?.config ??
+      defaultLayerConfig(source?.processing?.method === "pld" ? "pld" : "sap", observation);
+    const config: ActiveLayerConfig = {
+      ...previous,
+      ...(previous.method === "sff" ? { inputSource: "tpf" as const } : {}),
+      apertureMask: "custom",
+      customPixels: aperture.pixels,
+    };
+    if (customLayer)
+      return {
+        ...dataset,
+        layers: dataset.layers!.map((layer) =>
+          layer.id === customLayer.id ? { ...layer, config, apertureLabel: aperture.name } : layer,
+        ),
+      };
+    const layerOverrides = new Map(dataset.layerOverrides);
+    layerOverrides.set(id, { config, apertureLabel: aperture.name });
+    return { ...dataset, layerOverrides };
+  }
+
+  private activateLayer = (id: string) => {
+    const dataset = this.activeDataset();
+    if (
+      !dataset ||
+      !visibleLayerIds(
+        dataset.observation?.series ?? [],
+        dataset.layers ?? emptyLayers,
+        this.state.selectedPixels,
+        new Set(),
+      ).includes(id)
+    )
+      return;
+    this.updateActiveDataset((item) => ({
+      ...item,
+      activeLayerId: id,
+      hiddenLayers: new Set([...item.hiddenLayers].filter((hidden) => hidden !== id)),
+    }));
   };
 
   private removeAperture = (id: number) => {
@@ -577,12 +772,6 @@ export class StudioStore {
   private createLayer = (name: string, config: ActiveLayerConfig, apertureLabel?: string) => {
     const trimmed = name.trim();
     const trimmedApertureLabel = apertureLabel?.trim() || undefined;
-    const pixels =
-      config.method !== "sff" || config.inputSource === "tpf"
-        ? config.apertureMask === "custom" && config.customPixels?.length
-          ? [...config.customPixels]
-          : undefined
-        : undefined;
     this.updateActiveDataset((item) => {
       const nextLayerId = item.nextLayerId ?? 1;
       return {
@@ -593,11 +782,11 @@ export class StudioStore {
             id: nextLayerId,
             name: trimmed || `${config.method.toUpperCase()} ${nextLayerId}`,
             config,
-            pixels,
             apertureLabel: trimmedApertureLabel,
           },
         ],
         nextLayerId: nextLayerId + 1,
+        activeLayerId: `aperture:${nextLayerId}`,
       };
     });
     this.syncActiveExtractions();
@@ -627,19 +816,11 @@ export class StudioStore {
   private configureAnalysis = (changes: Partial<PeriodAnalysisSettings>) => {
     this.updateActiveDataset((item) => {
       const previous = item.analysis ?? defaultPeriodAnalysis;
-      const invalidate =
-        (changes.search !== undefined && changes.search !== previous.search) ||
-        (changes.hideFlagged !== undefined && changes.hideFlagged !== previous.hideFlagged);
       return {
         ...item,
         analysis: {
           ...previous,
           ...changes,
-          selectedIndex: invalidate
-            ? null
-            : changes.selectedIndex === undefined
-              ? previous.selectedIndex
-              : changes.selectedIndex,
         },
       };
     });
@@ -649,7 +830,12 @@ export class StudioStore {
     this.updateActiveDataset((item) => {
       const outlierLayers = new Set(item.outlierLayers);
       if (!outlierLayers.delete(id)) outlierLayers.add(id);
-      return { ...item, outlierLayers };
+      return {
+        ...item,
+        outlierLayers,
+        activeLayerId: id,
+        hiddenLayers: new Set([...item.hiddenLayers].filter((hidden) => hidden !== id)),
+      };
     });
   };
 
@@ -657,7 +843,11 @@ export class StudioStore {
     this.updateActiveDataset((item) => {
       const hiddenLayers = new Set(item.hiddenLayers);
       if (!hiddenLayers.delete(id)) hiddenLayers.add(id);
-      return { ...item, hiddenLayers };
+      return {
+        ...item,
+        hiddenLayers,
+        activeLayerId: hiddenLayers.has(id) ? item.activeLayerId : id,
+      };
     });
   };
 
@@ -672,6 +862,7 @@ export class StudioStore {
       );
       return {
         ...item,
+        activeLayerId: `aperture:${id}`,
         hiddenLayers: new Set(all.filter((layer) => layer !== `aperture:${id}`)),
       };
     });

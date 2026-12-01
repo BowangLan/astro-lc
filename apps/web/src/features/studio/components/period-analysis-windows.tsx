@@ -6,7 +6,8 @@ import type { FoldedFlux } from "../../../lib/lightcurve/light-curve-data";
 import { usePeriodAnalysis } from "../hooks/use-period-analysis";
 import { useStudioActions, useStudioSelector } from "../hooks/use-studio-store";
 import { effectivePeriodIndex } from "../model/period-analysis";
-import type { AnalysisSource, PeriodAnalysisSettings } from "../model/period-analysis";
+import type { PeriodAnalysisSettings } from "../model/period-analysis";
+import type { LayerSnapshot } from "../model/layer-snapshot";
 import type { ChartDataColumn } from "../model/chart-data";
 import { AnalysisChart } from "./analysis-chart";
 import { StudioWindow } from "./studio-window";
@@ -44,10 +45,10 @@ export function PeriodAnalysisWindows() {
         : null,
     [result, index],
   );
-  const pending = snapshot.status === "pending" || source?.status === "pending";
+  const pending = snapshot.status === "pending" || source?.data.status === "pending";
   const error = inputError ?? (snapshot.status === "error" ? snapshot.message : null);
   const recovery =
-    source?.status === "unavailable"
+    source?.data.status === "unavailable"
       ? "Show another flux layer in Light Curve."
       : "Adjust Periodogram Settings or show another flux layer in Light Curve.";
   const empty = dataset?.observation
@@ -84,9 +85,7 @@ export function PeriodAnalysisWindows() {
                   {result.weighting === "weighted" ? "Uncertainty weighted" : "Equal weights"}
                 </span>
               ) : null}
-              {source && dataset?.outlierLayers?.has(source.id) ? (
-                <span>Outlier clipping on</span>
-              ) : null}
+              {source?.removeOutliers ? <span>Outlier clipping on</span> : null}
             </div>
             {result && index !== null && !error ? (
               <PeriodogramResult
@@ -150,7 +149,7 @@ function FoldedFluxResult({
 }: {
   folded: FoldedFlux;
   settings: PeriodAnalysisSettings;
-  source: AnalysisSource | undefined;
+  source: LayerSnapshot | null;
   timeReference: string | undefined;
   hasTransit: boolean;
   onReset: () => void;

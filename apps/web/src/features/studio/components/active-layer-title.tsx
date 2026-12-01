@@ -1,12 +1,12 @@
-import type { ActiveLayerSummary } from "../model/active-layer";
+import type { LayerSnapshot } from "../model/layer-snapshot";
 
-/** Shared window title for the visibility-derived active flux layer. */
+/** Shared window title for the explicitly selected active flux layer. */
 export function ActiveLayerTitle({
   layer,
   visibleLayerCount,
   hasDataset,
 }: {
-  layer: ActiveLayerSummary | null;
+  layer: LayerSnapshot | null;
   visibleLayerCount: number;
   hasDataset: boolean;
 }) {

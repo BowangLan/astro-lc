@@ -1,4 +1,4 @@
-import { Layers, Pause, Pencil, Play, X } from "lucide-react";
+import { Check, Layers, Pause, Pencil, Play, X } from "lucide-react";
 import { lazy, Suspense, useId, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -37,7 +37,8 @@ export function PixelWindow() {
   const observation = dataset?.observation;
   const frames = observation?.pixelFrames ?? null;
   const hasDataset = Boolean(dataset);
-  const focusedAperture = activeLayer?.aperture ?? null;
+  const focusedAperture =
+    activeLayer?.pixelDisplayMask != null ? { pixels: activeLayer.pixelDisplayMask } : null;
 
   return (
     <StudioWindow
@@ -341,9 +342,18 @@ function ApertureBuilderView({ frames }: { frames: FitsPixelFrames }) {
               type="button"
               size="xs"
               disabled={saveDisabled}
+              variant="outline"
               onClick={() => saveAperture(buildDraft(), { createLayer: true })}
             >
-              Save &amp; Create Layer…
+              New Layer…
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              disabled={saveDisabled || !dataset?.activeLayerId}
+              onClick={() => saveAperture(buildDraft(), { applyToLayer: true })}
+            >
+              Apply to Active Layer
             </Button>
           </div>
         </div>
@@ -570,7 +580,8 @@ function PixelInspectView({
   focusedAperture: { pixels?: readonly number[] } | null;
 }) {
   const dataset = useActiveDataset();
-  const { openApertureBuilder, removeAperture, openCreateLayerFromAperture } = useStudioActions();
+  const { openApertureBuilder, removeAperture, openCreateLayerFromAperture, saveAperture } =
+    useStudioActions();
   const savedApertures = dataset?.apertures ?? emptyApertures;
 
   const [hoveredApertureId, setHoveredApertureId] = useState<number | null>(null);
@@ -638,6 +649,20 @@ function PixelInspectView({
                   <span className="shrink-0 text-muted-foreground tabular-nums">
                     {aperture.pixels.length} px
                   </span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Apply ${aperture.name} to active layer`}
+                  title="Apply to Active Layer"
+                  disabled={!dataset?.activeLayerId}
+                  onClick={() => {
+                    saveAperture(aperture, { applyToLayer: true });
+                    setPinnedApertureId(null);
+                    setHoveredApertureId(null);
+                  }}
+                  className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-ring hover:bg-muted hover:text-foreground focus-visible:outline-2 disabled:opacity-50"
+                >
+                  <Check className="size-3" aria-hidden="true" />
                 </button>
                 <button
                   type="button"

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { FitsObservation } from "../src/features/studio/model/fits";
+import { PeriodAnalysisStore } from "../src/features/studio/state/period-analysis-store";
 import { LayerExtractionStore } from "../src/features/studio/state/layer-extraction-store";
 import type { LayerExtractionWorker } from "../src/features/studio/state/layer-extraction-store";
 import { defaultLayerConfig } from "../src/features/studio/model/light-curve-layer";
@@ -80,6 +81,13 @@ test("StudioStore preserves per-dataset LayerExtractionStore across switches and
   ]);
   const workers: ReturnType<typeof makeFakeWorker>[] = [];
   const store = new StudioStore({
+    createAnalysisStore: () =>
+      new PeriodAnalysisStore(() => ({
+        onmessage: null,
+        onerror: null,
+        postMessage() {},
+        terminate() {},
+      })),
     loadObservation: async (file) => observations.get(file.name) ?? null,
     createExtractionStore: (observation) =>
       new LayerExtractionStore(observation, () => {
@@ -127,6 +135,13 @@ test("StudioStore preserves per-dataset LayerExtractionStore across switches and
 test("StudioStore playback updates cadenceIndex without changing unrelated slice references", async () => {
   const obs = makeObservation("Playback Target", 3);
   const store = new StudioStore({
+    createAnalysisStore: () =>
+      new PeriodAnalysisStore(() => ({
+        onmessage: null,
+        onerror: null,
+        postMessage() {},
+        terminate() {},
+      })),
     loadObservation: async () => obs,
     createExtractionStore: (observation) =>
       new LayerExtractionStore(observation, () => makeFakeWorker().worker),
@@ -161,6 +176,13 @@ test("StudioStore playback updates cadenceIndex without changing unrelated slice
 test("StudioStore manages aperture builder, saved apertures, layers, and pixel selection atomically", async () => {
   const obs = makeObservation("Builder Target", 4);
   const store = new StudioStore({
+    createAnalysisStore: () =>
+      new PeriodAnalysisStore(() => ({
+        onmessage: null,
+        onerror: null,
+        postMessage() {},
+        terminate() {},
+      })),
     loadObservation: async () => obs,
     createExtractionStore: (observation) =>
       new LayerExtractionStore(observation, () => makeFakeWorker().worker),
