@@ -131,8 +131,9 @@ Some existing APIs perform different work:
   Lightkurve 2.6.0's `PRFPhotometry.run(parallel=False)` calls the removed
   `itertools.imap`. Calibration/model construction from resident arrays is timed;
   calibration file IO and multiprocessing startup are excluded on both sides.
-  The existing TypeScript extraction also estimates flux uncertainties and
-  warm-starts later frames; native `TPFModel.fit` does neither.
+  Both initialize each frame from priors by default. TypeScript additionally
+  estimates flux uncertainties and supports opt-in warm starts; native
+  `TPFModel.fit` returns no uncertainties.
 - SFF receives the same fixed SAP flux/centroids prepared outside timing. CBV
   correction receives real aligned basis vectors without network activity.
 

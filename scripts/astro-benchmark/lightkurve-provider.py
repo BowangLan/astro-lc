@@ -120,7 +120,7 @@ def prepare_callable(data, case, validation=False):
         return lambda: lk.correctors.PLDCorrector(tpf).correct(**options), notes
     if operation == "photometry.prf":
         notes.append("Lightkurve TPFModel.fit called sequentially; fresh in-memory KeplerPRF interpolation and model construction included; calibration I/O excluded.")
-        notes.append("TypeScript whole extraction also estimates flux uncertainties and warm-starts later frames; native TPFModel.fit returns no uncertainties and initializes each frame from priors.")
+        notes.append("Both initialize each frame from priors by default. TypeScript also estimates flux uncertainties and supports opt-in warm starts; native TPFModel.fit returns no uncertainties.")
         return prf_callable(data, options), notes
     if operation == "correctors.sff":
         lc = lightcurve(data, preserve_dtype=True)

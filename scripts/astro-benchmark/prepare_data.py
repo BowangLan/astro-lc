@@ -321,7 +321,7 @@ def prepare(cache: Path, download=False):
         {"id": "prf-kepler-powell8", "operation": "photometry.prf", "datasetId": "kepler-prf-8",
          "options": prf_priors(natives["kepler-prf-8"]),
          "notes": ["Eight real cadences, one star, background fitted; 50 Powell iterations maximum.",
-                   "Existing TypeScript extraction estimates flux uncertainties and warm-starts later frames; native TPFModel.fit does neither.",
+                   "Both initialize each frame from priors by default. TypeScript also estimates flux uncertainties and supports opt-in warm starts; native TPFModel.fit returns no uncertainties.",
                    "Native calls Lightkurve TPFModel.fit sequentially; PRFPhotometry.run(parallel=False) uses removed itertools.imap in Lightkurve 2.6.0."]},
         {"id": "flatten-tess-window101", "operation": "lightcurve.flatten", "datasetId": "tess-curve-4096",
          "options": {"windowLength": 101, "polyorder": 2, "breakTolerance": 5, "iterations": 3, "sigma": 3}},
