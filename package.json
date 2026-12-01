@@ -13,7 +13,10 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "doctor": "turbo run doctor",
-    "parity:lightkurve": "uv run --locked --project apps/api python scripts/lightkurve-parity/check.py"
+    "parity:lightkurve": "uv run --locked --project apps/api python scripts/lightkurve-parity/check.py",
+    "benchmark:astro": "uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/benchmark.py",
+    "benchmark:astro:prepare": "uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/benchmark.py prepare",
+    "benchmark:astro:test": "apps/web/node_modules/.bin/tsc -p scripts/astro-benchmark/tsconfig.json && bun test scripts/astro-benchmark && uv run --locked --extra benchmark --project apps/api python -m unittest discover -s scripts/astro-benchmark -p 'test_*.py'"
   },
   "devDependencies": {
     "oxfmt": "^0.80.0",

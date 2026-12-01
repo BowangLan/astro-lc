@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "providers": [
+    {
+      "id": "typescript",
+      "command": ["bun", "scripts/astro-benchmark/typescript-provider.ts"]
+    },
+    {
+      "id": "lightkurve",
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "--extra",
+        "benchmark",
+        "--project",
+        "apps/api",
+        "python",
+        "scripts/astro-benchmark/lightkurve-provider.py"
+      ]
+    }
+  ]
+}

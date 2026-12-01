@@ -1,0 +1,254 @@
+# Core astronomy benchmarks
+
+Performance benchmarks for the production TypeScript algorithms and the installed
+native Lightkurve package, with an exact scientific-output check for every selected
+case/version. Validation runs outside timing and uses the same small workload catalog;
+it does not enumerate parameters. No browser, application server, or worker transport
+is required.
+
+## Run
+
+From the repository root, with Bun, Python/uv, and the normal project dependencies
+installed:
+
+```sh
+# First preparation may download missing official science/calibration FITS files.
+bun run benchmark:astro:prepare --download
+
+# Later preparation is offline; run reuses the existing prepared manifest directly.
+bun run benchmark:astro:prepare
+bun run benchmark:astro list
+bun run benchmark:astro run
+
+# Smaller selection or longer measurement runs.
+bun run benchmark:astro run --case '*pld*' --samples 10 --warmup 3
+bun run benchmark:astro run --provider typescript --case '*flatten*'
+bun run benchmark:astro run --samples 10 --threads 1 --timeout 300
+
+# Infrastructure, comparison-contract, and protocol tests.
+bun run benchmark:astro:test
+```
+
+The `benchmark` optional Python dependency group supplies the legacy PRF package's
+`oktopus` and `autograd` dependencies. `uv run --locked --extra benchmark` installs
+the locked optional environment. It does not add these dependencies to normal
+application installations.
+
+The CLI also runs with standard Python, allowing future Rust/native providers to
+use prepared data without importing or installing Lightkurve:
+
+```sh
+python3 scripts/astro-benchmark/benchmark.py run --provider typescript
+python3 scripts/astro-benchmark/benchmark.py list --providers
+```
+
+Preparation still requires the scientific Python environment. Missing input data
+never triggers an astronomy search or download during a timed call. `run` prepares
+missing default manifests offline; add `--download` explicitly to permit missing
+downloads. `--case` accepts an exact ID or quoted shell-style glob and can repeat;
+`--provider` can repeat. An unknown selection fails rather than running everything.
+
+## Local data and workloads
+
+All raw FITS files, calibration files, selected FITS files, numerical dataset JSON,
+receipts, manifests, and timing results live in `.cache/astro-benchmark/`, which
+Git ignores. `--cache` can select another ignored cache or a location outside the
+repository. Generated reports are also rejected if their output path would be
+tracked or would overwrite a manifest, registry, or prepared dataset.
+
+The preparation script reuses verified raw products from
+`.cache/lightkurve-parity/raw/` read-only when available. A clean checkout downloads
+the same source observations directly from MAST and PRF/CBV calibration directly
+from STScI. Source URLs, SHA-256 hashes, FITS row selections, scalar precision, time
+metadata, and quality policy are recorded locally. Existing cached data is verified
+before reuse; native SAP/PLD also verify the referenced selected FITS checksum
+before opening it. Changing benchmark parameters does not require new downloads.
+
+The suite uses five prepared datasets shared across thirteen cases:
+
+| Dataset                                                  | Samples | Used for                                   |
+| -------------------------------------------------------- | ------: | ------------------------------------------ |
+| Kepler Q0 target-pixel file                              |     473 | SAP sum, default PLD                       |
+| K2 Campaign 6 target-pixel file                          |     512 | SAP mean, first-order PLD/PCA, SFF         |
+| TESS Sector 2 SAP light curve                            |   4,096 | Flatten, fold, outliers, BLS, Lomb–Scargle |
+| Kepler Q0 SAP light curve with eight real CBVs           |     469 | Gaussian-prior CBV correction              |
+| Kepler target pixels with five real PRF calibration HDUs |       8 | Single-star PRF fitting                    |
+
+These counts describe selected observations, not full-sector/full-campaign runs.
+Selection retains original measurements in ascending time order, preserves source
+pixel dtypes, and keeps quality flags. Known invalid input rows are removed during
+preparation. `manifest.datasets[].provenance.selection` records the exact selected
+FITS rows and `manifest.datasets[].provenance.qualityPolicy` records the policy.
+
+Common settings are deliberately limited: SAP sum/mean with pipeline masks; default
+PLD and first-order PLD with four PCA components; SFF with twenty windows/five bins;
+CBV Gaussian-prior correction with eight vectors; flatten windows 101 and 301;
+three-day folding; iterative five-sigma outlier rejection; and BLS/Lomb–Scargle
+searches on a shared 1,024-trial period grid with preprocessing disabled.
+PRF uses eight frames and explicitly bounded Powell fitting. The generated
+`manifest.cases[].options` stores the actual settings; `manifest.cases[].notes`
+describes workload-specific limitations.
+
+## Timing boundary
+
+Each provider/case runs in its own process, sequentially. The provider loads data
+and prepares reusable inputs before timing the scientific callable. Defaults are
+one warmup, five measured samples, a target of 25 milliseconds per sample, and at
+most 1,000 invocations per sample. Slow operations use one invocation per sample.
+`--warmup 0` still executes one untimed calibration call to choose a batch size.
+
+Only the prepared algorithm API call is timed. Downloading, FITS parsing, JSON
+decoding, subprocess startup, imports, and output summaries are excluded. Allocation,
+fresh corrector construction, model fitting, and natural garbage collection inside
+the call remain included. No forced GC runs between samples. The last measured output
+stays live for a small workload summary. A separate fresh execution produces full
+scientific output columns for validation after all timing samples have finished.
+
+TypeScript calls the production numerical modules directly in **native Bun**. It
+does not time the `AstroEngine` result-copy boundary or browser workers. Lightkurve
+calls the installed package's actual APIs in **native CPython**. These measurements
+are not predictions of browser/WASM performance.
+
+The runner defaults to one numerical thread and sets BLAS/OpenMP, Rayon, and Go
+thread environment controls consistently. `--threads` changes that policy. Native
+library/version metadata and the actual thread environment are recorded; runtime
+implementations remain responsible for honoring their relevant controls. Avoid
+other heavy work during measurement and use repeated runs when evaluating changes.
+
+Some existing APIs perform different work:
+
+- TypeScript BLS uses its existing binned approximation. Native Lightkurve wraps
+  Astropy's BLS. Trial periods, transit durations, and sample counts match, but
+  this is not a numerical-equivalence claim.
+- TypeScript Lomb–Scargle reports explained-variance power; native Lightkurve uses
+  its fast implementation and amplitude normalization. Both search the same grid;
+  native fast LS reverses that period set to meet its ascending-frequency requirement.
+- TypeScript outlier removal returns a rejection mask. Native
+  `LightCurve.remove_outliers(return_mask=True)` also constructs a filtered curve.
+- Native PRF uses actual `KeplerPRF`, `TPFModel`, and `TPFModel.fit` sequentially.
+  Lightkurve 2.6.0's `PRFPhotometry.run(parallel=False)` calls the removed
+  `itertools.imap`. Calibration/model construction from resident arrays is timed;
+  calibration file IO and multiprocessing startup are excluded on both sides.
+  The existing TypeScript extraction also estimates flux uncertainties and
+  warm-starts later frames; native `TPFModel.fit` does neither.
+- SFF receives the same fixed SAP flux/centroids prepared outside timing. CBV
+  correction receives real aligned basis vectors without network activity.
+
+Read the case/provider notes alongside timing results. Faster API execution does
+not imply equal scientific outputs or accuracy.
+
+## Exact output checks
+
+Every provider reloads its input and runs the operation once outside timing.
+Stochastic operations reset to `case.options.random_seed` (42 by default), so the
+validation result does not depend on the number of warmup or measured invocations.
+Native flatten requests its additional trend output only during this validation run;
+native fold carries an extra source-index column only during validation.
+
+The default reference is `lightkurve` when selected, otherwise the first selected
+provider. Use `--reference-provider <selected-id>` to change it. Each other version
+is compared to that reference; if all match the reference they match one another.
+A mismatch identifies disagreement with the reference, not which algorithm is correct.
+Single-provider runs explicitly report `not-compared`, never `exact`.
+
+Comparison uses exact numeric values with **zero tolerance and no rounding**.
+Storage dtypes are excluded; a float32 value promoted to float64 compares using its
+exact represented value. Signed zero and infinity signs are preserved; matching
+NaNs compare equal. No power normalization, fitted offsets, or epoch adjustment
+is applied. Periodogram columns are sorted together by ascending period because
+native fast LS emits the shared grid in reverse order. Duplicates retain their order.
+
+The scientific output contract is:
+
+| Operation     | `validationOutput.fields` columns                                                               |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| SAP           | `flux`, `fluxError`, `centroidCol`, `centroidRow`                                               |
+| PLD, SFF, CBV | `flux`, `fluxError`                                                                             |
+| PRF           | `flux`; TypeScript also returns `fluxError`, whose absence in native Lightkurve is flagged      |
+| Flatten       | `flux`, `fluxError`, `trend`                                                                    |
+| Fold          | `time` (phase in days), `originalTime`, `flux`, `fluxError`, `sourceIndices`, `period`, `epoch` |
+| Outliers      | `mask` (1 means rejected)                                                                       |
+| BLS           | `period`, `power`, `transitTime`, `duration`                                                    |
+| Lomb–Scargle  | `period`, `power`                                                                               |
+
+Scalar `period`/`epoch` values use one-element arrays. Flux/time units follow the
+existing case APIs (days for time/period and e-/s for unnormalized flux). Input
+metadata, storage dtypes, implementation-specific diagnostics, and runtime metadata
+are excluded. Missing or additional scientific fields, different lengths, and any
+different element are flagged. Missing required columns, invalid values, failed
+validation executions, and failed/unsupported providers report `unavailable`.
+Existing BLS/LS/PRF method differences and even tiny floating-point differences will
+therefore flag strict equality; validation does not alter the algorithms to make them pass.
+
+## Reports
+
+`run` prints the absolute report path, normally
+`.cache/astro-benchmark/runs/<timestamp>-<pid>.json`. Use `--output` for another
+ignored or external JSON path. Every provider/case has a separate `results[]` entry:
+
+- `results[].samples[].totalMs`, `.iterations`, and `.msPerIteration` record each
+  measured batch and its mean time per invocation.
+- `results[].summary.medianMs`, `.meanMs`, `.minMs`, `.maxMs`, and `.p95Ms` summarize
+  **sample means**. `.p95Ms` is nearest-rank across those means, not individual-call
+  tail latency; five samples are exploratory, not a statistically precise tail.
+- `results[].setupMs`, `.warmupMs`, and `.calibrationMs` are excluded from measured
+  samples. `.wallMs` includes the complete provider subprocess lifetime.
+- `results[].provider` identifies code/package/runtime versions;
+  `.output` is a small workload summary. `.validationOutput.fields` saves the full
+  columns from the separate validation execution in the ignored local report.
+- `results[].validation.status` is `reference`, `exact`, `mismatch`, or `unavailable`.
+  `.validation.differences[]` identifies each differing field, missing fields, array
+  lengths, mismatch count, and the first index with reference/actual values.
+  `.validationError` preserves a provider's validation-execution error without
+  discarding successful timing samples.
+- `results[].status` is `ok`, `unsupported`, or `error`; `.error`, `.reason`, and
+  `.stderr` retain diagnostics. Failed/unsupported results never publish timings.
+
+`configuration` records measurement options, selected case/provider IDs, and thread
+controls. `environment` records OS/architecture/Git state. `manifest.sha256` and
+`datasets[].sha256` bind the exact local inputs. `configuration.referenceProviderId`
+records the comparison reference. `validation[]` summarizes each case and identifies
+each compared provider ID/version; `validationCounts` counts cases by comparison
+status. `counts` separately counts timing cells. The console flags mismatches and
+their first differing values. The CLI exits nonzero for mismatches, unavailable
+validation, failed timing cells, or if no supported measurement succeeded. Reports
+retain all completed measurements, including timings for differing outputs.
+
+## Add Rust, Go, WASM, or another implementation
+
+Copy `providers.json` and register another provider with an argument array, for
+example an already-built Rust executable:
+
+```json
+{
+  "schemaVersion": 1,
+  "providers": [{ "id": "rust", "command": ["target/release/astro-benchmark-provider"] }]
+}
+```
+
+Then run `benchmark.py run --registry /path/to/providers.json --provider rust`.
+Commands run from the repository root without a shell; build/compile ahead of time.
+No Python orchestrator branching or changes to the case catalog are needed.
+
+`benchmark-protocol.ts` defines the language-neutral protocol. A provider reads one
+JSON request from stdin, measures one case, and writes exactly one JSON response
+to stdout; logs belong on stderr. The request supplies `.case`, absolute
+`.datasetPath`, `.warmup`, `.samples`, `.minSampleMs`, and `.maxBatchIterations`.
+The provider must echo `.case.id` as response `.caseId`, use its registered
+`.provider.id`, declare `.provider.version` and `.provider.runtime`, and return
+the required sample/summary fields. After timing, reload inputs/reset the RNG and
+return `.validationOutput: {schemaVersion: 1, fields: {...}}` using the operation's
+scientific columns above. Columns are arrays of unrounded JSON numbers; encode
+NaN/infinities/negative zero using the string tokens `"NaN"`, `"+Infinity"`,
+`"-Infinity"`, and `"-0"`. Never serialize them as null or round numeric values.
+If only validation fails, keep the timing result and return `.validationError`.
+Providers omitting validation output are explicitly flagged `unavailable` during
+cross-version comparison. Unsupported operations return `unsupported`
+with `.reason`. Errors return `error` with `.error`; never substitute no-op timings.
+
+Dataset arrays use `{ "dtype": "float32|float64|int32|uint32", "values": [...] }`.
+Floating-point missing values use JSON null, which providers decode as NaN.
+`benchmark-data.ts` documents and validates the TypeScript view; `prepare_data.py`
+produces the matching native wire data. Future providers should keep decoding and
+runtime initialization outside timing and state any extra implementation boundary
+in their response notes.

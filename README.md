@@ -32,6 +32,7 @@ Vite proxies `/api/search/*`, `/hello`, `/docs`, and `/openapi.json` to FastAPI 
 - [Lightkurve workflow parity](docs/lightkurve-parity.md): official workflows, cached real-data matrix, exact-array results, and reproduction commands.
 - [Lightkurve parity closure](docs/lightkurve-parity-closure.md): exact algorithm results, root-cause fixes, and explicitly deferred frontend boundaries.
 - [Parity evidence and maintenance](docs/lightkurve-evidence.md): current receipts, historical boundaries, and the [harness guide](scripts/lightkurve-parity/README.md).
+- [Core algorithm benchmarks](scripts/astro-benchmark/README.md): cached real MAST inputs, native TypeScript/Lightkurve timing, exact output checks, and extensible implementation providers.
 - [Agent instructions](AGENTS.md): repository conventions for coding agents.
 
 ## Frontend library organization
@@ -48,16 +49,19 @@ Keep components, hooks, application state, caches, and browser-worker orchestrat
 
 ## Commands
 
-| Command                            | Purpose                                          |
-| ---------------------------------- | ------------------------------------------------ |
-| `bun run dev`                      | Start both apps with reload                      |
-| `bun run build`                    | Build the frontend into `apps/web/dist`          |
-| `bun run check`                    | Run Oxlint, TypeScript, and Oxfmt checks         |
-| `bun run format`                   | Format the workspace with Oxfmt                  |
-| `bun run doctor`                   | Run React Doctor on the frontend                 |
-| `bun test apps/web/tests`          | Run frontend FITS and studio tests               |
-| `bun run parity:lightkurve`        | Compare cached workflows exactly with Lightkurve |
-| `VITE_REACT_SCAN=true bun run dev` | Enable the React Scan overlay in development     |
+| Command                                      | Purpose                                              |
+| -------------------------------------------- | ---------------------------------------------------- |
+| `bun run dev`                                | Start both apps with reload                          |
+| `bun run build`                              | Build the frontend into `apps/web/dist`              |
+| `bun run check`                              | Run Oxlint, TypeScript, and Oxfmt checks             |
+| `bun run format`                             | Format the workspace with Oxfmt                      |
+| `bun run doctor`                             | Run React Doctor on the frontend                     |
+| `bun test apps/web/tests`                    | Run frontend FITS and studio tests                   |
+| `bun run parity:lightkurve`                  | Compare cached workflows exactly with Lightkurve     |
+| `bun run benchmark:astro:prepare --download` | Cache real benchmark inputs and calibration          |
+| `bun run benchmark:astro run`                | Benchmark TypeScript and native Lightkurve           |
+| `bun run benchmark:astro:test`               | Check benchmark infrastructure and provider protocol |
+| `VITE_REACT_SCAN=true bun run dev`           | Enable the React Scan overlay in development         |
 
 Add frontend routes in `apps/web/src/routes`. The TanStack Router Vite plugin regenerates `apps/web/src/routeTree.gen.ts` when you start or build the app. To add shadcn components, run `bunx --bun shadcn@latest add <component> --cwd apps/web` from the repo root.
 

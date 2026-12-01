@@ -15,5 +15,8 @@ dependencies = [
   "uvicorn[standard]",
 ]
 
+[project.optional-dependencies]
+benchmark = ["autograd>=1.9.1", "oktopus>=0.1.2"]
+
 [tool.uv]
 package = false
