@@ -10,8 +10,14 @@
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/correctors/regressioncorrector.py
  * Periodogram default grid and amplitude normalization:
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/periodogram.py
+ * NumPy's dense solve dispatch (the imported LAPACK port retains its BSD license):
+ * https://github.com/numpy/numpy/blob/afcbc6d21a88a7b59c5bfe115198e24ed51b3dae/numpy/linalg/_linalg.py
  */
 import { CholeskyDecomposition, Matrix, SingularValueDecomposition } from "ml-matrix";
+import { multiplyDenseColumnMajor } from "../../numerics/blas/blas-dense-column-major";
+import { multiplyDenseRowMajor } from "../../numerics/blas/blas-dense-row-major";
+import { fusedMultiplyAdd } from "../../numerics/ieee754/ieee754-arithmetic";
+import { solveDenseLinearSystem } from "../../numerics/lapack/lapack-linear-solve";
 import type { CbvSet } from "./cbv-types";
 
 export function median(values: ArrayLike<number>): number {
@@ -1092,14 +1098,9 @@ export function multiplyDesignColumns(
   rows: number,
   validRows?: readonly boolean[],
 ): Float64Array {
-  const model = new Float64Array(rows);
-  for (let col = 0; col < columns.length; col++) {
-    const column = columns[col];
-    const weight = coefficients[col];
-    for (let row = 0; row < rows; row++) {
-      model[row] += column[row] * weight;
-    }
-  }
+  // DesignMatrixCollection.X is C contiguous. Its native dot uses the dense
+  // row-major GEMV reduction, including contracted multiply-add operations.
+  const model = multiplyDenseRowMajor(columns, coefficients, rows);
   if (validRows) {
     for (let row = 0; row < rows; row++) {
       if (!validRows[row]) model[row] = NaN;
@@ -1289,8 +1290,7 @@ export function fitGaussianPriorRegression(
 
   let outlierMask = new Array<boolean>(rows).fill(false);
   let coefficients: Float64Array = new Float64Array(cols);
-  let lastCholesky: CholeskyDecomposition | null = null;
-  let lastCovariance: Matrix | null = null;
+  let lastPrecision: number[][] = [];
   let finalMask = baseMask.slice();
 
   const iterations = Math.max(1, Math.floor(niters));
@@ -1302,30 +1302,42 @@ export function fitGaussianPriorRegression(
     finalMask = tmpMask;
 
     const precision = new Matrix(cols, cols);
-    const target = Matrix.zeros(cols, 1);
+    const selectedRows = tmpMask.flatMap((selected, row) => (selected ? [row] : []));
+    const weightedFlux = Float64Array.from(
+      selectedRows,
+      (row) => flux[row] / (fluxError[row] * fluxError[row]),
+    );
+    // Boolean selection produces C-contiguous X, so X.T is F contiguous.
+    // B = X.T.dot(flux / flux_err**2), not (X / variance).T.dot(flux).
+    const transposeColumns = selectedRows.map((row) =>
+      Float64Array.from(columns, (column) => column[row]),
+    );
+    const target = multiplyDenseColumnMajor(transposeColumns, weightedFlux, cols);
 
-    for (let r = 0; r < rows; r++) {
-      if (!tmpMask[r]) continue;
-      const invVar = 1 / (fluxError[r] * fluxError[r]);
-      const y = flux[r];
+    for (const r of selectedRows) {
+      const variance = fluxError[r] * fluxError[r];
       for (let i = 0; i < cols; i++) {
-        const weighted = columns[i][r] * invVar;
-        target.set(i, 0, target.get(i, 0) + weighted * y);
-        for (let j = 0; j <= i; j++) {
-          precision.set(i, j, precision.get(i, j) + weighted * columns[j][r]);
+        for (let j = 0; j < cols; j++) {
+          // A = X.T.dot(X / flux_err[:, None]**2). Division must happen
+          // before multiplication, and GEMM contracts each accumulation.
+          // Compute both triangles: finite-precision A need not be symmetric.
+          precision.set(
+            i,
+            j,
+            fusedMultiplyAdd(columns[i][r], columns[j][r] / variance, precision.get(i, j)),
+          );
         }
       }
     }
 
     for (let i = 0; i < cols; i++) {
       precision.set(i, i, precision.get(i, i) + priorInvVar);
-      for (let j = 0; j < i; j++) precision.set(j, i, precision.get(i, j));
     }
 
-    const solved = solveNormalEquations(precision, target);
-    coefficients = solved.coefficients;
-    lastCholesky = solved.cholesky;
-    lastCovariance = solved.covariance;
+    // RegressionCorrector uses np.linalg.solve (DGESV/pivoted LU), including
+    // for positive-definite systems. Cholesky changes coefficient rounding.
+    lastPrecision = precision.to2DArray();
+    coefficients = solveDenseLinearSystem(lastPrecision, target);
 
     const iterModel = multiplyDesignColumns(columns, coefficients, rows, validRows);
     const residuals = new Float64Array(rows);
@@ -1342,12 +1354,23 @@ export function fitGaussianPriorRegression(
     model[r] = validRows[r] ? rawModel[r] - modelMed : NaN;
   }
 
+  // Only form the inverse when requested, using the same full precision
+  // matrix as the coefficient solve rather than silently symmetrizing it.
+  const covariance = propagateErrors ? new Matrix(cols, cols) : null;
+  if (covariance) {
+    for (let col = 0; col < cols; col++) {
+      const unit = new Float64Array(cols);
+      unit[col] = 1;
+      const solution = solveDenseLinearSystem(lastPrecision, unit);
+      for (let row = 0; row < cols; row++) covariance.set(row, col, solution[row]);
+    }
+  }
   const modelError = propagateErrors
     ? propagateModelUncertainty(
         columns,
         coefficients,
-        lastCholesky,
-        lastCovariance,
+        null,
+        covariance,
         rows,
         validRows,
         randomSeed,
