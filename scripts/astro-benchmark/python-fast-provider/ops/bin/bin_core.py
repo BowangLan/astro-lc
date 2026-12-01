@@ -6,7 +6,7 @@ Compensated folding setup follows Astropy 8.0.3 (BSD-3-Clause):
 Copyright (c) 2011-2026, Astropy Developers.
 https://github.com/astropy/astropy/blob/b31ef844b284a16ce40ad44468de233ccf8be052/astropy/time/utils.py
 https://github.com/astropy/astropy/blob/b31ef844b284a16ce40ad44468de233ccf8be052/astropy/timeseries/sampled.py
-License texts are in the sibling benchmark astro-lightcurve-rs crate.
+License texts are in the repository crates/astro-lightcurve directory.
 """
 from __future__ import annotations
 
@@ -159,7 +159,7 @@ python_fold_lightcurve_core = fold_lightcurve_core
 if not os.environ.get("FAST_ANYTHING_DISABLE"):
     sys.path.insert(0, str(Path(__file__).resolve().parent / ".fast/lib"))
     try:
-        from fa_bin_core_bin_lightcurve_core import bin_lightcurve_core, fold_lightcurve_core, transit_from_flattened_core
+        from fa_bin_core_bin_lightcurve_core import bin_lightcurve_core, fold_lightcurve_core, transit_from_flattened_core, implementation_version
     except ImportError as error:
         raise ImportError("Missing bin PyO3 extension. Run build_native.py --operation bin, or set FAST_ANYTHING_DISABLE=1 for the explicit Python reference.") from error
 

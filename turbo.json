@@ -4,16 +4,21 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["API_PROXY_TARGET", "VITE_REACT_SCAN"]
+      "passThroughEnv": ["API_PROXY_TARGET", "VITE_REACT_SCAN", "VITE_ASTRO_BIN_IMPLEMENTATION"],
+      "dependsOn": ["^build"]
     },
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**"]
+      "outputs": ["dist/**", "generated/**"]
     },
     "lint": {},
-    "typecheck": {},
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
     "doctor": {
       "cache": false
     }
-  }
+  },
+  "globalDependencies": ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/**"],
+  "globalEnv": ["VITE_ASTRO_BIN_IMPLEMENTATION"]
 }

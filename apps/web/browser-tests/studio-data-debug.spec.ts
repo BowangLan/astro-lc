@@ -114,6 +114,19 @@ test("offline Pi Mensae fixture reaches the real chart and matches native Lightk
     expect(await chart.locator(".recharts-scatter-symbol").count()).toBe(1806);
     const report = await page.evaluate(() => window.__ASTRO_DEBUG__!.snapshot());
     expect(report).toMatchObject({
+      folding: {
+        execution: expect.arrayContaining([
+          expect.objectContaining({
+            operation: "lightcurve.bin",
+            implementationId:
+              process.env.VITE_ASTRO_BIN_IMPLEMENTATION === "rust-wasm"
+                ? "rust-wasm"
+                : "typescript",
+          }),
+        ]),
+      },
+    });
+    expect(report).toMatchObject({
       charts: expect.arrayContaining([
         expect.objectContaining({ title: "Binned Folded Flux", sourceRows: 1806, drawnRows: 1806 }),
       ]),

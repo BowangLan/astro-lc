@@ -22,6 +22,12 @@ function numericalLicenseNotices(): Plugin {
         ([title, filename]) =>
           `${title}\n\n${readFileSync(new URL("./src/lib/" + filename, import.meta.url), "utf8")}`,
       );
+      notices.push(
+        readFileSync(
+          new URL("../../packages/astro-wasm/generated/third-party-notices.txt", import.meta.url),
+          "utf8",
+        ),
+      );
       this.emitFile({
         type: "asset",
         fileName: "pld-third-party-notices.txt",

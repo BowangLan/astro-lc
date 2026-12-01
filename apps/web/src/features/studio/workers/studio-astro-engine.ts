@@ -1,10 +1,13 @@
 import { createTypeScriptAstroEngine } from "../../../lib/astro/engine/typescript-astro-engine";
+import { createRustWasmAstroImplementation } from "../../../lib/astro/implementations/rust-wasm/rust-wasm-implementation";
 
-/**
- * Browser computation composition root. Each worker owns its engine and runtimes.
- * Register WASM implementations and select them per operation here; scientific
- * method settings and UI state do not need to know which language executes them.
- */
+/** Each worker owns its engine. Explicit selection applies only to verified operations. */
 export function createStudioAstroEngine() {
-  return createTypeScriptAstroEngine();
+  const selected = import.meta.env.VITE_ASTRO_BIN_IMPLEMENTATION;
+  if (selected && selected !== "typescript" && selected !== "rust-wasm")
+    throw new Error(`Unknown binning implementation: ${selected}.`);
+  return createTypeScriptAstroEngine(
+    [createRustWasmAstroImplementation()],
+    selected === "rust-wasm" ? { "lightcurve.bin": "rust-wasm" } : {},
+  );
 }

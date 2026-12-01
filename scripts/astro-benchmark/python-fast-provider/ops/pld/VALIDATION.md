@@ -7,7 +7,7 @@ using Rust module paths. It performs the numerical work in Rust, with no Python
 callbacks, subprocess invocation, JSON conversion, or output caching. Python list
 conversion and native input construction remain inside the timed API call.
 The `.fast/ports/pld_core.pld_extract_core/Cargo.toml` manifest therefore depends
-on the sibling standalone provider sources and `astro-numerics-rs` crate.
+on the sibling standalone provider sources and `crates/astro-numerics/` crate.
 
 Commands from repository root:
 
@@ -35,7 +35,7 @@ import json
 from pathlib import Path
 registry = json.loads(Path('scripts/astro-benchmark/providers.json').read_text())
 registry['providers'] = [p for p in registry['providers'] if p['id'] == 'lightkurve'] + [
-    {'id': 'rust', 'command': ['scripts/astro-benchmark/rust-provider/target/release/astro-benchmark-rust']},
+    {'id': 'rust', 'command': ['target/release/astro-benchmark-rust']},
     {'id': 'python-fast', 'command': ['apps/api/.venv/bin/python', 'scripts/astro-benchmark/python-fast-provider/provider.py']},
 ]
 Path('.cache/astro-benchmark/pld-functional-registry.json').write_text(json.dumps(registry, indent=2) + '\n')

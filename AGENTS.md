@@ -4,6 +4,7 @@
 
 - `apps/web/`: Vite + React Studio app. All scientific computation runs locally in browser Web Workers through `AstroEngine` (`docs/browser-computation.md`, `docs/architecture.md`, `docs/layer-operations.md`, `docs/studio-guide.md`).
 - `apps/api/`: FastAPI proxy for MAST search, product download, and TESScut (`astro_api/main.py`, `search.py`, `download.py`, `tesscut.py`). No scientific light-curve computation runs on the server.
+- `crates/`: Shared Rust kernels and WASM/PyO3 bindings; `packages/astro-wasm/` builds browser artifacts (`docs/shared-scientific-runtimes.md`).
 - `scripts/astro-benchmark/`: Provider-neutral performance and scientific-output benchmark suite comparing TypeScript, native Lightkurve, and future WASM/Rust/Go providers (`scripts/astro-benchmark/README.md`).
 - `scripts/lightkurve-parity/`: Pinned real-data Lightkurve parity harness and historical closure evidence (`scripts/lightkurve-parity/README.md`, `docs/lightkurve-parity-closure.md`, `docs/lightkurve-evidence.md`).
 

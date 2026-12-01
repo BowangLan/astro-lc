@@ -87,7 +87,12 @@ test("inspector waits for the current worker result to reach the chart and bound
     };
     const request = { input: curve, period: 2, epoch: 0, binMinutes: null };
     const folded = { ...curve, period: 2, epoch: 0, originalTime: curve.time };
-    observed.recordFold({ request, result: { folded, binned: null }, pending: false, error: null });
+    observed.recordFold({
+      request,
+      result: { folded, binned: null, execution: [] },
+      pending: false,
+      error: null,
+    });
     const reading = (): DebugReading => ({
       store,
       analysis,

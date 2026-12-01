@@ -356,8 +356,8 @@ An optional registry, `native-providers.json`, adds `rust` and `python-fast` to 
 existing TypeScript and Lightkurve providers. These implement the known-period
 transit workflow, binning, PLD, SFF, CBV, flatten, BLS, and Lomb–Scargle.
 Other operations report `unsupported`; select the
-implemented cases explicitly. These providers are benchmark implementations, not
-browser/WASM integrations.
+implemented cases explicitly. These providers retain native benchmark timing boundaries. Binning now shares
+its Rust kernel with the browser WASM adapter; see [shared runtimes](../../docs/shared-scientific-runtimes.md).
 
 Build using Rust/Cargo and the Python interpreter used for benchmarks:
 
@@ -367,7 +367,7 @@ bun run benchmark:astro run --registry scripts/astro-benchmark/native-providers.
 ```
 
 `build_native.py` builds the standalone executable and the exported PyO3 ports in
-`python-fast-provider/ops/*/native/`, installing extensions in each operation's
+`python-fast-provider/ops/*/native/` (bin uses `crates/astro-python/`), installing extensions in each operation's
 ignored `.fast/lib/` directory. Cargo lockfiles pin dependencies. Use
 `--operation <name> --python-only` to rebuild one extension. No fast-anything
 recording cache or previously built binaries are required for this build.
@@ -382,7 +382,7 @@ directory. Its local state and recordings are ignored. The saved native source
 is the reproducible build input; re-export any verified port changes there.
 
 Binning uses a hand-written PyO3 binding over the shared, std-only
-`astro-lightcurve-rs` crate, which also supplies the standalone Rust provider.
+`crates/astro-lightcurve/` crate, which also supplies the standalone Rust provider.
 The crate owns equal-duration reductions, selection/clipping helpers, and compensated folding; it does
 not depend on Lightkurve or Python. The Python reference remains in
 `python-fast-provider/ops/bin/bin_core.py`. To build and verify just binning:
@@ -400,7 +400,7 @@ Sector 1 fixture. The four-provider benchmark independently checks native
 Lightkurve output using the existing case policy. Known-period folding and
 float64 input preparation happen outside timing for every provider. The
 `python-fast` bin response identifies the hand-written binding with
-`results[].provider.version = "0.1.0-pyo3"` for binning and the transit workflow.
+`results[].provider.version` with `0.1.0-pyo3+` followed by the kernel/binding identity for binning and the transit workflow.
 
 `python-fast` times the Python API including Python-to-Rust list conversion;
 `rust` times the Rust operation directly. Both exclude process startup and JSON

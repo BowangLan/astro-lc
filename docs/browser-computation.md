@@ -3,7 +3,7 @@
 Astronomy computation runs locally in browser workers. There is no computation
 server. The current implementations use TypeScript; the execution interface can
 also host Lightkurve through a Python/WASM runtime or Rust/Go WASM adapters.
-Those runtimes are not bundled or implemented by this change.
+Rust WASM binning is implemented through the shared kernel package; TypeScript remains the default. See [shared scientific runtimes](shared-scientific-runtimes.md) for build commands, explicit selection, and remaining runtime work.
 
 ## Boundaries
 
@@ -70,7 +70,7 @@ A Rust or Go adapter should translate that language's WASM interface to the same
 operation contracts. Neither requires React to understand the runtime.
 
 Register the implementation and select it per operation at the composition root.
-For example, once a real `rustImplementation` adapter exists:
+For example, to select an implementation for BLS after that handler passes its contract and browser checks:
 
 ```ts
 return createTypeScriptAstroEngine([rustImplementation], {

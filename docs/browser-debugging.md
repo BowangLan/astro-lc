@@ -124,6 +124,8 @@ Each stage has `.sourcePath` and `.summary.<column>` with `count`, `finite`,
 zero or JSON null. Sets become arrays, and Maps become `[key, value]` pairs.
 `sourceIndices` identify observation cadences, not raw FITS table rows.
 
+`folding.execution` records the actual fold/bin `AstroExecutionProvenance` entries, including `.implementationId` and `.implementationVersion`. See [shared scientific runtimes](shared-scientific-runtimes.md) to run these checks with WASM binning selected.
+
 ## Automated browser evidence
 
 Install Chromium once after installing dependencies:

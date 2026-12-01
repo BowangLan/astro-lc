@@ -16,12 +16,14 @@ Astro LC is under active development. Derived curves, apertures, and analysis se
 
 ## Run Locally
 
-Install [Bun](https://bun.sh/) (the workspace pins `bun@1.3.11`), Node.js 22.13 or newer, Python 3.12 or newer, and [uv](https://docs.astral.sh/uv/).
+Install [Bun](https://bun.sh/) (the workspace pins `bun@1.3.11`), Node.js 22.13 or newer, Python 3.12 or newer, and [uv](https://docs.astral.sh/uv/). Install [rustup](https://rustup.rs/) for the pinned Rust toolchain and WASM bindings.
 
 ```sh
 git clone https://github.com/BowangLan/astro-lc.git
 cd astro-lc
 bun install --frozen-lockfile
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
 uv sync --locked --project apps/api
 bun run dev
 ```
@@ -56,11 +58,13 @@ bun run --cwd apps/api start
 | `apps/web/src/lib/`             | Reusable TypeScript scientific algorithms and numerical helpers            |
 | `apps/web/src/features/studio/` | Studio UI, state, computation workflows, and browser workers               |
 | `apps/api/`                     | Python + FastAPI archive proxy using Astroquery and Lightkurve             |
+| `crates/`                       | Shared Rust kernels and WASM/PyO3 bindings                                 |
+| `packages/astro-wasm/`          | Generated JavaScript/WASM package build                                    |
 | `scripts/astro-benchmark/`      | Provider-neutral scientific-output and performance benchmarks              |
 | `scripts/lightkurve-parity/`    | Pinned real-data Lightkurve parity harness                                 |
 | `docs/`                         | User guides, architecture, and scientific validation evidence              |
 
-The API performs no scientific light-curve computation. Python scientific packages also support the offline reference and benchmark tools. Benchmark providers are separate from the production browser runtime; see the benchmark guide for TypeScript, native Lightkurve, Rust, and Python provider setup.
+The API performs no scientific light-curve computation. Python scientific packages also support the offline reference and benchmark tools. Native and browser binning share one Rust kernel. TypeScript remains the browser default; see [shared scientific runtimes](docs/shared-scientific-runtimes.md) for WASM builds, selection, verification, and the remaining operation migration.
 
 ## Browser data debugging
 

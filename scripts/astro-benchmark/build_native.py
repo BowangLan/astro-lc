@@ -1,7 +1,7 @@
 """Build saved Rust/PyO3 sources without fast-anything's local recording cache.
 
 Run using the Python interpreter that will execute python-fast-provider/provider.py.
-The native/ trees retain fast-anything's verified ports and the hand-written bin binding.
+The native/ trees retain fast-anything's verified ports; crates/astro-python owns bin bindings.
 """
 from __future__ import annotations
 
@@ -28,10 +28,10 @@ def build_targets(operations):
 
 def build(operation: str) -> None:
     root = HERE / "python-fast-provider" / "ops" / operation
-    crate = root / "native"
+    crate = HERE.parents[1] / "crates" / "astro-python" if operation == "bin" else root / "native"
     target = root / ".fast" / "target-preserved"
     env = {**os.environ, "PYO3_PYTHON": sys.executable, "CARGO_TARGET_DIR": str(target)}
-    # Run inside the crate so Cargo discovers native/.cargo/config.toml.
+    # Run inside the crate so Cargo discovers the binding crate's .cargo/config.toml.
     result = subprocess.run(
         ["cargo", "build", "--release", "--locked", "--message-format=json"],
         cwd=crate, env=env, check=True, text=True, stdout=subprocess.PIPE,
@@ -64,7 +64,8 @@ def main() -> None:
     args = parser.parse_args()
     if not args.python_only:
         subprocess.run(["cargo", "build", "--release", "--locked", "--manifest-path",
-                        str(HERE / "rust-provider" / "Cargo.toml")], check=True)
+                        str(HERE / "rust-provider" / "Cargo.toml"),
+                        "--target-dir", str(HERE.parents[1] / "target")], check=True)
     for operation in build_targets(args.operation or OPERATIONS):
         build(operation)
 

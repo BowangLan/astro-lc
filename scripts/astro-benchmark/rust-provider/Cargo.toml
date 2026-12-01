@@ -8,12 +8,7 @@ name = "astro-benchmark-rust"
 path = "src/main.rs"
 
 [dependencies]
-astro-lightcurve = { path = "../astro-lightcurve-rs" }
-astro-numerics = { path = "../astro-numerics-rs" }
+astro-lightcurve = { path = "../../../crates/astro-lightcurve" }
+astro-numerics = { path = "../../../crates/astro-numerics" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1

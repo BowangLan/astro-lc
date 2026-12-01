@@ -10,3 +10,10 @@ __pycache__/
 .DS_Store
 .cache/
 /artifacts/
+
+/target/
+/packages/astro-wasm/generated/
+
+# Leftover local build caches from the pre-workspace layout.
+/scripts/astro-benchmark/astro-lightcurve-rs/target/
+/scripts/astro-benchmark/astro-numerics-rs/target/

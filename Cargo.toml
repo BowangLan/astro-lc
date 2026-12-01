@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/astro-lightcurve",
+  "crates/astro-numerics",
+  "crates/astro-wasm",
+  "crates/astro-python",
+  "scripts/astro-benchmark/rust-provider",
+]
+default-members = [
+  "crates/astro-lightcurve",
+  "crates/astro-numerics",
+  "scripts/astro-benchmark/rust-provider",
+]
+exclude = ["scripts/astro-benchmark/python-fast-provider/ops/*/native"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

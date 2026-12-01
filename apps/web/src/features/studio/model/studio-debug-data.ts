@@ -301,6 +301,7 @@ export function debugSnapshot(reading: DebugReading, includeArrays = false) {
     ),
     folding: observed.fold?.result
       ? {
+          execution: observed.fold.result.execution,
           period: observed.fold.result.folded.period,
           epoch: observed.fold.result.folded.epoch,
           binMinutes: observed.fold.request?.binMinutes,

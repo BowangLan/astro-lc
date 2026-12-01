@@ -24,6 +24,7 @@ class BinKernelTests(unittest.TestCase):
 
     def test_real_extension_and_python_reference_cover_edges_and_missingness(self):
         self.assertTrue(bin_core.bin_lightcurve_core.__module__.startswith("fa_"))
+        self.assertEqual(bin_core.implementation_version(), "astro-lightcurve/0.1.0;astro-python/0.1.0")
         cases = [
             ([], [], None, [], 1.0),
             ([2.0], [7.0], None, [13], 1.0),

@@ -17,5 +17,11 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["src", "vite.config.ts", "playwright.config.ts", "browser-tests"]
+  "include": [
+    "src",
+    "vite.config.ts",
+    "playwright.config.ts",
+    "browser-tests",
+    "playwright.wasm.config.ts"
+  ]
 }

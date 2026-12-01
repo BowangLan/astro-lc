@@ -21,7 +21,7 @@
     },
     {
       "id": "rust",
-      "command": ["scripts/astro-benchmark/rust-provider/target/release/astro-benchmark-rust"]
+      "command": ["target/release/astro-benchmark-rust"]
     },
     {
       "id": "python-fast",

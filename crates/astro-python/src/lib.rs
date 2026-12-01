@@ -123,8 +123,18 @@ fn transit_from_flattened_core(
     Ok(output.unbind())
 }
 
+#[pyfunction]
+fn implementation_version() -> String {
+    format!(
+        "astro-lightcurve/{};astro-python/{}",
+        astro_lightcurve::VERSION,
+        env!("CARGO_PKG_VERSION")
+    )
+}
+
 #[pymodule]
 fn fa_bin_core_bin_lightcurve_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(implementation_version, m)?)?;
     m.add_function(wrap_pyfunction!(bin_lightcurve_core, m)?)?;
     m.add_function(wrap_pyfunction!(fold_lightcurve_core, m)?)?;
     m.add_function(wrap_pyfunction!(transit_from_flattened_core, m)?)?;

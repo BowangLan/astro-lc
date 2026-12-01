@@ -2,8 +2,8 @@
 
 This std-only crate supplies `lightcurve.bin` to the standalone Rust benchmark
 provider and the Python/PyO3 bin binding, including their known-period transit
-workflow. It is a benchmark implementation;
-Studio's browser runtime still calls its production TypeScript implementation.
+workflow, and the browser WASM binning binding. TypeScript remains Studio's default;
+see [shared scientific runtimes](../../docs/shared-scientific-runtimes.md) for selection.
 
 `bin::bin_light_curve` accepts sorted finite day timestamps, aligned flux and
 optional flux errors, uint32 source indices, and a positive day bin size. It
@@ -32,10 +32,10 @@ decoding/preparation belongs outside timing; no stages are cached there.
 From the repository root:
 
 ```sh
-cargo test --locked --manifest-path scripts/astro-benchmark/astro-lightcurve-rs/Cargo.toml
+cargo test --locked --manifest-path crates/astro-lightcurve/Cargo.toml
 ```
 
-See the parent [benchmark README](../README.md#native-rust-and-python-ports) for
+See the parent [benchmark README](../../scripts/astro-benchmark/README.md#native-rust-and-python-ports) for
 building the PyO3 extension, native binding tests, and independent Lightkurve
 validation on the Pi Mensae case. Exact results established there apply to that
 pinned input and reference build; other platforms need fresh validation.

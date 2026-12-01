@@ -2,7 +2,7 @@
   "extends": "../../apps/web/tsconfig.json",
   "include": ["pi-mensae-replay.ts"],
   "compilerOptions": {
-    "types": ["node"],
-    "typeRoots": ["../../apps/web/node_modules/@types"]
+    "types": ["node", "vite/client"],
+    "typeRoots": ["../../apps/web/node_modules/@types", "../../apps/web/node_modules"]
   }
 }

@@ -1,6 +1,6 @@
 # Hand-written PyO3 binding to the shared Rust kernel; not a generated fast-anything port.
 [package]
-name = "fa_bin_core_bin_lightcurve_core"
+name = "astro-python"
 version = "0.1.0"
 edition = "2024"
 publish = false
@@ -11,11 +11,4 @@ crate-type = ["cdylib"]
 
 [dependencies]
 pyo3 = { version = "0.30", features = ["extension-module", "abi3-py310"] }
-astro-lightcurve = { path = "../../../../astro-lightcurve-rs" }
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
-
-[workspace]
+astro-lightcurve = { path = "../astro-lightcurve" }

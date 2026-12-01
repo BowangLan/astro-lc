@@ -179,7 +179,7 @@ def provider_meta(operation: str | None = None) -> dict:
         "timingBoundary": "Python API with fast-anything PyO3 Rust hot-path ports; excludes JSON decoding and process startup",
     }
     if operation in {"lightcurve.bin", "workflow.transit"}:
-        provider["version"] = "0.1.0-purepy" if disabled else "0.1.0-pyo3"
+        provider["version"] = "0.1.0-purepy" if disabled else "0.1.0-pyo3+" + load_op_module("bin", "bin_core").implementation_version()
         provider["runtime"] = (
             f"CPython {platform.python_version()} reference" if disabled
             else f"CPython {platform.python_version()} + PyO3 {operation}"

@@ -1,0 +1,17 @@
+{
+  "name": "@astro-lc/astro-wasm",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./generated/astro_wasm.d.ts",
+      "import": "./generated/astro_wasm.js"
+    },
+    "./astro_wasm_bg.wasm": "./generated/astro_wasm_bg.wasm",
+    "./third-party-notices.txt": "./generated/third-party-notices.txt"
+  },
+  "scripts": {
+    "build": "bun run build-wasm.ts"
+  }
+}

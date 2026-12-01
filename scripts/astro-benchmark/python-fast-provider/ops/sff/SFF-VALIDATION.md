@@ -10,7 +10,7 @@ that is verification evidence, not a Lightkurve performance conclusion.
 
 The standalone implementation is `rust-provider/src/ops/sff.rs`. The preserved
 PyO3 crate is `python-fast-provider/ops/sff/native/`; it compiles that same SFF
-source directly, with the existing protocol types and `astro-numerics-rs`.
+source directly, with the existing protocol types and `crates/astro-numerics/`.
 The PyO3 boundary adapts Python lists and options in memory. It does not call
 Python scientific code, invoke Lightkurve, or start subprocesses in the kernel.
 Its dataset adapter sets `BenchmarkDataset.unit` to `electron / s` to match
@@ -70,7 +70,7 @@ import json
 from pathlib import Path
 registry = json.load(open('scripts/astro-benchmark/providers.json'))
 registry['providers'] = [p for p in registry['providers'] if p['id'] == 'lightkurve'] + [
-    {'id': 'rust', 'command': [str(Path('scripts/astro-benchmark/rust-provider/target/release/astro-benchmark-rust').resolve())]},
+    {'id': 'rust', 'command': [str(Path('target/release/astro-benchmark-rust').resolve())]},
     {'id': 'python-fast', 'command': [str(Path('apps/api/.venv/bin/python').absolute()), 'scripts/astro-benchmark/python-fast-provider/provider.py']},
 ]
 Path('.cache/astro-benchmark/sff-registry.json').write_text(json.dumps(registry, indent=2) + '\n')

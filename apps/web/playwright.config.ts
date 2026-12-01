@@ -4,6 +4,7 @@ import { defineConfig } from "@playwright/test";
 const baseURL = process.env.ASTRO_BROWSER_BASE_URL ?? "http://127.0.0.1:5181";
 export default defineConfig({
   testDir: "./browser-tests",
+  testIgnore: "**/rust-wasm-production.spec.ts",
   outputDir: "../../artifacts/browser-debug/results",
   reporter: [
     ["list"],
@@ -25,7 +26,10 @@ export default defineConfig({
     ? undefined
     : {
         command: "bun run dev --host 127.0.0.1 --port 5181 --bypass-lock",
-        env: { ASTRO_BROWSER_TEST: "1" },
+        env: {
+          ASTRO_BROWSER_TEST: "1",
+          VITE_ASTRO_BIN_IMPLEMENTATION: process.env.VITE_ASTRO_BIN_IMPLEMENTATION ?? "typescript",
+        },
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 30_000,

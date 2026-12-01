@@ -1,0 +1,12 @@
+[package]
+name = "astro-wasm"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+astro-lightcurve = { path = "../astro-lightcurve" }
+wasm-bindgen = "=0.2.130"

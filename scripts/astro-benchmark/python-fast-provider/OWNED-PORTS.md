@@ -5,8 +5,8 @@ The existing BLS, Lomb–Scargle, flatten, and CBV ports have two implementation
 PyO3 hot path in `ops/<operation>/native/src/lib.rs`. The Python reference and
 benchmark adapter remain in `ops/<operation>/<operation>_core.py`.
 
-`lightcurve.bin` is a hand-written PyO3 binding in `ops/bin/native/src/lib.rs`,
-sharing `astro-lightcurve-rs` with the standalone Rust provider. It has a Python
+`lightcurve.bin` is a hand-written PyO3 binding in `crates/astro-python/src/lib.rs` (repository root),
+sharing `crates/astro-lightcurve/` with the standalone Rust provider. It has a Python
 reference and an independent native Lightkurve benchmark comparison; it does not
 use fast-anything recordings or claim replay verification. Build and test it with:
 
@@ -62,7 +62,7 @@ apps/api/.venv/bin/python scripts/astro-benchmark/build_native.py --python-only 
 Requirements: Rust supporting edition 2024, Cargo, a platform linker, and CPython
 3.10+. PyO3 0.30.1 and transitive dependencies are locked per crate. Cargo needs
 registry access on the first build; cached dependencies support offline builds
-with `CARGO_NET_OFFLINE=true`. CBV also needs the sibling `astro-numerics-rs`
+with `CARGO_NET_OFFLINE=true`. CBV also needs the shared `crates/astro-numerics/`
 source crate. The Python builder uses its running interpreter for `PYO3_PYTHON`.
 The benchmark's Lightkurve reference requires the locked `apps/api` environment
 and `benchmark` extra; the accelerated provider itself uses stdlib plus its

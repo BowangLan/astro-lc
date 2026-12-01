@@ -15,7 +15,7 @@ use serde::Deserialize;
 
 fn fixture_path(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../apps/web/tests/fixtures")
+        .join("../../apps/web/tests/fixtures")
         .join(name)
 }
 

@@ -25,7 +25,11 @@ const SUPPORTED_OPS: &[&str] = &[
 fn provider_meta() -> BenchmarkProvider {
     BenchmarkProvider {
         id: "rust".to_string(),
-        version: env!("CARGO_PKG_VERSION").to_string(),
+        version: format!(
+            "{}+astro-lightcurve.{}",
+            env!("CARGO_PKG_VERSION"),
+            astro_lightcurve::VERSION
+        ),
         runtime: format!("Rust native ({})", std::env::consts::ARCH),
         timing_boundary:
             "native Rust algorithm API; excludes JSON parsing, IO, and process startup".to_string(),
