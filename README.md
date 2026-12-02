@@ -28,6 +28,10 @@ uv sync --locked --project apps/api
 bun run dev
 ```
 
+The WASM build looks for Cargo tools on `PATH`, then in `$CARGO_HOME/bin`
+(defaulting to `~/.cargo/bin`). If `wasm-bindgen` is missing, run the pinned
+`cargo install` command above; `bun install` only installs JavaScript dependencies.
+
 | Service                            | Address                              |
 | ---------------------------------- | ------------------------------------ |
 | Studio                             | <http://localhost:5180>              |
