@@ -12,7 +12,7 @@ Scientific computation runs locally in browser Web Workers through `AstroEngine`
 - **Analyze variability:** filter flagged cadences, remove outliers, flatten analysis inputs, run BLS or Lomb–Scargle period searches, and inspect folded flux.
 - **Inspect the original file:** browse FITS headers, table and image data, and raw bytes. Save the original FITS file or reopen archive downloads from browser storage.
 
-Astro LC is under active development. Derived curves, apertures, and analysis settings are session state; they do not survive a reload. **Save FITS** exports the original file. Scientific compatibility is evaluated per operation and dataset; the parity and benchmark guides document numerical boundaries and reproduction steps.
+Astro LC is under active development. Derived curves, apertures, and analysis settings are session state; they do not survive a reload. **Save FITS** exports the original file. Scientific compatibility is evaluated per operation and dataset; the [core Lightkurve operations index](docs/lightkurve-operations-index.md) tracks implementation and parity status. The parity and benchmark guides document numerical boundaries and reproduction steps.
 
 ## Run Locally
 

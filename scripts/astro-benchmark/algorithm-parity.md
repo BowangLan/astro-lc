@@ -1,5 +1,8 @@
 # Rust algorithm parity: evidence and limits
 
+See the [core operation index](../../docs/lightkurve-operations-index.md) for the
+full implementation and parity backlog across TypeScript, native Rust, and WASM.
+
 The historical timing suite establishes agreement for its selected inputs and
 settings. It is not sufficient evidence of algorithm parity across an operation's
 supported input space. In particular, exact output on a single recorded workload
