@@ -80,7 +80,8 @@ pub(crate) fn bin_light_curve_with_parts(
     indices: &[u32],
     bin_size: f64,
 ) -> Result<BinnedLightCurve, String> {
-    if !bin_size.is_finite() || bin_size <= 0.0 {
+    let bin_seconds = bin_size * 86400.0;
+    if !bin_seconds.is_finite() || bin_size <= 0.0 {
         return Err("Bin size must be finite and positive, in days.".into());
     }
     validate_columns(time, flux, errors, indices)?;
@@ -113,17 +114,20 @@ pub(crate) fn bin_light_curve_with_parts(
         let d = crate::fold_input::day_parts(a.0 - origin.0, a.1 - origin.1, None);
         d.0 * 86400.0 + d.1 * 86400.0
     };
-    let size = if n == 0 {
+    let span = if n == 0 {
         0.0
     } else {
-        (relative(row_parts(n - 1)) / (bin_size * 86400.0))
-            .ceil()
-            .max(1.0)
+        relative(row_parts(n - 1)) / bin_seconds
     };
-    if !size.is_finite() || size > 100_000.0 {
+    // Check before max: f64::max would turn a NaN span into a valid singleton.
+    if !span.is_finite() || span > 100_000.0 {
         return Err("Choose a larger bin size (maximum 100,000 bins).".into());
     }
-    let size = size as usize;
+    let size = if n == 0 {
+        0
+    } else {
+        span.ceil().max(1.0) as usize
+    };
     let width = parts(bin_size);
     let half_width = parts(bin_size * 0.5);
     let mut cumulative = 0.0;
@@ -132,10 +136,16 @@ pub(crate) fn bin_light_curve_with_parts(
     let mut midpoints = Vec::with_capacity(size);
     for _ in 0..size {
         let start = add(origin, parts(cumulative));
-        starts.push(relative(start));
-        ends.push(relative(add(start, width)));
+        let start_seconds = relative(start);
+        let end_seconds = relative(add(start, width));
         let midpoint = add(start, half_width);
-        midpoints.push(midpoint.0 + midpoint.1);
+        let midpoint_days = midpoint.0 + midpoint.1;
+        if !start_seconds.is_finite() || !end_seconds.is_finite() || !midpoint_days.is_finite() {
+            return Err("Bin boundaries and midpoints must be finite.".into());
+        }
+        starts.push(start_seconds);
+        ends.push(end_seconds);
+        midpoints.push(midpoint_days);
         cumulative += bin_size;
     }
     // Astropy's global test intentionally falls back to right-closed edges if
@@ -310,6 +320,20 @@ mod tests {
         assert_eq!(b.time, [-0.5]);
         assert_eq!(b.counts, [2]);
         assert_eq!(b.flux, [3.0]);
+    }
+
+    #[test]
+    fn finite_inputs_with_unrepresentable_bin_arithmetic_are_rejected() {
+        for (time, width) in [
+            ([-1e308, 1e308], 1.0),
+            ([0.0, 1.0], 1e308),
+            ([f64::MAX, f64::MAX], 1e303),
+        ] {
+            assert!(
+                bin_light_curve(&time, &[1.0, 2.0], None, &[7, 8], width).is_err(),
+                "accepted overflowing bin arithmetic: time={time:?}, width={width}"
+            );
+        }
     }
 
     #[test]

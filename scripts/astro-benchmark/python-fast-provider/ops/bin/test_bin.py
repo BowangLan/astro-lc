@@ -61,6 +61,14 @@ class BinKernelTests(unittest.TestCase):
             indices[0] = 99
             self.assertEqual(output["memberSourceIndices"], [7, 8])
 
+    def test_finite_inputs_with_unrepresentable_bin_arithmetic_are_rejected(self):
+        for fn in (bin_core.bin_lightcurve_core, bin_core.python_bin_lightcurve_core):
+            for time, width in [([-1e308, 1e308], 1.), ([0., 1.], 1e308),
+                                ([sys.float_info.max, sys.float_info.max], 1e303)]:
+                with self.subTest(implementation=fn.__module__, time=time, width=width):
+                    with self.assertRaises(ValueError):
+                        fn(time, [1., 2.], None, [7, 8], width)
+
     def test_compensated_folding_setup_matches_reference_and_keeps_ties_stable(self):
         args = ([-2., -1., 0., 1., 2.], [1., 2., 3., 4., 5.], [0.1] * 5, [7, 8, 9, 10, 11], 2., 0.)
         native = bin_core.fold_lightcurve_core(*args)

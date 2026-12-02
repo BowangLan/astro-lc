@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "startedAt": "2026-12-02T20:37:02.991460+00:00",
-  "completedAt": "2026-12-02T20:37:09.164057+00:00",
+  "startedAt": "2026-12-02T22:48:26.721799+00:00",
+  "completedAt": "2026-12-02T22:48:32.847841+00:00",
   "environment": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
     "python": "3.12.8",
@@ -75,7 +75,7 @@
     "No WASM/worker integration claim"
   ],
   "testSourceSha256": "82d8c4b83e3316881f061f3716586cfa306b5127e9a029ab7da44f8bf70abc1b",
-  "rustBinarySha256": "53cd02d8dd0c3666bad29ec9d2b8ac8c61505a94563707763f7a14095cd51378",
+  "rustBinarySha256": "d261093dea0561bdec1c4414132b49cddf5ad44a090f2bce4f0c35a9ee056af4",
   "cases": [
     {
       "label": "domain:degree0",

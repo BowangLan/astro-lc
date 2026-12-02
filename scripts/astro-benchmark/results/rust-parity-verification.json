@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "startedAt": "2026-12-02T20:36:24.511607+00:00",
-  "completedAt": "2026-12-02T20:37:31.550202+00:00",
+  "startedAt": "2026-12-02T22:47:46.537097+00:00",
+  "completedAt": "2026-12-02T22:48:56.187914+00:00",
   "command": "bun run parity:rust:all --native-accelerate",
   "backend": "explicit native-accelerate",
   "scope": "Existing Rust numerical contracts, not all upstream APIs, platforms, portable seeded draws, or browser registrations",
@@ -25,11 +25,11 @@
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
   },
   "source": {
-    "gitHeadBeforeCommit": "d6da0814935f762572bf6525acd2257d00d5ab42",
+    "gitHeadBeforeCommit": "cef9f1146d15ce830c8d66bb96d15303b1475db8",
     "workingTreeDirty": true,
     "identity": "Final per-operation source digests and binary hashes in linked receipts"
   },
-  "providerBinarySha256": "53cd02d8dd0c3666bad29ec9d2b8ac8c61505a94563707763f7a14095cd51378",
+  "providerBinarySha256": "d261093dea0561bdec1c4414132b49cddf5ad44a090f2bce4f0c35a9ee056af4",
   "results": [
     {
       "operation": "bin",
@@ -37,7 +37,7 @@
       "exitCode": 0,
       "status": "passed",
       "receipt": "scripts/astro-benchmark/results/bin-algorithm-parity.json",
-      "receiptSha256": "587ec27b62918b110c4769d51c39a9059114d663458c120cd13fa9f42c9e37f5"
+      "receiptSha256": "d334c0afbb0ee6bfd65e78893d1837664aab343cdc88cdc3915e2dd3f7f6eff6"
     },
     {
       "operation": "bin",
@@ -45,7 +45,7 @@
       "exitCode": 0,
       "status": "passed",
       "receipt": "scripts/astro-benchmark/bin-parity/provider-evidence.json",
-      "receiptSha256": "9e99916fac16e99f24c9e3f184218c701a15abe90c918ff0845de16ff736624d"
+      "receiptSha256": "ab9bf3573bb36e174e17d4ba2da438682c4d1787ca2e2c86f3ea38f0038fd2bc"
     },
     {
       "operation": "flatten",
@@ -53,7 +53,7 @@
       "exitCode": 0,
       "status": "passed",
       "receipt": "scripts/astro-benchmark/flatten-parity/evidence.json",
-      "receiptSha256": "796637a8aefa9a039a5ef1c0e32d1090273661afb4ec9c4067adadab16adb68c"
+      "receiptSha256": "763665a48e63e62a7137645222ab9c1e7c9ae5af6d9c1346fc4934704a462e8c"
     },
     {
       "operation": "fold",
@@ -61,7 +61,7 @@
       "exitCode": 0,
       "status": "passed",
       "receipt": "scripts/astro-benchmark/fold-parity/evidence.json",
-      "receiptSha256": "21e907caf88e09d5ea8a34635aaa306f1d25ffce6a729dc8c41f86c2d45f26b9"
+      "receiptSha256": "312fa6bb262b91e637e90aeeb3aa6490dd3149a33490bdea2971ebcec3f6e855"
     },
     {
       "operation": "outliers",
@@ -69,7 +69,7 @@
       "exitCode": 0,
       "status": "passed",
       "receipt": "scripts/astro-benchmark/outliers-parity/evidence.json",
-      "receiptSha256": "ab6f3bc0ad11c27cd79a34bf141ac1c47f45c137fb24639ef284bef39e1fe7c7"
+      "receiptSha256": "9430f3ec4f9b3dee0e0538eec1e0d4d33ca791da156caf95e8fde69e10f91b0e"
     },
     {
       "operation": "pld",
@@ -77,7 +77,7 @@
       "exitCode": 0,
       "status": "passed",
       "receipt": "scripts/astro-benchmark/pld-parity/evidence-native-accelerate.json",
-      "receiptSha256": "558e3a7df381655cb157788034fe2ea6e8dcfbc0c3d24e49331be37329478c77"
+      "receiptSha256": "075fa73687a555a3a163e74ae0247cabb0d235e57acb5c445a4fa4aea2f13e8b"
     },
     {
       "operation": "sff",
@@ -85,7 +85,7 @@
       "exitCode": 0,
       "status": "passed",
       "receipt": "scripts/astro-benchmark/sff-parity/evidence.json",
-      "receiptSha256": "f2224064688d6135e53614218c2f2c11de354b0952f65d08dd2b61630f9364e4"
+      "receiptSha256": "3ebe358ddb1aeec3a77b8a77bafd0f8979d13efe79ac052cd0846b1ec55459ad"
     },
     {
       "operation": "cbv",
@@ -93,7 +93,7 @@
       "exitCode": 0,
       "status": "passed",
       "receipt": "scripts/astro-benchmark/cbv-parity/evidence.json",
-      "receiptSha256": "c14bd3c1ac460ffb628f2c11e344e0a744cb507af59082c636d032c5270a40f7"
+      "receiptSha256": "c557675264557e8aa6002431530638336ae40dd1e9760476f0584111d7d48470"
     },
     {
       "operation": "bls",
@@ -101,7 +101,7 @@
       "exitCode": 0,
       "status": "passed",
       "receipt": "scripts/astro-benchmark/results/bls-algorithm-parity.json",
-      "receiptSha256": "948d2a362164528b9788d39022374635f7c92a029186009af6dd7e423d53f6d7"
+      "receiptSha256": "42f2ee7bfd2442f3357c57c5af695422c6a43449235ec8c1243d68067520a984"
     },
     {
       "operation": "lomb-scargle",
@@ -109,7 +109,7 @@
       "exitCode": 0,
       "status": "passed",
       "receipt": "scripts/astro-benchmark/lomb-scargle-parity/evidence-native-accelerate.json",
-      "receiptSha256": "1b612b586a5a1f2253391d8f3faf8672d8952b9735297f256821dcf8f9aac90c"
+      "receiptSha256": "c45096187cbb875e07b4e4855e982262821bcd118311abfaeee4a026c73b34b9"
     },
     {
       "operation": "transit",
@@ -117,11 +117,11 @@
       "exitCode": 0,
       "status": "passed",
       "receipt": "scripts/astro-benchmark/transit-parity/evidence.json",
-      "receiptSha256": "3d179180a064ac1f1f615f20cf944fcd4e47783d5a48453cc9d63e58f67f49bc"
+      "receiptSha256": "7a62b473ede9db73853d46069f46f31d918d31450e5b406b86f8e9f479d44879"
     }
   ],
   "benchmarkValidation": {
-    "fullReportSha256": "0bfce007113ca94c57967b97204db00a569f2be821bbc2b23f4545c1d25e7b8a",
+    "fullReportSha256": "2d65c266ef2eac892919e3357cbfff516777a2789637af2b6d2a47ed977ad3a2",
     "purpose": "Unchanged historical scientific-output policies; one timing sample is not a performance study",
     "results": [
       {
@@ -457,7 +457,7 @@
       "status": "passed"
     },
     {
-      "command": "bun test apps/web/tests --timeout 30000",
+      "command": "bun test apps/web/tests",
       "status": "passed"
     },
     {
@@ -465,11 +465,11 @@
       "status": "passed"
     },
     {
-      "command": "cargo test --locked --all-features",
+      "command": "cargo test --workspace --all-features --locked",
       "status": "passed"
     },
     {
-      "command": "bun run benchmark:astro:pi-mensae:test",
+      "command": "bun run benchmark:astro:bin:test",
       "status": "passed"
     },
     {
@@ -486,5 +486,11 @@
     "Portable identity-window flatten preprocessing retains its disclosed candidate counterexample.",
     "Historical ignored Rust recording tests are not counted; fresh oracle suites run normally.",
     "Browser/WASM registration beyond binning remains separate from native numerical parity."
-  ]
+  ],
+  "review": {
+    "finding": "Finite bin inputs could overflow elapsed seconds or boundary arithmetic; Rust f64::max also masked a NaN span as one bin.",
+    "resolution": "Reject overflowing seconds, spans, boundaries and midpoints in Rust, TypeScript and the Python reference.",
+    "regressionCasesPerImplementation": 3,
+    "scope": "Validation extensions; successful upstream comparison counts and acceptance tolerances are unchanged."
+  }
 }

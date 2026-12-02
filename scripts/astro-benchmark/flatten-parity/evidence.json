@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "startedAt": "2026-12-02T20:36:31.745500+00:00",
-  "completedAt": "2026-12-02T20:36:37.496405+00:00",
+  "startedAt": "2026-12-02T22:47:53.373009+00:00",
+  "completedAt": "2026-12-02T22:47:58.846693+00:00",
   "scope": "lightcurve.flatten; sorted finite distinct float64 times; finite/NaN flux; valid positive nonzero trend; default SciPy interp mode; no explicit mask; supported window/order/iteration/sigma/gap options",
   "backend": "native-accelerate",
   "nativeSavgolAbi": "apple-accelerate-newlapack-lp64",
@@ -51,7 +51,7 @@
   "seed": 20261202,
   "testSourceSha256": "b9d675cf35baab25bce739bebfbf32290b787f37acfa43fd5ab3fcc3da49ece6",
   "rustSourceSha256": "19e53afb37d008bece4fb1859e1fc31ddcb875203b98b98a63d13935ef9f76c9",
-  "rustBinarySha256": "53cd02d8dd0c3666bad29ec9d2b8ac8c61505a94563707763f7a14095cd51378",
+  "rustBinarySha256": "d261093dea0561bdec1c4414132b49cddf5ad44a090f2bce4f0c35a9ee056af4",
   "nativeSavgolSourceSha256": "8fc468c95fb087806ad1a95fe560475fe4431a220ead8894a0d61902b48df463",
   "traceBinarySha256": "ed27e9e3541bf082ffdeacfffd0a26fe1377322fd63d3fd4dfde97d3a4af5d41",
   "traceSourceSha256": "126e992ac0f0571d4a9083d17dc334e195dd49bf405bc67364ff8f9b7a54a2a5",

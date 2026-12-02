@@ -52,6 +52,21 @@ test("bin validation rejects invalid sizes and mismatched or unsorted columns", 
   expect(binLightCurve(empty, 1).time.length).toBe(0);
 });
 
+test("finite inputs with unrepresentable bin arithmetic are rejected", () => {
+  for (const [time, width] of [
+    [[-1e308, 1e308], 1],
+    [[0, 1], 1e308],
+    [[Number.MAX_VALUE, Number.MAX_VALUE], 1e303],
+  ] as const) {
+    const input: FluxInput = {
+      time: Float64Array.from(time),
+      flux: Float64Array.of(1, 2),
+      sourceIndices: Uint32Array.of(7, 8),
+    };
+    expect(() => binLightCurve(input, width)).toThrow();
+  }
+});
+
 test("post-flatten selection masks time before sigma clipping and retains cadence identities", () => {
   const input: FluxInput = {
     time: Float64Array.from({ length: 101 }, (_, i) => i),

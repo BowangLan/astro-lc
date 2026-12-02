@@ -23,8 +23,8 @@
     "explicitRejections": 8
   },
   "status": "scoped-array-parity",
-  "startedAt": "2026-12-02T20:37:10.601389+00:00",
-  "completedAt": "2026-12-02T20:37:14.097488+00:00",
+  "startedAt": "2026-12-02T22:48:34.592786+00:00",
+  "completedAt": "2026-12-02T22:48:38.136409+00:00",
   "environment": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
     "python": "3.12.8",
@@ -140,7 +140,7 @@
       "status": "explicit-contract-rejection"
     }
   ],
-  "rustBinarySha256": "53cd02d8dd0c3666bad29ec9d2b8ac8c61505a94563707763f7a14095cd51378",
+  "rustBinarySha256": "d261093dea0561bdec1c4414132b49cddf5ad44a090f2bce4f0c35a9ee056af4",
   "testSourceSha256": "581b29ced9863fae5dfd3e612fda919d21fc9f838403519906479c7432f463b9",
   "rustSourceSha256": "e9bcb10a254cd2a1a7c9d1bd360c64a57af418bc0b742019ccfe3854674754a3",
   "sharedSourceSha256": {
@@ -327,7 +327,7 @@
       "classification": "array-match"
     }
   ],
-  "traceBinarySha256": "c1daf95de0a87800c73e5ccc479c5404a26697ccc2441ab8b7f7ef2b1feb99c9",
+  "traceBinarySha256": "a3f4fb0371a90e5f36f4f8484f54a878ddf6c210f6d2b19d4888617b22e81117",
   "traceSourceSha256": "9afe0f30a2a6267ef2206fa8ce0d234f969adf749438d1014023783795f83f7d",
   "traceCargoLockSha256": "d025598666aa4f67c3d583ff8070ed53095fdf064bd230e817e67d916a816df6",
   "cases": [

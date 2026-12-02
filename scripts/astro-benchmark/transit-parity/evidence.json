@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "startedAt": "2026-12-02T20:37:24.881992+00:00",
-  "completedAt": "2026-12-02T20:37:31.315463+00:00",
+  "startedAt": "2026-12-02T22:48:48.850277+00:00",
+  "completedAt": "2026-12-02T22:48:55.957027+00:00",
   "scope": "workflow.transit known-period default flatten -> inclusive exclusions -> five-iteration symmetric clipping -> centered day fold -> equal-duration native grouping; all 27 owned stage fields",
   "environment": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
@@ -101,7 +101,7 @@
     "scripts/astro-benchmark/rust-provider/src/ops/flatten.rs": "19e53afb37d008bece4fb1859e1fc31ddcb875203b98b98a63d13935ef9f76c9",
     "crates/astro-lightcurve/src/transit.rs": "1f46fd09f60e53c68e4d4b9fc0c1509fb76969bdbf4d28b3eeeb6d578e43a516",
     "crates/astro-lightcurve/src/fold_input.rs": "20700ea9b89f7b832dbf8172e944accfc7fd71210bacf69b090a097a5984f98f",
-    "crates/astro-lightcurve/src/bin.rs": "a1deaade87ad6c890d64fdbf39b67300ead986dfd1c5a363b33bfc13509a04b9",
+    "crates/astro-lightcurve/src/bin.rs": "b1eddf421568f0827c171ce7665241688b981162ad25c5a8474264c840f8fa93",
     "crates/astro-numerics/src/summation.rs": "45418e6335acc8995589692a1c458540b57759d616a4cb8de30e711ac3319a4a",
     "scripts/astro-benchmark/transit_reference.py": "d667794452d46566f8c2c80ce680fcf321e198745b8458759590a138dea4d144",
     "scripts/astro-benchmark/flatten-parity/test_flatten_lightkurve_parity.py": "b9d675cf35baab25bce739bebfbf32290b787f37acfa43fd5ab3fcc3da49ece6",
@@ -112,7 +112,7 @@
     "scripts/astro-benchmark/flatten-parity/trace-provider/src/main.rs": "126e992ac0f0571d4a9083d17dc334e195dd49bf405bc67364ff8f9b7a54a2a5"
   },
   "testSourceSha256": "719a6f5a108f8a37cfcda7cb6650a06f59b07bf994c1c99fd622ffe6b52e40d2",
-  "rustBinarySha256": "53cd02d8dd0c3666bad29ec9d2b8ac8c61505a94563707763f7a14095cd51378",
+  "rustBinarySha256": "d261093dea0561bdec1c4414132b49cddf5ad44a090f2bce4f0c35a9ee056af4",
   "traceBinarySha256": "ed27e9e3541bf082ffdeacfffd0a26fe1377322fd63d3fd4dfde97d3a4af5d41",
   "traceCargoLockSha256": "9977c13d68c9315cced0ea48c05706cbdddfe67333ea3ce3a6c90b80abdc83dd",
   "cargoLockSha256": "472af587fb68fe2a312d7f28df665a15518a821c2a62f08e21e169d09787e7be",

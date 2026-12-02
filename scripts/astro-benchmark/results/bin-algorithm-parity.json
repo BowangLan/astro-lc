@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "startedAt": "2026-12-02T20:36:26.244586+00:00",
-  "completedAt": "2026-12-02T20:36:28.215148+00:00",
+  "startedAt": "2026-12-02T22:47:48.100016+00:00",
+  "completedAt": "2026-12-02T22:47:49.993422+00:00",
   "scope": "equal-duration; sorted finite float64 day times; nonzero span; NaN-aware mean and RMS errors; exact membership; duplicate interior boundaries and zero span are robust extensions, not oracle parity",
   "environment": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
@@ -44,10 +44,10 @@
   ],
   "seed": 20261202,
   "rustSources": {
-    "crates/astro-lightcurve/src/bin.rs": "a1deaade87ad6c890d64fdbf39b67300ead986dfd1c5a363b33bfc13509a04b9",
+    "crates/astro-lightcurve/src/bin.rs": "b1eddf421568f0827c171ce7665241688b981162ad25c5a8474264c840f8fa93",
     "crates/astro-lightcurve/src/fold_input.rs": "20700ea9b89f7b832dbf8172e944accfc7fd71210bacf69b090a097a5984f98f"
   },
-  "bindingBinarySha256": "558914d9a035e85f4feae02590e3412190b887fe2aef76ebe798e5117905316e",
+  "bindingBinarySha256": "481a17068a39b25f60992dc7bdac0483d3fde3fad664faf3059f223bd1a4897c",
   "testSourceSha256": "f9cb9d5bd5bfc8df9063c093376007af8bec8bb099a57bf8f2ebcc17a9bcbbc6",
   "cases": [
     {

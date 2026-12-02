@@ -22,7 +22,8 @@ export interface BinnedLightCurve {
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/lightcurve.py
  */
 export function binLightCurve(input: FluxInput, binSize: number): BinnedLightCurve {
-  if (!(binSize > 0) || !Number.isFinite(binSize))
+  const binSeconds = binSize * 86400;
+  if (!(binSize > 0) || !Number.isFinite(binSeconds))
     throw new Error("Bin size must be finite and positive, in days.");
   const n = input.time.length;
   if (
@@ -44,7 +45,7 @@ export function binLightCurve(input: FluxInput, binSize: number): BinnedLightCur
     return day * 86400 + fraction * 86400;
   };
   const size = n
-    ? Math.max(1, Math.ceil(elapsedFoldSeconds(input.time[n - 1], origin) / (binSize * 86400)))
+    ? Math.max(1, Math.ceil(elapsedFoldSeconds(input.time[n - 1], origin) / binSeconds))
     : 0;
   if (!Number.isFinite(size) || size > 100_000)
     throw new Error("Choose a larger bin size (maximum 100,000 bins).");
@@ -60,6 +61,8 @@ export function binLightCurve(input: FluxInput, binSize: number): BinnedLightCur
     ends.push(relative(add(start, width)));
     const midpoint = add(start, halfWidth);
     time[i] = midpoint[0] + midpoint[1];
+    if (!Number.isFinite(starts[i]) || !Number.isFinite(ends[i]) || !Number.isFinite(time[i]))
+      throw new Error("Bin boundaries and midpoints must be finite.");
     cumulative += binSize;
   }
   const startPrecedence = starts.slice(1).every((start, i) => start >= ends[i]);

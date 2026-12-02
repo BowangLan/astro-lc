@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "startedAt": "2026-12-02T20:37:15.434592+00:00",
-  "completedAt": "2026-12-02T20:37:18.573789+00:00",
+  "startedAt": "2026-12-02T22:48:39.435204+00:00",
+  "completedAt": "2026-12-02T22:48:42.195427+00:00",
   "scope": "periodogram.bls; fast likelihood; oversample=10; Studio inverse-frequency grid and defaults; float32 promoted to float64; flatten=false exact and flatten=true explicitly bounded with exact prepared-array core checks",
   "acceptance": {
     "core": "Every period/power exact; duration/transitTime exact on finite-power fits; no-fit Rust duration=0 and transitTime=dataset.time[0] asserted",
@@ -45,7 +45,7 @@
   ],
   "seed": 20261202,
   "selection": "All finite TIME/selected flux/error rows with positive error; stable ascending TIME; no quality mask or subsampling; SAP_FLUX and PDCSAP_FLUX promoted to float64",
-  "rustBinarySha256": "53cd02d8dd0c3666bad29ec9d2b8ac8c61505a94563707763f7a14095cd51378",
+  "rustBinarySha256": "d261093dea0561bdec1c4414132b49cddf5ad44a090f2bce4f0c35a9ee056af4",
   "rustBinary": "target/release/astro-benchmark-rust",
   "cargoLockSha256": "472af587fb68fe2a312d7f28df665a15518a821c2a62f08e21e169d09787e7be",
   "nativeSavgolSourceSha256": "8fc468c95fb087806ad1a95fe560475fe4431a220ead8894a0d61902b48df463",

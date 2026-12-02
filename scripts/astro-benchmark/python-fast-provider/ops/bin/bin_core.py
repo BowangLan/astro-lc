@@ -28,20 +28,26 @@ def _validate(time, flux, flux_error, source_indices):
 
 
 def bin_lightcurve_core(time, flux, flux_error, source_indices, bin_size):
-    if not math.isfinite(bin_size) or bin_size <= 0:
+    bin_seconds = bin_size * 86400
+    if not math.isfinite(bin_seconds) or bin_size <= 0:
         raise ValueError("Bin size must be finite and positive, in days.")
     _validate(time, flux, flux_error, source_indices)
     if any(time[i] < time[i - 1] for i in range(1, len(time))):
         raise ValueError("Binning requires sorted times.")
     n = len(time)
     start = time[0] if n else 0.0
+    if n and not math.isfinite((time[-1] - start) * 86400):
+        raise ValueError("Binning requires finite elapsed seconds.")
     origin = _day_parts(start)
     def add(a, b):
-        return _day_parts(a[0] + b[0], a[1] + b[1])
+        day, fraction = a[0] + b[0], a[1] + b[1]
+        if not math.isfinite(day) or not math.isfinite(fraction):
+            raise ValueError("Bin boundaries and midpoints must be finite.")
+        return _day_parts(day, fraction)
     def relative(a):
         day, fraction = _day_parts(a[0] - origin[0], a[1] - origin[1])
         return day * 86400 + fraction * 86400
-    span = relative(_day_parts(time[-1])) / (bin_size * 86400) if n else 0.0
+    span = relative(_day_parts(time[-1])) / bin_seconds if n else 0.0
     if not math.isfinite(span) or span > 100_000:
         raise ValueError("Choose a larger bin size (maximum 100,000 bins).")
     size = max(1, math.ceil(span)) if n else 0
@@ -54,6 +60,8 @@ def bin_lightcurve_core(time, flux, flux_error, source_indices, bin_size):
         ends.append(relative(add(boundary, width)))
         midpoint = add(boundary, half_width)
         midpoints.append(midpoint[0] + midpoint[1])
+        if not all(math.isfinite(value) for value in (starts[-1], ends[-1], midpoints[-1])):
+            raise ValueError("Bin boundaries and midpoints must be finite.")
         cumulative += bin_size
     precedence = all(s >= e for s, e in zip(starts[1:], ends))
     members, membership = [], []

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "startedAt": "2026-12-02T20:36:45.438004+00:00",
-  "completedAt": "2026-12-02T20:37:01.375102+00:00",
+  "startedAt": "2026-12-02T22:48:08.961988+00:00",
+  "completedAt": "2026-12-02T22:48:23.759006+00:00",
   "scope": "Native Rust PLD corrected flux and error arrays; finite pinned selected Kepler/K2/TESS pixel inputs; parameter interactions specified per case",
   "passed": true,
   "backend": "native-accelerate",
@@ -41,7 +41,7 @@
     }
   ],
   "selection": "prepare_data.sample_rows pixels: finite TIME and any finite nonzero FLUX pixel; stable ascending TIME; evenly spaced selection up to requested rows; all quality flags retained",
-  "rustBinarySha256": "53cd02d8dd0c3666bad29ec9d2b8ac8c61505a94563707763f7a14095cd51378",
+  "rustBinarySha256": "d261093dea0561bdec1c4414132b49cddf5ad44a090f2bce4f0c35a9ee056af4",
   "cargoLockSha256": "472af587fb68fe2a312d7f28df665a15518a821c2a62f08e21e169d09787e7be",
   "linkedLibraries": [
     "\t/System/Library/Frameworks/Accelerate.framework/Versions/A/Accelerate (compatibility version 1.0.0, current version 4.0.0)",

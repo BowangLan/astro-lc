@@ -76,6 +76,10 @@ start/end grids, unsorted/nonfinite timestamps, masked-array APIs, source float3
 reduction semantics, UTC/leap-second transformations, and input-validation API
 identity. Allocation is limited to 100,000 bins. Report `environment` identifies
 the tested ARM64 runtime; another Astropy/compiler build needs a fresh run.
+Finite input values whose elapsed seconds, bin width in seconds, reconstructed
+boundaries, or midpoints overflow are rejected. Rust, TypeScript, and the Python
+reference have regression controls for these failures; they are validation
+extensions, not additional successful upstream parity comparisons.
 WASM unit tests independently assert simple fractional and dense-overlap oracle
 values, but actual Studio/browser integration is a separate verification gate.
 
