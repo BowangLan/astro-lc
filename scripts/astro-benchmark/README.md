@@ -152,6 +152,10 @@ Some existing APIs perform different work:
 Read the case/provider notes alongside timing results. Faster API execution does
 not imply equal scientific outputs or accuracy.
 
+For broader operation-level evidence and known counterexamples, see
+[the Rust algorithm parity assessment](algorithm-parity.md). The timing cases
+alone do not establish parity across the supported parameter space.
+
 ## Scientific output checks
 
 Every provider reloads its input and runs the operation once outside timing.

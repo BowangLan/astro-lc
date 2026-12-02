@@ -1,0 +1,3365 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-02T18:29:48.521866+00:00",
+  "completedAt": "2026-12-02T18:29:50.559657+00:00",
+  "scope": "periodogram.bls; fast likelihood; oversample=10; explicit inverse-frequency grid; flatten=false; finite float64 inputs; positive finite errors or absent errors",
+  "environment": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "python": "3.12.8",
+    "lightkurve": "2.6.0",
+    "astropy": "8.0.3",
+    "numpy": "2.5.5"
+  },
+  "sources": [
+    {
+      "id": "kepler-lc",
+      "filename": "kplr004758604-2009131105131_llc.fits",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AKEPLER%2Furl%2Fmissions%2Fkepler%2Flightcurves%2F0047%2F004758604%2Fkplr004758604-2009131105131_llc.fits",
+      "sha256": "d3a7e0e06ebf7ef701a191c96d9dd31014d2c518a09598fe1085d14a2115b5ab"
+    },
+    {
+      "id": "k2-lc",
+      "filename": "ktwo212779596-c06_llc.fits",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AK2%2Furl%2Fmissions%2Fk2%2Flightcurves%2Fc6%2F212700000%2F79000%2Fktwo212779596-c06_llc.fits",
+      "sha256": "3d6e56f744aaba7d227856938343d8da346600e396778ce1147352fa27ef097e"
+    },
+    {
+      "id": "tess-lc",
+      "filename": "tess2018234235059-s0002-0000000307210830-0121-s_lc.fits",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3ATESS%2Fproduct%2Ftess2018234235059-s0002-0000000307210830-0121-s_lc.fits",
+      "sha256": "516d3ee2210ba33214026ac1255d06e112723c6053f5a33872f457b0526ba8d4"
+    }
+  ],
+  "seed": 20261202,
+  "selection": "All finite TIME/selected flux/error rows with positive error; stable ascending TIME; no quality mask or subsampling; SAP_FLUX and PDCSAP_FLUX promoted to float64",
+  "rustBinarySha256": "01db59b83ddd37733f05eb16d205b485df0a6b6b1aa6ccfe2d9400fcae32f46e",
+  "testSourceSha256": "314d2214b8e88340b4fd950dd736b826c5898fd9ea2f37581cc126b06f44cb48",
+  "rustSources": {
+    "scripts/astro-benchmark/rust-provider/src/main.rs": "3dc41adf028f3ed39391983d55ed71eba39424df5cf652503ab52ea456cce0d0",
+    "scripts/astro-benchmark/rust-provider/src/ops/bin.rs": "8ea0af9d254abf1be64f4eab30dcdb1e4962cd502891380570a1aa10d2eabbde",
+    "scripts/astro-benchmark/rust-provider/src/ops/bls.rs": "1b427921a1d09747542229f47cbc798c53050df2ce4ab24df53acf42437fab2d",
+    "scripts/astro-benchmark/rust-provider/src/ops/cbv.rs": "7841d218480e6bb878d975560e2122443e5bd604926a2bdd6b57a7e3b1e40670",
+    "scripts/astro-benchmark/rust-provider/src/ops/flatten.rs": "e849ed604d622c4d39cf0627f5ccb506292f3aa3e45c0255cc21038da3886f6d",
+    "scripts/astro-benchmark/rust-provider/src/ops/lomb_scargle.rs": "d87bd611a3501c3f835778cfe1099c770ec366b8a30e1619028b39213e0afec0",
+    "scripts/astro-benchmark/rust-provider/src/ops/mod.rs": "313d38d387abc7c64d22ffa6db4326464e38ee009c01f6669b8c3e36726a5f26",
+    "scripts/astro-benchmark/rust-provider/src/ops/pld.rs": "a1e773208725bd61ea01555998f6622335d5a5a65addae84d05dd1cb12f04c9f",
+    "scripts/astro-benchmark/rust-provider/src/ops/sff.rs": "e7351b10c95efb0082f02dd648795bccc4b891e65df7b853c19cf88aa429f41c",
+    "scripts/astro-benchmark/rust-provider/src/ops/transit.rs": "0c0be7f9916db2c60c1211e50e33e8b918caa32acc69de18a3264e5eb5cc9638",
+    "scripts/astro-benchmark/rust-provider/src/protocol.rs": "2b9680fd27ba090490a26be5f511434eec8e7602408e0085adcda4436b8722da"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cases": [
+    {
+      "label": "kepler-lc:SAP_FLUX:weighted=False",
+      "inputRows": 472,
+      "inputSha256": "67976284bcb6c530ba9a00bf9bb039ad2b635f733c05f0ae5ed9ab79a502ec00",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 4.853215365448705,
+        "frequencyFactor": 112.6778224037496,
+        "durations": [0.05],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:weighted=True",
+      "inputRows": 472,
+      "inputSha256": "7278de7b968fcaaf00effe812da7dfb728a135a9cceced6eb40ba06c3def095c",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 4.853215365448705,
+        "frequencyFactor": 112.6778224037496,
+        "durations": [0.05],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:weighted=False",
+      "inputRows": 472,
+      "inputSha256": "67976284bcb6c530ba9a00bf9bb039ad2b635f733c05f0ae5ed9ab79a502ec00",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 4.853215365448705,
+        "frequencyFactor": 26.828052953273716,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 126,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "period": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "power": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:weighted=True",
+      "inputRows": 472,
+      "inputSha256": "7278de7b968fcaaf00effe812da7dfb728a135a9cceced6eb40ba06c3def095c",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 4.853215365448705,
+        "frequencyFactor": 26.828052953273716,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 126,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "period": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "power": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:weighted=False",
+      "inputRows": 472,
+      "inputSha256": "67976284bcb6c530ba9a00bf9bb039ad2b635f733c05f0ae5ed9ab79a502ec00",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 4.853215365448705,
+        "frequencyFactor": 6.602216156469703,
+        "durations": [0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:weighted=True",
+      "inputRows": 472,
+      "inputSha256": "7278de7b968fcaaf00effe812da7dfb728a135a9cceced6eb40ba06c3def095c",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 4.853215365448705,
+        "frequencyFactor": 6.602216156469703,
+        "durations": [0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:weighted=False",
+      "inputRows": 469,
+      "inputSha256": "7357c344f6185fdf0c66cd7431c51612cb55a803dedab24c1d752033c69f1982",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 4.853215365448705,
+        "frequencyFactor": 112.6778224037496,
+        "durations": [0.05],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:weighted=True",
+      "inputRows": 469,
+      "inputSha256": "ec4e93fff2a9b69ba4c92160809b4ddad7b96eba2022d114d826b02127833aef",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 4.853215365448705,
+        "frequencyFactor": 112.6778224037496,
+        "durations": [0.05],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:weighted=False",
+      "inputRows": 469,
+      "inputSha256": "7357c344f6185fdf0c66cd7431c51612cb55a803dedab24c1d752033c69f1982",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 4.853215365448705,
+        "frequencyFactor": 26.828052953273716,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 126,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "period": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "power": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:weighted=True",
+      "inputRows": 469,
+      "inputSha256": "ec4e93fff2a9b69ba4c92160809b4ddad7b96eba2022d114d826b02127833aef",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 4.853215365448705,
+        "frequencyFactor": 26.828052953273716,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 126,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "period": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "power": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:weighted=False",
+      "inputRows": 469,
+      "inputSha256": "7357c344f6185fdf0c66cd7431c51612cb55a803dedab24c1d752033c69f1982",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 4.853215365448705,
+        "frequencyFactor": 6.602216156469703,
+        "durations": [0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:weighted=True",
+      "inputRows": 469,
+      "inputSha256": "ec4e93fff2a9b69ba4c92160809b4ddad7b96eba2022d114d826b02127833aef",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 4.853215365448705,
+        "frequencyFactor": 6.602216156469703,
+        "durations": [0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:weighted=False",
+      "inputRows": 3817,
+      "inputSha256": "7c64e98f6768ce1e30d84fe0dec489d00ca55f6e78eb3e2f2ec98ee40eb5d790",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 7886.817341924267,
+        "durations": [0.05],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:weighted=True",
+      "inputRows": 3817,
+      "inputSha256": "a82ca30cc82e85a12a50c740cb280a3afc15ff4ac5d80f14551f566574f3fc3b",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 7886.817341924267,
+        "durations": [0.05],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:weighted=False",
+      "inputRows": 3817,
+      "inputSha256": "7c64e98f6768ce1e30d84fe0dec489d00ca55f6e78eb3e2f2ec98ee40eb5d790",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 1877.8136528391112,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 127,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "period": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "power": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:weighted=True",
+      "inputRows": 3817,
+      "inputSha256": "a82ca30cc82e85a12a50c740cb280a3afc15ff4ac5d80f14551f566574f3fc3b",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 1877.8136528391112,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 127,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "period": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "power": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:weighted=False",
+      "inputRows": 3817,
+      "inputSha256": "7c64e98f6768ce1e30d84fe0dec489d00ca55f6e78eb3e2f2ec98ee40eb5d790",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 462.11820362837506,
+        "durations": [0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:weighted=True",
+      "inputRows": 3817,
+      "inputSha256": "a82ca30cc82e85a12a50c740cb280a3afc15ff4ac5d80f14551f566574f3fc3b",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 462.11820362837506,
+        "durations": [0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:weighted=False",
+      "inputRows": 3647,
+      "inputSha256": "c17f6b1880f7e059041ff8dd0e990326a2553ec35e3af57cad8c945db831f5fe",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 7882.733449556823,
+        "durations": [0.05],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:weighted=True",
+      "inputRows": 3647,
+      "inputSha256": "d31d697260f0a3e9df2a42b36c6731fd3653d772c2c8453ca5bb30faf08cd12e",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 7882.733449556823,
+        "durations": [0.05],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:weighted=False",
+      "inputRows": 3647,
+      "inputSha256": "c17f6b1880f7e059041ff8dd0e990326a2553ec35e3af57cad8c945db831f5fe",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 1876.8412975135293,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 127,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "period": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "power": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:weighted=True",
+      "inputRows": 3647,
+      "inputSha256": "d31d697260f0a3e9df2a42b36c6731fd3653d772c2c8453ca5bb30faf08cd12e",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 1876.8412975135293,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 127,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "period": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "power": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:weighted=False",
+      "inputRows": 3647,
+      "inputSha256": "c17f6b1880f7e059041ff8dd0e990326a2553ec35e3af57cad8c945db831f5fe",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 461.8789130599701,
+        "durations": [0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:weighted=True",
+      "inputRows": 3647,
+      "inputSha256": "d31d697260f0a3e9df2a42b36c6731fd3653d772c2c8453ca5bb30faf08cd12e",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 461.8789130599701,
+        "durations": [0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:weighted=False",
+      "inputRows": 18621,
+      "inputSha256": "1bf5c00b2eb304e9c089c3e9c07f147803281308376c61c54c94872bf644a34a",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 951.3211990231215,
+        "durations": [0.05],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:weighted=True",
+      "inputRows": 18621,
+      "inputSha256": "747f9c5893c93ca28e2281588fdb6d824bd8a7ab22d65462cf82c6c40e85c8a6",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 951.3211990231215,
+        "durations": [0.05],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:weighted=False",
+      "inputRows": 18621,
+      "inputSha256": "1bf5c00b2eb304e9c089c3e9c07f147803281308376c61c54c94872bf644a34a",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 226.50504738645753,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 126,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "period": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "power": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:weighted=True",
+      "inputRows": 18621,
+      "inputSha256": "747f9c5893c93ca28e2281588fdb6d824bd8a7ab22d65462cf82c6c40e85c8a6",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 226.50504738645753,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 126,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "period": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "power": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:weighted=False",
+      "inputRows": 18621,
+      "inputSha256": "1bf5c00b2eb304e9c089c3e9c07f147803281308376c61c54c94872bf644a34a",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 55.741476505261026,
+        "durations": [0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:weighted=True",
+      "inputRows": 18621,
+      "inputSha256": "747f9c5893c93ca28e2281588fdb6d824bd8a7ab22d65462cf82c6c40e85c8a6",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 55.741476505261026,
+        "durations": [0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:weighted=False",
+      "inputRows": 17578,
+      "inputSha256": "1c85e7c00eb5834954af4d8c51aaddf5e1b768c64c986426bcbbd7f982b19dd5",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 880.3774163160876,
+        "durations": [0.05],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:weighted=True",
+      "inputRows": 17578,
+      "inputSha256": "45acb723123ee9995f8689a43989218480593711d90537f15fa9e5a989f999b3",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 880.3774163160876,
+        "durations": [0.05],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:weighted=False",
+      "inputRows": 17578,
+      "inputSha256": "1c85e7c00eb5834954af4d8c51aaddf5e1b768c64c986426bcbbd7f982b19dd5",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 209.61367055144947,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 126,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "period": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "power": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:weighted=True",
+      "inputRows": 17578,
+      "inputSha256": "45acb723123ee9995f8689a43989218480593711d90537f15fa9e5a989f999b3",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 209.61367055144947,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 126,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "period": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "power": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:weighted=False",
+      "inputRows": 17578,
+      "inputSha256": "1c85e7c00eb5834954af4d8c51aaddf5e1b768c64c986426bcbbd7f982b19dd5",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 51.58461423727076,
+        "durations": [0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:weighted=True",
+      "inputRows": 17578,
+      "inputSha256": "45acb723123ee9995f8689a43989218480593711d90537f15fa9e5a989f999b3",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 51.58461423727076,
+        "durations": [0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "regular:5:weighted=False",
+      "inputRows": 5,
+      "inputSha256": "0ede990066fa0a24e58836fdc2c3c8b955f3cb1d1675935df7cd8201384b164f",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 2.0,
+        "frequencyFactor": 60.0,
+        "durations": [0.05, 0.1],
+        "flatten": false
+      },
+      "trialCount": 9,
+      "undefinedReferenceMetadataTrials": [0],
+      "fields": {
+        "duration": {
+          "length": 9,
+          "compared": 8,
+          "status": "exact"
+        },
+        "period": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "power": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 9,
+          "compared": 8,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "regular:5:weighted=True",
+      "inputRows": 5,
+      "inputSha256": "94d9f25187758498d8e84c8bdbbc46182e106cfbe079ddb6f0a9e5383eadb158",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 2.0,
+        "frequencyFactor": 60.0,
+        "durations": [0.05, 0.1],
+        "flatten": false
+      },
+      "trialCount": 9,
+      "undefinedReferenceMetadataTrials": [0],
+      "fields": {
+        "duration": {
+          "length": 9,
+          "compared": 8,
+          "status": "exact"
+        },
+        "period": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "power": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 9,
+          "compared": 8,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "regular:6:weighted=False",
+      "inputRows": 6,
+      "inputSha256": "be4e40dbf1fd2b16021466aa9d7f8347f4b531a09d45b9208fc46e131a458875",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 2.0,
+        "frequencyFactor": 60.0,
+        "durations": [0.05, 0.1],
+        "flatten": false
+      },
+      "trialCount": 9,
+      "undefinedReferenceMetadataTrials": [4],
+      "fields": {
+        "duration": {
+          "length": 9,
+          "compared": 8,
+          "status": "exact"
+        },
+        "period": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "power": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 9,
+          "compared": 8,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "regular:6:weighted=True",
+      "inputRows": 6,
+      "inputSha256": "38216c67719d787360f0e07d252d99bb035e19f76de46fa55a068c36024028fb",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 2.0,
+        "frequencyFactor": 60.0,
+        "durations": [0.05, 0.1],
+        "flatten": false
+      },
+      "trialCount": 9,
+      "undefinedReferenceMetadataTrials": [4],
+      "fields": {
+        "duration": {
+          "length": 9,
+          "compared": 8,
+          "status": "exact"
+        },
+        "period": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "power": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 9,
+          "compared": 8,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "regular:8:weighted=False",
+      "inputRows": 8,
+      "inputSha256": "8cb3b0a7c37da31b7eb0e7de90c41b827becfe4d3b8dc9262d8152490121055a",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 2.0,
+        "frequencyFactor": 60.0,
+        "durations": [0.05, 0.1],
+        "flatten": false
+      },
+      "trialCount": 9,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "period": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "power": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "regular:8:weighted=True",
+      "inputRows": 8,
+      "inputSha256": "5a2fbfaee06e1e3b926d0d2c47016322532af6d58ecbb04f1b0413a8b537f468",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 2.0,
+        "frequencyFactor": 60.0,
+        "durations": [0.05, 0.1],
+        "flatten": false
+      },
+      "trialCount": 9,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "period": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "power": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "regular:64:weighted=False",
+      "inputRows": 64,
+      "inputSha256": "9294dd007e8ba99f49589dd472830986a18a22c7be93bf97ea69b5c708bd28c2",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 2.0,
+        "frequencyFactor": 60.0,
+        "durations": [0.05, 0.1],
+        "flatten": false
+      },
+      "trialCount": 9,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "period": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "power": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "regular:64:weighted=True",
+      "inputRows": 64,
+      "inputSha256": "2f440a6a740ec574c9f94e0de5fbc711f52d32afe206493cc2d4a4a56a88a250",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 2.0,
+        "frequencyFactor": 60.0,
+        "durations": [0.05, 0.1],
+        "flatten": false
+      },
+      "trialCount": 9,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "period": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "power": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:0",
+      "inputRows": 200,
+      "inputSha256": "f14572c649a3dc106bfe631690f7623cbdf664f7c8cf29a29887b14ad7741b2d",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 31266.808592038924,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 2,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "period": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "power": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:1",
+      "inputRows": 201,
+      "inputSha256": "d8d940b6ad69dc3d642f5d2fa899504dc646050ec0c8bdf2b2ceb891203d1eeb",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 15824.196180223604,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 3,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "period": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "power": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:2",
+      "inputRows": 202,
+      "inputSha256": "2aab12af9af7c1d798f567fb8b7cc05dcfd756a82001eb7262ad357ba7ac98a2",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 5318.399452884155,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 7,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "period": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "power": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:3",
+      "inputRows": 203,
+      "inputSha256": "49d7be01f4e07c5c52c52d32d7acf8625cef7bde84adc4c382fe43f22922a8ab",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 4457.811169767335,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 7,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "period": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "power": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:4",
+      "inputRows": 204,
+      "inputSha256": "3f9257f6762bb615d93231c542815c78cbd9d68f5a3cb2e33bc6f458a4ccc202",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 3979.0473080531606,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 9,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "period": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "power": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:5",
+      "inputRows": 205,
+      "inputSha256": "b16c7afc9b50c1e17ff0fdbf5f21a39b4b556463bf1bf8ba757f520135611aff",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 1036.4198332097726,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:6",
+      "inputRows": 206,
+      "inputSha256": "7c0fb41ea082531fd52fbc5d17357684bcd20f9828e58681057110e7361fa1dc",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 249.53248279775684,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 127,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "period": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "power": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:7",
+      "inputRows": 207,
+      "inputSha256": "c994af00556d9409beffb77e060ddaa27e05a3cab0110366ea9f29e3c51bc310",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 121.9464256359558,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:8",
+      "inputRows": 208,
+      "inputSha256": "4bf5d99ebe77a1904f7cf885e982009a48107ac74bf8a0bea451d929cd07eb92",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 30682.597616735642,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 2,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "period": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "power": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:9",
+      "inputRows": 209,
+      "inputSha256": "fb7a66dc70d9e40932ac79add2b7bb65adc4a2c1d5068a3cac18c31d2ca113e3",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 15945.430303796424,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 2,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "period": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "power": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:10",
+      "inputRows": 210,
+      "inputSha256": "2064b2d308f807908612843fef52b8ffba7ee3231e33566bf4b65099ccaae5a7",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 5298.367469547422,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 7,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "period": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "power": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:11",
+      "inputRows": 211,
+      "inputSha256": "4a13560097bee6f563e92e977969a2a557362379f988fbc92358ee2a42cc70b2",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 4499.158496440392,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 8,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        },
+        "period": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        },
+        "power": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:12",
+      "inputRows": 212,
+      "inputSha256": "8f32530f28875bce35bd3e4ac984b5cd806606f719c774dca453bed9e8a96e10",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 3915.03100760301,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 9,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "period": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "power": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:13",
+      "inputRows": 213,
+      "inputSha256": "f2ce0458bf5745dca1400fbb4c3ac68b87ecbf8fd71971f0682f13a2e1b5afb1",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 1041.300796522537,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:14",
+      "inputRows": 214,
+      "inputSha256": "b835b51f9a10f9b7bfdd8915773aa9bb7f54bce9aec72b6d24517ec714325bab",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 241.28390223373532,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 127,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "period": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "power": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:15",
+      "inputRows": 215,
+      "inputSha256": "9109d65398432a1ed9a8df62fa2c0f6195e3b4a4060bc9eca0c6d4d86d1b4d63",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 124.59857569883155,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:16",
+      "inputRows": 216,
+      "inputSha256": "34fcd15d2ff8723f0552e60797a892b7681c41108f67d78f1252e5d4dd2022db",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 31899.85141782222,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 2,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "period": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "power": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:17",
+      "inputRows": 217,
+      "inputSha256": "a76d2adcb58005fb369dae2b6b4e201d9aebce93c807aba472ee2215d58a3be0",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 15753.409087774327,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 3,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "period": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "power": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:18",
+      "inputRows": 218,
+      "inputSha256": "0b13347553ad904b069d8944a3d20c43c02ab1f932d03b6512239446c7d8afd2",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 5232.081849495339,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 7,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "period": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "power": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:19",
+      "inputRows": 219,
+      "inputSha256": "9fbf0ddcde9a2cc84acf4c2ef3b94c8b336d50a7a312178e8bca339f73c8c7f3",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 4517.274047748821,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 7,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "period": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "power": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:20",
+      "inputRows": 220,
+      "inputSha256": "bf6fdf84ce22a5598e8accb1bf84bf1826a93f0a1ed2962d2c6587f874843cfb",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 3897.2074688536177,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 9,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "period": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "power": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:21",
+      "inputRows": 221,
+      "inputSha256": "e7883730ed088d39d82e428142275ed341c322f4ef20d3cea48ee7cb0cb0f094",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 1048.0412656595356,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:22",
+      "inputRows": 222,
+      "inputSha256": "d5e190d3b6deaed3cb3e8d2c9109a84e4c4a7e73f7bdee3891aa9475c142d748",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 252.2230280562346,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 126,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "period": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "power": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 126,
+          "compared": 126,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:23",
+      "inputRows": 223,
+      "inputSha256": "859be6f0f66ba2664ed4721905632e63b26b37c93c47dcda52ee90423441c84f",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 120.52123619195862,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 256,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 256,
+          "compared": 256,
+          "status": "exact"
+        },
+        "period": {
+          "length": 256,
+          "compared": 256,
+          "status": "exact"
+        },
+        "power": {
+          "length": 256,
+          "compared": 256,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 256,
+          "compared": 256,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:24",
+      "inputRows": 224,
+      "inputSha256": "909a942a8d044d06dc2ebbd609d59b23a7c17103fadf6b8e2bd628a783a94014",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 31372.163297337924,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 2,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "period": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "power": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:25",
+      "inputRows": 225,
+      "inputSha256": "5a1527c0897534d372c7441c06814403ceddf50fa2e27b6e57695dd205a82f60",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 15711.971793520193,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 3,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "period": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "power": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:26",
+      "inputRows": 226,
+      "inputSha256": "fd57c40615e1dadc9e14712cb7e4b7b0d2ab4807d484cafe58df2f82fc3b93fe",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 5310.118563403909,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 7,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "period": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "power": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:27",
+      "inputRows": 227,
+      "inputSha256": "5ca78f931624d9c2fdb9db357298a71e877caffb21c3961e9d440779e8982af0",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 4509.063171186278,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 7,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "period": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "power": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:28",
+      "inputRows": 228,
+      "inputSha256": "d1d4841e8700a89297eac2b61b17a8dfc17989781ac3bfd8365e657fbdc67970",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 3945.1452984136413,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 9,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "period": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "power": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:29",
+      "inputRows": 229,
+      "inputSha256": "3c16df2d2b55477dfaa63ca0604e128d036c78fea479a39a8e6380d38461f17d",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 1058.4425206692915,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:30",
+      "inputRows": 230,
+      "inputSha256": "174fbb0e6d656525bbd66d54abf411bb002f4172ed700901f1003f0ec8b98655",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 251.88640390007527,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 127,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "period": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "power": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:31",
+      "inputRows": 231,
+      "inputSha256": "cc6ae4a02973cff8c7b309c03a46efa6657dba26ee112d9649c09708cf018824",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 123.82364533110763,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:32",
+      "inputRows": 232,
+      "inputSha256": "ed465625cbdafc59b9570405a12fbe3ad84d76cdcf345d2af8fa064b6fd097de",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 30782.311067554863,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 2,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "period": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "power": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:33",
+      "inputRows": 233,
+      "inputSha256": "40441238b1d829a5fbf35d877d623dffdb39c3d49aba40dbc310857e84f3c1c2",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 15945.741745052434,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 3,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "period": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "power": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:34",
+      "inputRows": 234,
+      "inputSha256": "7eda617ab3643fa7b7ae2071de8e0e7f7bfc06d4e743f71c0575923ac35183eb",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 5081.387443453409,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 7,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "period": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "power": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:35",
+      "inputRows": 235,
+      "inputSha256": "f307bdd84caf6aefc402cdc941bab4754e6a460448b62f05f7f5a0a8b5bb4138",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 4541.621068710108,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 8,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        },
+        "period": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        },
+        "power": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:36",
+      "inputRows": 236,
+      "inputSha256": "6119f4569acbc7df99b4d0545a3929bb1fd5c5067cf79058ec796a7f8ab84d86",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 3957.387719683326,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 9,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "period": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "power": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:37",
+      "inputRows": 237,
+      "inputSha256": "27fdab1ae89550eae832e3dab7fd5b7a7bf91f3427601d6259edb502231acc8f",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 1054.8966958771018,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:38",
+      "inputRows": 238,
+      "inputSha256": "797662699644b71e31d5a6e5dd867b8277b0637bb25b3baf2232f11e8cf7865d",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 249.40446112167842,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 127,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "period": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "power": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:39",
+      "inputRows": 239,
+      "inputSha256": "1eb008bd5579c57bb11b6aa4cbcb0feb3453c84b0b3a29b0a439204f821e6511",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 124.51887857756995,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:40",
+      "inputRows": 240,
+      "inputSha256": "c83cd86af022e1f8427c2752e71de69f16bbee65465806e6a87952b7ea2597df",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 30738.69079124096,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 2,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "period": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "power": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:41",
+      "inputRows": 241,
+      "inputSha256": "13cc43623b6cb10c2dc6cfe97e3d4ac3a6c3ba60ee22773913c282200a105e51",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 15938.07593355829,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 3,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "period": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "power": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:42",
+      "inputRows": 242,
+      "inputSha256": "eeb5b8830f79fe32d356467d2d26b19213cc1f01216740ba3bb5eaf0571288ef",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 5289.716039459604,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 6,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 6,
+          "compared": 6,
+          "status": "exact"
+        },
+        "period": {
+          "length": 6,
+          "compared": 6,
+          "status": "exact"
+        },
+        "power": {
+          "length": 6,
+          "compared": 6,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 6,
+          "compared": 6,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:43",
+      "inputRows": 243,
+      "inputSha256": "916c875a919da5d5c5f82509c127f149baae5d8d102c29d5a2918cab021d4723",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 4516.940243162983,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 8,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        },
+        "period": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        },
+        "power": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:44",
+      "inputRows": 244,
+      "inputSha256": "0af0f0a40723378af08ec3aefc3c69424262f33983dc4e368d344eb208975283",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 3946.296845740134,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 9,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "period": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "power": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:45",
+      "inputRows": 245,
+      "inputSha256": "0d44dd5ae4d937eecca74d333067304f1b144da6c693af6e0e7bb532650c7457",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 1061.9174726846177,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:46",
+      "inputRows": 246,
+      "inputSha256": "9b104215dc5f5876a78cc3b5e3292315748005fc32ce84d46740d33aac37a950",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 249.11770057048335,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 127,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "period": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "power": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 127,
+          "compared": 127,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "seeded:47",
+      "inputRows": 247,
+      "inputSha256": "1f0b349e7e512a437e0c19734644621e4d7ab5b3b570907536cd16ebf6d32911",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 121.773948679886,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false
+      },
+      "trialCount": 257,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "period": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "power": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 257,
+          "compared": 257,
+          "status": "exact"
+        }
+      }
+    }
+  ]
+}

@@ -46,7 +46,10 @@ the original Python SFF kernel is not bitwise identical to Lightkurve. The Rust 
 uses a direct native Rust API. These native benchmarks do not establish browser/WASM
 performance; the Studio continues to use its existing browser computation path.
 
-Exact parity is established for this ARM64 reference and these datasets. Different
+Exact output agreement is established for this ARM64 reference and these datasets.
+This does not establish operation-wide algorithm parity; see the
+[broader parity assessment](algorithm-parity.md) for independent BLS coverage and
+a bin-edge counterexample. Different
 Astropy/BLAS/compiler builds require fresh validation. These seven-sample measurements
 are exploratory and should not be treated as precise tail-latency estimates.
 
