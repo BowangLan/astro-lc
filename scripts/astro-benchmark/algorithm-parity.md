@@ -8,111 +8,155 @@ settings. It is not sufficient evidence of algorithm parity across an operation'
 supported input space. In particular, exact output on a single recorded workload
 can miss boundary rules, alternate error handling, and parameter branches.
 
-## BLS: supported algorithm parity
+## BLS: exact core and explicit preprocessing boundary
 
-We have strong evidence of algorithm parity between native Rust `periodogram.bls`
-and Lightkurve 2.6.0 `LightCurve.to_periodogram(method="bls", period=..., duration=...)`
-for **fast likelihood BLS, oversample 10, finite sorted float64 inputs, positive
-finite uncertainties or no uncertainties, and preprocessing disabled**. The
-periods are an explicit inverse-frequency grid. This is a scoped engineering
-conclusion, not a proof over all floating-point inputs or the full Lightkurve API.
+The [independent BLS suite](bls-parity/README.md) now records 133 exact core
+comparisons, 13 flatten-integration controls, and 36 rejected/unsupported/no-fit
+requests in the [saved receipt](results/bls-algorithm-parity.json). It executes
+fresh pinned Lightkurve against the actual standalone Rust provider, covering
+full multi-mission SAP/PDC curves, synthetic signals/noise, weighting, defaults,
+multiple duration/grid sizes, SIMD/remainder paths, and validation boundaries.
+Every trial's `validationOutput.fields.period` and `.power` is exact on identical
+prepared inputs, as are `.duration` and `.transitTime` wherever the reference fit
+is defined. No-fit metadata allocated by Astropy without initialization is
+explicitly identified rather than treated as an oracle.
 
-The [independent differential suite](bls-parity/test_bls_lightkurve_parity.py)
-executes the rebuilt standalone Rust binary through its actual provider protocol.
-It calls installed Lightkurve afresh on the same inputs, not our Python port or
-saved expected arrays. It checks **every trial** in the response's
-`validationOutput.fields.period`, `.power`, `.duration`, and `.transitTime`, using
-zero numeric tolerance, and asserts that all four fields are present. Duration
-and transit time are compared wherever the reference power is finite. Comparing
-only the highest peak would miss differences elsewhere in the search surface.
+Scope remains fast likelihood BLS, oversample ten, finite sorted float64 inputs,
+explicit inverse-frequency grids, and the documented all-or-none weighting
+policy. Studio-derived default period bounds are not Astropy's automatic-grid
+defaults. Unsupported methods/oversampling/masks/options now reject explicitly;
+extremely small frequency factors cannot overflow the trial-count conversion.
+Historical benchmark exact policies remain unchanged.
 
-The [saved evidence](results/bls-algorithm-parity.json) records 92 passing cases:
+Preprocessing tests separately prove exact BLS on the Rust-prepared curve and
+bound integrated power changes from the flatten-input perturbation. Nonidentity
+windows retain exact candidate metadata. The portable identity window at
+`options.windowLength=3` preserves a documented roundoff-induced transit-time
+counterexample. The explicit native SG backend now closes it: prepared arrays and
+all four integrated search fields match exactly. Separate portable evidence
+retains `cases[].candidateDifferences.transitTime` rather than hiding it behind an
+epoch tolerance. This is a scoped native claim, not universal discrete candidate
+parity for every backend/platform or full upstream convenience API.
 
-- 36 real-data cases: newly downloaded, SHA-256 verified official Kepler Q0
-  KIC 4758604, K2 campaign 6 EPIC 212779596, and TESS sector 2 TIC 307210830
-  light curves; both `SAP_FLUX`/`SAP_FLUX_ERR` and
-  `PDCSAP_FLUX`/`PDCSAP_FLUX_ERR`; three duration/grid settings; with and without
-  weights. All eligible rows are retained, with no cadence subsampling or quality
-  mask. Eligibility requires finite `TIME`, the selected flux and error, and a
-  positive selected error, including in the unweighted variants.
-- 48 seeded cases: injected transits and pure noise, irregular sampling, gaps,
-  duplicate timestamps, odd/even lengths, heterogeneous uncertainties, three
-  absolute time origins, and grids spanning scalar, SIMD, and remainder paths.
-- Eight small/regular cases: 5, 6, 8, and 64 observations, with/without weights.
+## Binning: boundary mismatch resolved
 
-This coverage is backed by the implementation structure: Rust
-`rust-provider/src/ops/bls.rs` ports the pinned Astropy fast BLS algorithm. It
-subtracts a median baseline, accumulates inverse-variance weighted phase bins,
-scans duration-sized boxes, requires nonnegative transit depth, and maximizes the
-same likelihood. Its vectorized phase accumulation and scalar remainder paths
-retain the reference's arithmetic policy. Tests vary these paths and check the
-whole search surface; they do not merely check recovery of injected periods.
+The earlier interior-edge counterexample has been fixed in shared Rust kernel
+`astro-lightcurve/0.2.0` and its TypeScript/Python consumers. The new
+[independent bin suite and scope](bin-parity/README.md) cover 180 fresh native
+comparisons, including complete Kepler/K2/TESS curves, exact/fractional boundaries,
+dense adjacent-float grids, missingness, infinities, and exact source membership.
+The [saved receipt](results/bin-algorithm-parity.json) records exact midpoint
+`actual.time`, `.counts`, `.memberOffsets`, and `.memberSourceIndices`, with small
+explicit reduction bounds for `.flux` and `.fluxError`.
 
-Saved report fields `sources[].url` and `.sha256` identify raw FITS;
-`selection` describes the reproducible row/column policy. Each `cases[]` entry
-saves `.inputSha256`, `.inputRows`, `.options`, `.trialCount`, and
-`.fields.<field>.status = "exact"` and `.compared`.
-Four trials in the small regular cases have no valid fit: their reference power
-is `-Infinity`. Astropy `_impl.pyx` allocates duration/phase via `np.empty_like`,
-and `bls.c` initializes only power when no box is valid. The suite compares power
-exactly on these trials, records their indices in
-`cases[].undefinedReferenceMetadataTrials`, and asserts deterministic Rust
-duration zero and transit time equal to the first input timestamp; it does not
-compare undefined reference metadata. `environment` identifies reference versions
-and platform; `rustSources`, `rustBinarySha256`, `testSourceSha256`, and `rustc`
-identify the measured code and compiler. Input hashes cover canonical JSON of
-prepared descriptors, not raw FITS bytes. Raw downloads and receipts stay ignored
-under `.cache/astro-benchmark/operation-parity/raw/`.
+The implementation now follows Astropy's compensated cumulative starts,
+individually reconstructed ends, relative seconds, and global start-precedence
+condition. Replacing the old right-closed comparison with a simple half-open rule
+was insufficient. Upstream-rejected zero-span and some duplicate interior-edge
+inputs remain explicitly tested robust extensions rather than parity successes.
+Custom/irregular bins and other excluded APIs remain outside the scoped claim.
+Browser/WASM integration has its own checks; see the operation README.
 
-Excluded: implicit/autogenerated Lightkurve grids, slow BLS, SNR objectives,
-other oversampling values, preprocessing/flattening, nonfinite measurements,
-zero/negative uncertainties, constant curves, invalid-input API parity, extra
-Lightkurve result properties, and all-platform bitwise guarantees. The new suite
-ran on macOS ARM64 with the versions in `environment`; another compiler or native
-Astropy build requires a fresh run. No benchmark tolerance was changed.
+## Flatten: numerical scoped parity
 
-Reproduce from the repository root:
+The [independent flatten suite](flatten-parity/README.md) records 163 successful
+public-array comparisons and ten rejection checks, with full multi-mission
+curves, parameter sweeps, adversarial inputs, and observed native fit traces.
+Historical benchmark tolerances remain unchanged. New high-condition filter
+settings use a coefficient-operator error bound independent of observed output
+residuals. The portable projection keeps an explicit constant-curve internal clipping
+counterexample. An optional public native DGELSD/SciPy-compatible SG path now
+passes all 163 cases within the original strict public-array budget, with exact
+fit traces including that constant case. Source pins/licenses and the LP64 SG
+component ABI are documented. This is not an all-platform bitwise claim.
 
-```sh
-# First use: explicit network access; existing downloads are hash-verified.
-bun run parity:rust:bls --download
+## PLD: native backend scope and portable limitation
 
-# Subsequent runs are offline, rebuild Rust, and fail on missing data/binaries.
-bun run parity:rust:bls
+The [independent PLD suite](pld-parity/README.md) now covers 66 accepted
+configurations and three shared rejections across Kepler/K2/TESS, including full
+curves, active clipping, masks, solver layouts, and seeded propagated errors.
+The explicit `native-accelerate` build matches all 66 error arrays exactly,
+including nine seeded uncertainty controls. Of the flux arrays, 59 are exact and
+seven satisfy a conditioning-derived roundoff bound capped at one millionth of
+input measurement uncertainty; existing benchmark exact policies remain unchanged.
 
-# Save a fresh report without replacing historical evidence.
-bun run parity:rust:bls --report .cache/astro-benchmark/bls-parity.json
-```
+The portable default still has two K2 seeded uncertainty mismatches, preserved
+in a receipt with `passed=false`. NumPy's large covariance SVD basis is backend
+specific. The optional Rust primitive uses macOS's declared system Accelerate
+inverse/SVD/BLAS APIs with no Python or Lightkurve calls at runtime. Its selected
+backend appears in provider identity and receipts. This establishes no WASM or
+portable seeded-draw parity; see both receipts and scope in the operation README.
 
-## Binning: a counterexample to unrestricted parity
+## Sigma clipping: exact masks and selected columns
 
-The [independent bin suite](bin-parity/test_bin_lightkurve_parity.py) invokes the
-compiled PyO3 binding over `crates/astro-lightcurve/src/bin.rs` and compares full
-real-data curves and 60 seeded irregular curves to fresh Lightkurve. For these
-inputs, `actual.flux` and `actual.fluxError` agree within
-`rtol=2e-13, atol=1e-12`; `actual.time` agrees within `5e-11` days (4.32 microseconds).
-The latter accommodates Astropy's cumulative edge construction on long unphased
-curves; the existing benchmark's `1e-12`-day phase-midpoint policy is unchanged.
-`actual.counts`, `.memberOffsets`, and `.memberSourceIndices` are checked exactly
-against an independent call to Astropy's grouping backend.
+The [clipping suite](outliers-parity/README.md) checks 851 fresh oracle cases,
+including full multi-mission curves and 600 threshold-adjacent controls. Both the
+shared Rust kernel and production TypeScript now match original-order NumPy
+spread reductions, direct lower/upper comparisons, and final rejection masks.
+Masks and retained scientific columns/source indices are exact for the declared
+positive symmetric sigma/five-iteration domain. Empty-input robust behavior and
+unsupported estimator/asymmetric options are documented separately.
 
-However, exact interior boundaries differ. For input `time=[0,1,2]`,
-`flux=[1,3,5]`, and `binSize=1` day, Rust `actual.flux=[2,5]` while Lightkurve
-`reference.flux.value=[1,4]`. Rust's documented right-closed bins assign the
-interior boundary to the earlier bin. Astropy gives the next bin's start
-precedence. A passing regression test explicitly preserves this counterexample;
-it is not counted as a parity pass. Infinity handling and the broader custom-bin
-API are also outside the tested agreement. We therefore **do not claim full
-Lightkurve bin algorithm parity**. Changing this shared browser contract deserves
-a separate coordinated behavior change, rather than concealing the difference in
-a numerical tolerance.
+## Folding: exact centered phases and aligned columns
 
-```sh
-uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/build_native.py --operation bin
-bun run parity:rust:bin --download
-bun run parity:rust:bin
-```
+The [folding suite](fold-parity/README.md) records 202 exact fresh Lightkurve
+comparisons and executes the same inputs against production TypeScript. The
+shared Rust arithmetic already matched; TypeScript validation is now aligned.
+Coverage includes full multi-mission observations, unsorted inputs, ties, wrap
+boundaries, multiple time formats/origins, default epoch, missing measurements,
+and empty input with an explicit epoch. Custom/normalized wrapping and engine
+registration remain separate scope and integration gates.
 
-Existing shared-kernel tests remain useful for Rust's own validation, empty input,
-allocation limits, and documented right-closed behavior. Agreement with our Python
-translation alone is not independent Lightkurve evidence.
+## SFF: exact aligned outputs and native seeded errors
+
+The [SFF suite](sff-parity/README.md) records 88 exact aligned-array comparisons
+and separately identifies rejection, validation, and upstream-bug controls (109
+cases total). It covers full multi-mission curves, synthetic signals, masks,
+active clipping, solver layouts, missing errors, prior-only fits, and dense/sparse
+seeded uncertainty propagation. Native seeded equality requires the explicit
+`native-accelerate` backend; the portable singular-vector basis is not claimed
+to reproduce NumPy's draws. Original-grid padding is a declared adapter contract,
+not a claim that raw Lightkurve shapes always match. Two native centroid bugs
+remain disclosed robust extensions. Existing benchmark policies are unchanged.
+
+## Known-period transit: every stage and retained precision
+
+The [transit suite](transit-parity/README.md) records 112 fresh comparisons across
+all 27 stage fields, including full observations, active iterative clipping,
+multiple masks/periods/epochs/bin widths, and long-window trace/error-bound checks.
+The shared composition now retains `FoldedBinInput.time_parts` through binning;
+rounding to `.time` between stages loses native TimeDelta state. Precise sorting
+also distinguishes two-part phases whose displayed float64 values coincide.
+Public scalar columns remain float64. Robust extension controls and browser
+transport limitations are explicitly separate from successful oracle comparisons.
+
+## CBV: real metrics, solver contracts, and optimizer regression
+
+The [CBV suite](cbv-parity/README.md) covers Gaussian-prior, ElasticNet and
+optimized correction, with masks, priors, missingness, interpolation, external
+vectors, seeded errors, and actual resident-neighbor scoring. It removes the
+former constant underfit metric and obsolete independent LS approximation.
+Historical Gaussian-prior output remains exact. A previously divergent
+stochastic optimizer is now an exact selected-alpha/flux regression after the
+shared LS primitive ordering fixes. Resident `options.neighbor_flux` is required
+for enabled underfit scoring; no network acquisition belongs inside timed science.
+Native seeded/Gram arithmetic requires the explicit backend, and diagnostics/
+automatic neighbor acquisition remain outside the supported numerical contract.
+
+## Lomb–Scargle: certified native domains and a closed Nyquist regression
+
+The [LS suite](lomb-scargle-parity/README.md) records 161 certified native cases
+plus 47 rejection checks. It covers full observations, synthetic signals/noise,
+preprocessing, multiple grids, and the explicit-frequency helper used by CBV.
+Historical `rtol=1e-12, atol=1e-13` remains unchanged. New held-out domains have an
+input-derived normal-equation/FFT roundoff envelope capped at 0.1% of input RMS
+variability, with strict-policy exceedances separately recorded.
+
+Native weighted centering, absolute-time rephasing, multiplication/scatter order,
+and four-lane complex reduction now follow the actual Astropy path. The formerly
+uncertified exact-Nyquist example passes the original strict policy; the native
+receipt has `parityComplete=true`. No additional FFT dependency was needed.
+The portable implementation now has a conditioning-triggered faithful-scatter
+fallback too: both profile receipts have `parityComplete=true`, 161 certified
+cases, and no uncertified counterexample. The fallback preserves the normal fast
+path. Platform-specific library/compiler builds still require fresh execution.

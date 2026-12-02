@@ -23,7 +23,7 @@ import type { FluxInput } from "../../lightcurve/light-curve-data";
 
 export const typescriptAstroImplementationId = "typescript";
 /** Adapter contract version; upstream algorithm revisions remain in diagnostics.reference. */
-export const typescriptAstroImplementationVersion = "1";
+export const typescriptAstroImplementationVersion = "2";
 
 function curveResult(
   time: Float64Array,

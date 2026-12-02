@@ -127,7 +127,7 @@ test("seconds-to-days retains compensated division before TimeDelta's final JD a
 
 test("fold rejects invalid periods and epochs and handles empty input", () => {
   const input = curve([1, 2, 3]);
-  for (const period of [0, -1, Infinity, NaN]) {
+  for (const period of [0, -1, Infinity, NaN, 1e308]) {
     expect(() => foldLightCurve(input, period)).toThrow("finite positive period");
   }
   for (const epoch of [Infinity, -Infinity, NaN]) {
@@ -143,4 +143,24 @@ test("fold rejects invalid periods and epochs and handles empty input", () => {
   expect([...foldedEmpty.sourceIndices]).toEqual([]);
   expect(foldedEmpty.period).toBe(3);
   expect(foldedEmpty.epoch).toBe(0);
+});
+
+test("fold rejects nonfinite timestamps and misaligned scientific columns", () => {
+  expect(() => foldLightCurve(curve([0, NaN]), 3, 0)).toThrow("times must be finite");
+  const input = curve([0, 1]);
+  input.flux = Float64Array.of(1);
+  expect(() => foldLightCurve(input, 3, 0)).toThrow("aligned lengths");
+  const missingError = curve([0, 1]);
+  missingError.fluxError = Float64Array.of(0.01);
+  expect(() => foldLightCurve(missingError, 3, 0)).toThrow("aligned lengths");
+});
+
+test("fold orders compensated phases before rounding their display values", () => {
+  const input = curve([-0.25638267591096436, -0.2563826759109644]);
+  const result = foldLightCurve(input, 2.713, 1.1);
+  expect([...result.time]).toEqual([-1.3563826759109645, -1.3563826759109645]);
+  expect([...result.sourceIndices]).toEqual([51, 50]);
+  expect([...result.originalTime]).toEqual([-0.2563826759109644, -0.25638267591096436]);
+  expect([...result.flux]).toEqual([101, 100]);
+  expect([...result.fluxError!]).toEqual([0.02, 0.01]);
 });

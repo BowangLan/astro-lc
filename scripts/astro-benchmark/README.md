@@ -354,6 +354,38 @@ produces the matching native wire data. Future providers should keep decoding an
 runtime initialization outside timing and state any extra implementation boundary
 in their response notes.
 
+## All existing Rust parity suites
+
+The [operation index](../../docs/lightkurve-operations-index.md) and
+[algorithm assessment](algorithm-parity.md) distinguish scientific parity from
+runtime availability and list the exact scope of each operation. Every existing
+Rust algorithm/helper/composition has an independent fresh-Lightkurve oracle.
+
+```sh
+# Explicit network preparation only for missing pinned inputs; macOS backend.
+bun run parity:rust:all --native-accelerate --download
+# Subsequent complete runs are offline.
+bun run parity:rust:all --native-accelerate
+# Select one operation; bin includes both raw-kernel and prepared-provider suites.
+bun run parity:rust:all --native-accelerate --operation bin
+```
+
+The runner builds the provider, shared bin/helper binding, and matching trace
+observers before testing. It runs each suite in a fresh process with one numerical
+thread, rejects missing suites/reports and explicit failed parity gates, and writes
+`.cache/astro-benchmark/rust-parity/summary.json` plus per-suite receipts. Override
+`--report-dir` for another ignored destination. No reference outputs are supplied
+to production algorithms, and no download happens in timed scientific calls.
+
+`--native-accelerate` explicitly selects public system Accelerate primitives for
+seeded covariance sampling, weighted reductions/Gram products, and SciPy-compatible
+SG filtering; binaries make no runtime Python/Lightkurve calls. The default remains
+portable. Portable PLD/SFF/CBV seeded uncertainty basis differences and the portable
+identity-filter preprocessing counterexample remain disclosed; a complete portable
+run is not an all-green parity claim. Binning, folding, clipping, and both LS
+profiles have their own successful evidence. Browser/WASM integration beyond the
+registered bin operation remains a separate migration gate.
+
 ## Native Rust and Python ports
 
 An optional registry, `native-providers.json`, adds `rust` and `python-fast` to the
@@ -398,7 +430,7 @@ bun run benchmark:astro run --registry scripts/astro-benchmark/native-providers.
 ```
 
 The bin tests require the compiled extension and fail if it is missing. They cover
-right-closed edges, gaps, duplicate times, nonfinite measurements, missing errors,
+Astropy boundary precedence, gaps, duplicate times, nonfinite measurements, missing errors,
 invalid inputs, exact cadence membership, and the full checked-in Pi Mensae
 Sector 1 fixture. The four-provider benchmark independently checks native
 Lightkurve output using the existing case policy. Known-period folding and

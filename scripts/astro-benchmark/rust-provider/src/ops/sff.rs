@@ -7,10 +7,11 @@
 
 use crate::ops::OpOutput;
 use crate::protocol::{BenchmarkDataset, FloatArray};
+#[cfg(not(feature = "native-accelerate"))]
+use astro_numerics::{factor_lu_flat, solve_lu_factors};
 use astro_numerics::{
-    factor_lu_flat, fma, multiply_dense_column_major_flat_into,
-    multiply_dense_row_major_flat_rows_into, pairwise_sum, pairwise_sum_f32,
-    solve_dense_linear_system_flat, solve_lu_factors,
+    fma, multiply_dense_column_major_flat_into, multiply_dense_row_major_flat_rows_into,
+    pairwise_sum, pairwise_sum_f32, solve_dense_linear_system_flat,
 };
 use serde_json::{Map, Value};
 use std::collections::HashSet;
@@ -1567,9 +1568,9 @@ fn fit_regression_coefficients(
             work.selected_rows.push(r);
         }
     }
-    if work.selected_rows.is_empty() {
-        return Err("No cadences remain in the SFF fit.".to_string());
-    }
+    // With no selected cadences, finite Gaussian priors still define a valid
+    // prior-only fit. An unconstrained extra column remains singular and the
+    // ordinary solver reports that error, matching RegressionCorrector.
 
     work.precision.fill(0.0);
     work.target.fill(0.0);
@@ -1683,27 +1684,7 @@ fn sigma_clip(
 
 // --- Model Uncertainty Propagation (propagate_errors = true) ---
 
-fn cholesky_lower(mat: &[f64], dim: usize) -> Option<Vec<f64>> {
-    let mut lower = vec![0.0_f64; dim * dim];
-    for i in 0..dim {
-        for j in 0..=i {
-            let mut sum = mat[i * dim + j];
-            for k in 0..j {
-                sum -= lower[i * dim + k] * lower[j * dim + k];
-            }
-            if i == j {
-                if !(sum > 0.0) {
-                    return None;
-                }
-                lower[i * dim + j] = sum.sqrt();
-            } else {
-                lower[i * dim + j] = sum / lower[j * dim + j];
-            }
-        }
-    }
-    Some(lower)
-}
-
+#[cfg(not(feature = "native-accelerate"))]
 fn symmetric_jacobi_eigen(mat: &[f64], dim: usize) -> (Vec<f64>, Vec<f64>) {
     let mut a = mat.to_vec();
     let mut v = vec![0.0_f64; dim * dim];
@@ -1725,7 +1706,8 @@ fn symmetric_jacobi_eigen(mat: &[f64], dim: usize) -> (Vec<f64>, Vec<f64>) {
                 }
             }
         }
-        if max_off <= 1e-15 {
+        let scale = (0..dim).map(|i| a[i * dim + i].abs()).fold(0.0, f64::max);
+        if max_off <= 4.0 * f64::EPSILON * scale {
             break;
         }
         let app = a[p * dim + p];
@@ -1775,77 +1757,82 @@ fn model_uncertainty(
 ) -> Result<Vec<f64>, String> {
     let dim = coefficients.len();
     let rows = cache.rows;
-    let lu = factor_lu_flat(precision, dim)
-        .map_err(|e| format!("SFF covariance factorization failed: {e}"))?;
-    let mut covariance = vec![0.0_f64; dim * dim];
-    let mut rhs = vec![0.0_f64; dim];
-    for j in 0..dim {
-        rhs.fill(0.0);
-        rhs[j] = 1.0;
-        let col =
-            solve_lu_factors(&lu, &rhs).map_err(|e| format!("SFF covariance solve failed: {e}"))?;
+    #[cfg(feature = "native-accelerate")]
+    let sampler = {
+        let covariance = astro_numerics::native_accelerate::inverse(precision, dim)?;
+        astro_numerics::native_accelerate::MultivariateNormal::new(coefficients, &covariance)?
+    };
+    #[cfg(not(feature = "native-accelerate"))]
+    let covariance = {
+        let lu = factor_lu_flat(precision, dim)
+            .map_err(|e| format!("SFF covariance factorization failed: {e}"))?;
+        let mut covariance = vec![0.0_f64; dim * dim];
+        let mut rhs = vec![0.0_f64; dim];
+        for j in 0..dim {
+            rhs.fill(0.0);
+            rhs[j] = 1.0;
+            let col = solve_lu_factors(&lu, &rhs)
+                .map_err(|e| format!("SFF covariance solve failed: {e}"))?;
+            for i in 0..dim {
+                covariance[i * dim + j] = col[i];
+            }
+        }
+        covariance
+    };
+    #[cfg(not(feature = "native-accelerate"))]
+    let transform = {
+        // A covariance is symmetric by definition. Its eigendecomposition is
+        // an SVD up to singular-vector signs. NumPy's SVD sampler uses sqrt(s),
+        // including absolute singular values for roundoff-indefinite matrices.
+        // The Jacobi basis has the same distribution, but its signs/order are
+        // not claimed to reproduce native DGESDD's individual seeded draws.
+        let mut symmetric = covariance;
         for i in 0..dim {
-            covariance[i * dim + j] = col[i];
+            for j in 0..i {
+                let value = (symmetric[i * dim + j] + symmetric[j * dim + i]) / 2.0;
+                symmetric[i * dim + j] = value;
+                symmetric[j * dim + i] = value;
+            }
         }
-    }
-    for i in 0..dim {
-        for j in 0..i {
-            let sym = (covariance[i * dim + j] + covariance[j * dim + i]) / 2.0;
-            covariance[i * dim + j] = sym;
-            covariance[j * dim + i] = sym;
+        let (values, vectors) = symmetric_jacobi_eigen(&symmetric, dim);
+        let mut order: Vec<usize> = (0..dim).collect();
+        order.sort_by(|&i, &j| values[j].abs().total_cmp(&values[i].abs()));
+        let mut transform = vec![0.; dim * dim];
+        for (singular, &source) in order.iter().enumerate() {
+            let scale = values[source].abs().sqrt();
+            for coordinate in 0..dim {
+                transform[singular * dim + coordinate] = scale * vectors[coordinate * dim + source];
+            }
         }
-    }
-
-    let chol = cholesky_lower(&covariance, dim);
-    let eig = if chol.is_none() {
-        let (evals, evecs) = symmetric_jacobi_eigen(&covariance, dim);
-        let scales: Vec<f64> = evals
-            .into_iter()
-            .map(|v| if v > 0.0 { v.sqrt() } else { 0.0 })
-            .collect();
-        Some((scales, evecs))
-    } else {
-        None
+        transform
     };
 
-    let mut state: u32 = seed.unwrap_or(0) as u32;
-    let mut next_u01 = || -> f64 {
-        state = state.wrapping_add(0x6d2b_79f5);
-        let mut value = (state ^ (state >> 15)).wrapping_mul(1 | state);
-        value = value.wrapping_add((value ^ (value >> 7)).wrapping_mul(61 | value)) ^ value;
-        ((value ^ (value >> 14)) as f64) / 4294967296.0
-    };
-    let min_pos = f64::from_bits(1);
+    // SFF performs no earlier randomized PCA: NumPy's legacy state starts at
+    // the requested seed, then advances continuously across all 100 draws.
+    let mut rng = astro_numerics::numpy_random::NumpyMt19937::new(seed.unwrap_or(0) as u32);
 
     let mut samples = vec![vec![0.0_f64; 100]; rows];
+    #[cfg(not(feature = "native-accelerate"))]
     let mut noise = vec![0.0_f64; dim];
     let mut weights = vec![0.0_f64; dim];
     let mut draw_model = vec![0.0_f64; rows];
 
     for draw in 0..100 {
-        for z in &mut noise {
-            let u1 = next_u01().max(min_pos);
-            let u2 = next_u01();
-            *z = (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos();
+        #[cfg(feature = "native-accelerate")]
+        {
+            weights = sampler.sample(&mut rng)?;
         }
-        if let Some(ref lower) = chol {
-            for i in 0..dim {
-                let mut value = coefficients[i];
-                let row_off = i * dim;
-                for j in 0..=i {
-                    value += lower[row_off + j] * noise[j];
-                }
-                weights[i] = value;
+        #[cfg(not(feature = "native-accelerate"))]
+        for z in &mut noise {
+            *z = rng.next_normal();
+        }
+        #[cfg(not(feature = "native-accelerate"))]
+        for coordinate in 0..dim {
+            let mut value = 0.;
+            for singular in 0..dim {
+                value += noise[singular] * transform[singular * dim + coordinate];
             }
-        } else if let Some((ref scales, ref vecs)) = eig {
-            for i in 0..dim {
-                let mut value = coefficients[i];
-                let row_off = i * dim;
-                for k in 0..dim {
-                    value += vecs[row_off + k] * (noise[k] * scales[k]);
-                }
-                weights[i] = value;
-            }
+            weights[coordinate] = value + coefficients[coordinate];
         }
         cache.multiply(&weights, sparse, &mut draw_model);
         for r in 0..rows {
@@ -1856,7 +1843,7 @@ fn model_uncertainty(
     let mut out = Vec::with_capacity(rows);
     for mut sample in samples {
         sample.sort_by(|a, b| a.total_cmp(b));
-        let center = quantile_from_sorted(&sample, 0.5);
+        let center = (sample[49] + sample[50]) / 2.0;
         let err = ((quantile_from_sorted(&sample, 0.16) - center).abs()
             + (quantile_from_sorted(&sample, 0.84) - center).abs())
             / 2.0;
@@ -2064,6 +2051,29 @@ fn expand(values: &[f64], indices: &[usize], length: usize) -> Vec<f64> {
 }
 
 pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<OpOutput, String> {
+    for name in options.keys() {
+        if !matches!(
+            name.as_str(),
+            "centroid_col"
+                | "centroid_row"
+                | "windows"
+                | "bins"
+                | "timescale"
+                | "breakindex"
+                | "degree"
+                | "restore_trend"
+                | "additional_design_matrix"
+                | "polyorder"
+                | "sparse"
+                | "sigma"
+                | "niters"
+                | "propagate_errors"
+                | "random_seed"
+                | "cadence_mask"
+        ) {
+            return Err(format!("Unsupported SFF option: {name}."));
+        }
+    }
     let n = dataset.time.len();
     if n < 2 {
         return Err("SFF requires at least 2 cadences.".to_string());
@@ -2081,6 +2091,14 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
         }
     }
 
+    if dataset.time.iter().any(|value| !value.is_finite())
+        || (0..n).any(|i| !flux_arr.get_f64(i).is_finite())
+    {
+        return Err(
+            "Input light curve has NaNs in time or flux. Please remove NaNs before correction."
+                .into(),
+        );
+    }
     let opt_col = get_opt_f64_vec(options, "centroid_col")?;
     let opt_row = get_opt_f64_vec(options, "centroid_row")?;
     if let Some(ref c) = opt_col {
@@ -2121,10 +2139,16 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
     let sigma = get_opt_f64(options, "sigma", 5.0)?;
     let iterations = get_opt_usize(options, "niters", 5)?;
     let propagate_errors = get_opt_bool(options, "propagate_errors", false)?;
-    let random_seed = options
-        .get("random_seed")
-        .and_then(|v| v.as_i64())
-        .map(|v| v as i32);
+    let random_seed = match options.get("random_seed") {
+        None | Some(Value::Null) => None,
+        Some(value) => Some(
+            value
+                .as_u64()
+                .filter(|&seed| seed <= u32::MAX as u64)
+                .ok_or("SFF random_seed must be an integer in 0..=4294967295.")? as u32
+                as i32,
+        ),
+    };
 
     if windows < 1
         || windows > 100_000
@@ -2159,6 +2183,16 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
         }
     }
 
+    if has_flux_error
+        && dataset
+            .flux_error
+            .as_ref()
+            .is_some_and(|values| (0..n).any(|i| !values.get_f64(i).is_finite()))
+    {
+        return Err(
+            "Input light curve has NaNs in flux_err. Please remove NaNs before correction.".into(),
+        );
+    }
     let flux_is_f32 = flux_arr.is_f32();
     let err_is_f32 = dataset
         .flux_error
@@ -2567,8 +2601,6 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
             let me = working_model_err[i];
             let variance = obs_var + me * me;
             corrected_err[i] = variance.sqrt() * abs_rescale;
-        } else if propagate_errors {
-            corrected_err[i] = working_model_err[i] * abs_rescale;
         } else {
             corrected_err[i] = f64::NAN;
         }
@@ -2587,6 +2619,44 @@ mod tests {
     use crate::protocol::decode_dataset;
     use std::fs;
     use std::path::PathBuf;
+
+    #[cfg(not(feature = "native-accelerate"))]
+    #[test]
+    fn portable_covariance_svd_resolves_correlated_small_scales() {
+        // Eigenpairs of this symmetric block are known independently: the
+        // 2x2 block has eigenvalues 1 and 3, and the third value is 4.
+        // Scaling exposes the old absolute 1e-15 stopping threshold.
+        for scale in [1.0, 1e-12, 1e-24] {
+            let covariance = [
+                2. * scale,
+                scale,
+                0.,
+                scale,
+                2. * scale,
+                0.,
+                0.,
+                0.,
+                4. * scale,
+            ];
+            let (values, vectors) = symmetric_jacobi_eigen(&covariance, 3);
+            let mut sorted = values.clone();
+            sorted.sort_by(f64::total_cmp);
+            for (actual, expected) in sorted.iter().zip([scale, 3. * scale, 4. * scale]) {
+                assert!((actual - expected).abs() <= 8. * f64::EPSILON * expected);
+            }
+            for row in 0..3 {
+                for column in 0..3 {
+                    let reconstructed: f64 = (0..3)
+                        .map(|i| vectors[row * 3 + i] * values[i] * vectors[column * 3 + i])
+                        .sum();
+                    assert!(
+                        (reconstructed - covariance[row * 3 + column]).abs()
+                            <= 16. * f64::EPSILON * scale
+                    );
+                }
+            }
+        }
+    }
 
     fn repo_root() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))

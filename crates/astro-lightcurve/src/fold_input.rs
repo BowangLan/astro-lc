@@ -9,8 +9,12 @@
 use crate::bin::validate_columns;
 const SECONDS_PER_DAY: f64 = 86400.0;
 
+#[derive(Debug, Clone)]
 pub struct FoldedBinInput {
     pub time: Vec<f64>,
+    // Astropy keeps the uncollapsed TimeDelta jd1/jd2 after folding. Preserve
+    // them for native composition; exporting .value alone loses low day bits.
+    pub(crate) time_parts: Vec<(f64, f64)>,
     pub original_time: Vec<f64>,
     pub flux: Vec<f64>,
     pub flux_error: Option<Vec<f64>>,
@@ -47,7 +51,7 @@ fn two_product(a: f64, b: f64) -> (f64, f64) {
     error -= ah * bl;
     (product, al * bl - error)
 }
-fn day_parts(a: f64, b: f64, divisor: Option<f64>) -> (f64, f64) {
+pub(crate) fn day_parts(a: f64, b: f64, divisor: Option<f64>) -> (f64, f64) {
     let (mut sum, mut error) = two_sum(a, b);
     if let Some(divisor) = divisor {
         let quotient = sum / divisor;
@@ -86,6 +90,7 @@ pub fn prepare_folded_input(
     let epoch_parts = day_parts(epoch, 0.0, None);
     let half = seconds / 2.0;
     let mut phases = Vec::with_capacity(time.len());
+    let mut phase_parts = Vec::with_capacity(time.len());
     for &time in time {
         let (td, tf) = day_parts(time, 0.0, None);
         let (day, fraction) = day_parts(td - epoch_parts.0, tf - epoch_parts.1, None);
@@ -100,11 +105,20 @@ pub fn prepare_folded_input(
             return Err("Folding produced a nonfinite phase.".into());
         }
         phases.push(phase);
+        phase_parts.push((day, fraction));
     }
     let mut order: Vec<usize> = (0..time.len()).collect();
-    order.sort_by(|&a, &b| phases[a].partial_cmp(&phases[b]).unwrap().then(a.cmp(&b)));
+    order.sort_by(|&a, &b| {
+        phase_parts[a]
+            .0
+            .partial_cmp(&phase_parts[b].0)
+            .unwrap()
+            .then(phase_parts[a].1.partial_cmp(&phase_parts[b].1).unwrap())
+            .then(a.cmp(&b))
+    });
     Ok(FoldedBinInput {
         time: order.iter().map(|&i| phases[i]).collect(),
+        time_parts: order.iter().map(|&i| phase_parts[i]).collect(),
         original_time: order.iter().map(|&i| time[i]).collect(),
         flux: order.iter().map(|&i| flux[i]).collect(),
         flux_error: errors.map(|values| order.iter().map(|&i| values[i]).collect()),
@@ -115,6 +129,20 @@ pub fn prepare_folded_input(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn invalid_columns_and_seconds_overflow_fail() {
+        for period in [0.0, -1.0, f64::NAN, f64::INFINITY, 1e308] {
+            assert!(prepare_folded_input(&[0.0], &[1.0], None, &[7], period, 0.0).is_err());
+        }
+        assert!(prepare_folded_input(&[f64::NAN], &[1.0], None, &[7], 2.0, 0.0).is_err());
+        assert!(prepare_folded_input(&[0.0], &[], None, &[7], 2.0, 0.0).is_err());
+        assert!(prepare_folded_input(&[0.0], &[1.0], Some(&[]), &[7], 2.0, 0.0).is_err());
+        assert!(prepare_folded_input(&[0.0], &[1.0], None, &[], 2.0, 0.0).is_err());
+        let empty = prepare_folded_input(&[], &[], None, &[], 2.0, 0.0).unwrap();
+        assert!(empty.time.is_empty());
+        assert!(empty.flux_error.is_none());
+    }
+
     #[test]
     fn aligned_stable_phases_and_negative_cycles() {
         let f = prepare_folded_input(
@@ -130,5 +158,28 @@ mod tests {
         assert_eq!(f.source_indices, [8, 10, 7, 9, 11]);
         assert_eq!(f.flux, [2.0, 4.0, 1.0, 3.0, 5.0]);
         assert_eq!(f.flux_error.unwrap(), [0.1; 5]);
+    }
+
+    #[test]
+    fn equal_exported_phases_still_sort_by_native_timedelta_precision() {
+        // Actual Lightkurve 2.6.0/Astropy 8.0.3 returns flux=[2,1]. Both
+        // exported phases round to the same f64, but their jd2 values differ.
+        let f = prepare_folded_input(
+            &[-0.25638267591096436, -0.2563826759109644],
+            &[1.0, 2.0],
+            None,
+            &[7, 8],
+            2.713,
+            1.1,
+        )
+        .unwrap();
+        assert_eq!(f.time, [-1.3563826759109645; 2]);
+        assert_eq!(f.flux, [2.0, 1.0]);
+        assert_eq!(f.source_indices, [8, 7]);
+        assert_eq!(f.original_time, [-0.2563826759109644, -0.25638267591096436]);
+        assert_eq!(
+            f.time_parts,
+            [(-1.0, -0.35638267591096456), (-1.0, -0.3563826759109644)]
+        );
     }
 }

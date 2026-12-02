@@ -38,28 +38,22 @@ def python_transit_from_flattened_core(time, flux, flux_error, source_indices,
     masked = select(flattened, [i for i, value in enumerate(time)
                                if not any(start <= value <= end for start, end in exclude_time_ranges)])
     values = masked["flux"]
-    rejected = [not math.isfinite(value) for value in values]
+    # Explicit reference uses the same NumPy reductions as Astropy's axis=None
+    # sigma clip; the native implementation never calls NumPy or this function.
+    import numpy as np
+    samples = np.asarray([value for value in values if math.isfinite(value)], dtype=float)
+    lower = upper = math.nan
     for _ in range(5):
-        samples = sorted(value for i, value in enumerate(values) if not rejected[i])
-        if not samples:
+        if not len(samples):
             break
-        middle = len(samples) // 2
-        center = samples[middle] if len(samples) % 2 else samples[middle - 1] / 2 + samples[middle] / 2
-        mean_offset = 0.0
-        for value in samples:
-            mean_offset += (value - center) / len(samples)
-        variance = 0.0
-        for value in samples:
-            delta = value - center - mean_offset
-            variance += delta * delta / len(samples)
-        limit = outlier_sigma * math.sqrt(variance)
-        changed = False
-        for i, value in enumerate(values):
-            if not rejected[i] and abs(value - center) > limit:
-                rejected[i] = True
-                changed = True
-        if not changed:
+        center, spread = float(np.median(samples)), float(np.std(samples))
+        lower = center - outlier_sigma * spread
+        upper = center + outlier_sigma * spread
+        previous = len(samples)
+        samples = samples[(samples >= lower) & (samples <= upper)]
+        if not len(samples) or len(samples) == previous:
             break
+    rejected = [not math.isfinite(value) or value < lower or value > upper for value in values]
     clipped = select(masked, [i for i, reject in enumerate(rejected) if not reject])
     folded = bin_core.python_fold_lightcurve_core(clipped["time"], clipped["flux"], clipped["fluxError"], clipped["sourceIndices"], period, epoch)
     binned = bin_core.python_bin_lightcurve_core(folded["time"], folded["flux"], folded["fluxError"], folded["sourceIndices"], bin_size)

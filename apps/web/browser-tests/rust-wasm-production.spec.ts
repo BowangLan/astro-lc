@@ -55,11 +55,15 @@ test("production folded-flux worker lazily loads emitted WASM and returns its pr
     }
   }, workerAsset!);
   expect(output).toMatchObject({
-    flux: [2, 5, NaN, 7],
-    counts: [2, 1, 0, 1],
+    flux: [1, 4, NaN, 7],
+    counts: [1, 2, 0, 1],
     members: [5, 8, 10, 12],
     execution: expect.arrayContaining([
-      expect.objectContaining({ operation: "lightcurve.bin", implementationId: "rust-wasm" }),
+      expect.objectContaining({
+        operation: "lightcurve.bin",
+        implementationId: "rust-wasm",
+        implementationVersion: "astro-lightcurve/0.2.0;astro-wasm/0.1.0",
+      }),
     ]),
   });
   expect(wasmResponses).toEqual([{ status: 200, mime: "application/wasm" }]);

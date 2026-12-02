@@ -78,17 +78,18 @@ Use `bun run debug:studio` to open the offline Pi Mensae case in the actual Stud
 
 Run commands from the repository root:
 
-| Command                          | Purpose                                                              |
-| -------------------------------- | -------------------------------------------------------------------- |
-| `bun run dev`                    | Start both apps with reload                                          |
-| `bun run build`                  | Build the production frontend                                        |
-| `bun run check`                  | Run Oxlint, TypeScript, and formatting checks                        |
-| `bun test apps/web/tests`        | Run FITS, numerical, engine, worker, and Studio tests                |
-| `bun run format`                 | Format the workspace with Oxfmt                                      |
-| `bun run doctor`                 | Run React Doctor on the frontend                                     |
-| `bun run benchmark:astro:test`   | Check benchmark infrastructure and provider protocol                 |
-| `bun run parity:lightkurve:test` | Check parity infrastructure and fresh Pi Mensae worker/native parity |
-| `bun run parity:lightkurve`      | Run the Lightkurve parity harness                                    |
+| Command                                       | Purpose                                                                          |
+| --------------------------------------------- | -------------------------------------------------------------------------------- |
+| `bun run dev`                                 | Start both apps with reload                                                      |
+| `bun run build`                               | Build the production frontend                                                    |
+| `bun run check`                               | Run Oxlint, TypeScript, and formatting checks                                    |
+| `bun test apps/web/tests`                     | Run FITS, numerical, engine, worker, and Studio tests                            |
+| `bun run format`                              | Format the workspace with Oxfmt                                                  |
+| `bun run doctor`                              | Run React Doctor on the frontend                                                 |
+| `bun run benchmark:astro:test`                | Check benchmark infrastructure and provider protocol                             |
+| `bun run parity:rust:all --native-accelerate` | Run all independent Rust parity suites with the explicit macOS reference backend |
+| `bun run parity:lightkurve:test`              | Check parity infrastructure and fresh Pi Mensae worker/native parity             |
+| `bun run parity:lightkurve`                   | Run the Lightkurve parity harness                                                |
 
 Backend and parity-triage tests:
 

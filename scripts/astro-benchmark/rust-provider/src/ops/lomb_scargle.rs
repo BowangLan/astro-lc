@@ -18,6 +18,44 @@ const N_EVEN: usize = (RANK + 1) / 2; // 7: q = 0, 2, 4, 6, 8, 10, 12
 const N_ODD: usize = RANK / 2; // 7: q = 1, 3, 5, 7, 9, 11, 13
 
 pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<OpOutput, String> {
+    for key in options.keys() {
+        if !matches!(
+            key.as_str(),
+            "minimumPeriod"
+                | "maximumPeriod"
+                | "frequencyFactor"
+                | "flatten"
+                | "windowLength"
+                | "durations"
+                | "random_seed"
+        ) {
+            return Err(format!("Unsupported Lomb-Scargle option: {key}."));
+        }
+    }
+    for key in ["minimumPeriod", "maximumPeriod"] {
+        if let Some(value) = options.get(key) {
+            if !value.as_f64().is_some_and(|v| v.is_finite() && v > 0.0) {
+                return Err(format!("Lomb-Scargle {key} must be finite and positive."));
+            }
+        }
+    }
+    let flatten = match options.get("flatten") {
+        None => false,
+        Some(value) => value
+            .as_bool()
+            .ok_or("Lomb-Scargle flatten must be a boolean.")?,
+    };
+    if let Some(value) = options.get("windowLength") {
+        if !value
+            .as_u64()
+            .is_some_and(|v| (3..=1001).contains(&v) && v % 2 == 1)
+        {
+            return Err(
+                "Lomb-Scargle flatten window must be an odd integer between 3 and 1001 cadences."
+                    .into(),
+            );
+        }
+    }
     let time = &dataset.time;
     let flux_arr = dataset
         .flux
@@ -39,11 +77,6 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
         &dataset.source_indices,
         dataset.flux_error.as_ref(),
     )?;
-
-    let flatten = options
-        .get("flatten")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
 
     let flattened_flux: Vec<f64>;
     let active_flux: &[f64] = if flatten {
@@ -69,7 +102,9 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
     for i in 0..power.len() {
         let p = power[i];
         if !p.is_finite() {
-            return Err("No finite positive-power period was found for this flux layer.".to_string());
+            return Err(
+                "No finite positive-power period was found for this flux layer.".to_string(),
+            );
         }
         if p > power[best_index] {
             best_index = i;
@@ -137,9 +172,9 @@ fn period_grid(time: &[f64], options: &Map<String, Value>) -> Result<Vec<f64>, S
     }
 
     if let Some(durations_val) = options.get("durations") {
-        let arr = durations_val
-            .as_array()
-            .ok_or_else(|| "Transit durations must be finite positive values in days.".to_string())?;
+        let arr = durations_val.as_array().ok_or_else(|| {
+            "Transit durations must be finite positive values in days.".to_string()
+        })?;
         if arr.is_empty() {
             return Err("Transit durations must be finite positive values in days.".to_string());
         }
@@ -280,9 +315,8 @@ fn build_coeff_tables(gamma: f64) -> CoeffTables {
         let p = 2 * pe;
         for qe in 0..N_EVEN {
             let q = 2 * qe;
-            let mut value = 4.0
-                * j_signed(((p + q) / 2) as i32)
-                * j_signed((q as i32 - p as i32) / 2);
+            let mut value =
+                4.0 * j_signed(((p + q) / 2) as i32) * j_signed((q as i32 - p as i32) / 2);
             if p == 0 {
                 value *= 0.5;
             }
@@ -298,9 +332,7 @@ fn build_coeff_tables(gamma: f64) -> CoeffTables {
         let p = 2 * po + 1;
         for qo in 0..N_ODD {
             let q = 2 * qo + 1;
-            let value = 4.0
-                * j_signed(((p + q) / 2) as i32)
-                * j_signed((q as i32 - p as i32) / 2);
+            let value = 4.0 * j_signed(((p + q) / 2) as i32) * j_signed((q as i32 - p as i32) / 2);
             let sign = if (q & 3) < 2 { 1.0 } else { -1.0 };
             c_odd[po][qo] = sign * value;
         }
@@ -1123,13 +1155,13 @@ fn eval_chebyshev_split(u: f64) -> ([f64; N_EVEN], [f64; N_ODD]) {
     let mut curr = u;
     let mut k = 2usize;
     while k < RANK {
-        let next = two_u.mul_add(curr, -prev);
+        let next = two_u * curr - prev;
         even[k >> 1] = next;
         prev = curr;
         curr = next;
         k += 1;
         if k < RANK {
-            let next2 = two_u.mul_add(curr, -prev);
+            let next2 = two_u * curr - prev;
             odd[k >> 1] = next2;
             prev = curr;
             curr = next2;
@@ -1168,13 +1200,241 @@ fn matvec_odd(p_odd: &[f64; N_ODD], c_odd: &[[f64; N_ODD]; N_ODD]) -> [f64; N_OD
 /// Computes Lightkurve's equal-weight amplitude spectrum on ascending periods uniform in frequency.
 fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<Vec<f64>, String> {
     let count = period.len();
+    let f0 = 1.0 / period[count - 1];
+    let df = 1.0 / period[count - 2] - f0;
+    amplitude_uniform_frequency_core(time, flux, f0, df, count)
+}
+
+/// Evaluate the same fast kernel on an explicit ascending frequency grid without
+/// reciprocal roundtrips. Shared with CBV's upstream default-periodogram metric.
+/// Returned amplitudes retain ascending frequency order.
+pub(crate) fn amplitude_on_frequency_grid(
+    time: &[f64],
+    flux: &[f64],
+    frequencies: &[f64],
+) -> Result<Vec<f64>, String> {
+    if time.len() < 2
+        || time.len() != flux.len()
+        || frequencies.len() < 2
+        || time
+            .iter()
+            .chain(flux)
+            .chain(frequencies)
+            .any(|x| !x.is_finite())
+    {
+        return Err(
+            "Explicit LS grid requires aligned finite samples and at least two frequencies.".into(),
+        );
+    }
+    let f0 = frequencies[0];
+    let df = frequencies[1] - f0;
+    if f0 <= 0.0
+        || df <= 0.0
+        || !df.is_finite()
+        || time.windows(2).any(|pair| pair[1] < pair[0])
+        || !(time[time.len() - 1] > time[0])
+        || frequencies.len() > MAXIMUM_TRIAL_COUNT
+        || frequencies.len().saturating_mul(time.len()) > MAXIMUM_SAMPLE_TRIALS
+        || frequencies
+            .iter()
+            .enumerate()
+            .any(|(i, &f)| (f - (f0 + i as f64 * df)).abs() > 16.0 * f64::EPSILON * f.abs())
+    {
+        return Err("Explicit LS frequencies must form an ascending regular grid.".into());
+    }
+    let mut amplitudes = amplitude_uniform_frequency_core(time, flux, f0, df, frequencies.len())?;
+    if amplitudes.iter().any(|value| !value.is_finite()) {
+        return Err("Explicit LS grid has a singular or nonfinite fit.".into());
+    }
+    amplitudes.reverse();
+    Ok(amplitudes)
+}
+
+// NumPy forms two complex exponentials and multiplies them. Combining their
+// arguments with FMA changes the low-rank scatter before the FFT.
+fn phased_low_rank_rotation(base_phase: f64, grid_phase: f64) -> (f64, f64) {
+    let (base_sin, base_cos) = base_phase.sin_cos();
+    let (grid_sin, grid_cos) = grid_phase.sin_cos();
+    (
+        base_sin * grid_cos + base_cos * grid_sin,
+        base_cos * grid_cos - base_sin * grid_sin,
+    )
+}
+
+fn amplitude_uniform_frequency_core(
+    time: &[f64],
+    flux: &[f64],
+    f0: f64,
+    df: f64,
+    count: usize,
+) -> Result<Vec<f64>, String> {
+    #[cfg(feature = "native-accelerate")]
+    {
+        literal_uniform_frequency_core(time, flux, f0, df, count)
+    }
+    #[cfg(not(feature = "native-accelerate"))]
+    {
+        portable_uniform_frequency_core(time, flux, f0, df, count)
+    }
+}
+
+// Follow the upstream complex-array order literally for sensitive fits.
+// Near a rank-deficient sinusoid Gram matrix, changing a scatter or reduction
+// by one ULP can alter the tiny orthogonal component above the strict budget.
+fn literal_trig_sum(
+    time: &[f64],
+    h: &[f64],
+    f0: f64,
+    df: f64,
+    count: usize,
+) -> Result<(Vec<f64>, Vec<f64>), String> {
+    let size = next_fast_length(count.max(time.len()));
+    let t0 = time[0];
+    let mut indices = Vec::with_capacity(time.len());
+    let mut errors = Vec::with_capacity(time.len());
+    let mut gamma = 0.0_f64;
+    for &t in time {
+        let x = ((t - t0) * df) * size as f64;
+        let nearest = x.round_ties_even();
+        let error = (x - nearest + 0.5).rem_euclid(1.0) - 0.5;
+        indices.push((nearest as i64).rem_euclid(size as i64) as usize);
+        errors.push(error);
+        gamma = gamma.max(error.abs());
+    }
+    let rank = if gamma <= EPS_RANK1 { 1 } else { RANK };
+    let coefficients = build_coeff_tables(gamma);
+    let mut scatter_re = vec![vec![0.; size]; rank];
+    let mut scatter_im = vec![vec![0.; size]; rank];
+    for i in 0..time.len() {
+        let (pe, po) = eval_chebyshev_split(if gamma == 0.0 { 1.0 } else { errors[i] / gamma });
+        let ve = matvec_even(&pe, &coefficients.c_even);
+        let vo = matvec_odd(&po, &coefficients.c_odd);
+        let (s, c) = ((TAU * f0) * (time[i] - t0)).sin_cos();
+        let hr = h[i] * c;
+        let hi = h[i] * s;
+        let (se, ce) = (PI * errors[i]).sin_cos();
+        for q in 0..rank {
+            let (ur, ui) = if q % 2 == 0 {
+                (ce * ve[q / 2], -se * ve[q / 2])
+            } else {
+                (se * vo[q / 2], ce * vo[q / 2])
+            };
+            // conjugate(U) * h, then bincount's nonfused ordered addition.
+            let real = ur * hr + ui * hi;
+            let imag = ur * hi - ui * hr;
+            scatter_re[q][indices[i]] += real;
+            scatter_im[q][indices[i]] += imag;
+        }
+    }
+    let plan = StockhamIfftPlan::new(size)?;
+    let mut br = vec![0.; size];
+    let mut bi = vec![0.; size];
+    for q in 0..rank {
+        let in_a = plan.execute(&mut scatter_re[q], &mut scatter_im[q], &mut br, &mut bi);
+        if !in_a {
+            scatter_re[q].copy_from_slice(&br);
+            scatter_im[q].copy_from_slice(&bi);
+        }
+    }
+    let mut real = vec![0.; count];
+    let mut imag = vec![0.; count];
+    for k in 0..count {
+        let x = (2.0 * k as f64) / size as f64 - 1.0;
+        let mut v = [1.; RANK];
+        if rank > 1 {
+            v[1] = x;
+        }
+        for q in 2..rank {
+            v[q] = 2.0 * x * v[q - 1] - v[q - 2];
+        }
+        let mut zr = [0.; RANK];
+        let mut zi = [0.; RANK];
+        for q in 0..rank {
+            zr[q] = v[q] * scatter_re[q][k];
+            zi[q] = v[q] * scatter_im[q][k];
+        }
+        let sum = |values: &[f64]| {
+            if values.len() == 1 {
+                return values[0];
+            }
+            // NumPy complex pairwise_sum has four independent complex lanes.
+            let mut lanes = [values[0], values[1], values[2], values[3]];
+            for q in 4..12 {
+                lanes[q % 4] += values[q];
+            }
+            let mut result = (lanes[0] + lanes[1]) + (lanes[2] + lanes[3]);
+            for value in &values[12..] {
+                result += value;
+            }
+            result
+        };
+        real[k] = sum(&zr[..rank]);
+        imag[k] = sum(&zi[..rank]);
+        if t0 != 0.0 {
+            let (s, c) = ((TAU * t0) * (f0 + df * k as f64)).sin_cos();
+            let r = real[k];
+            let im = imag[k];
+            real[k] = r * c - im * s;
+            imag[k] = r * s + im * c;
+        }
+    }
+    Ok((imag, real))
+}
+
+fn literal_uniform_frequency_core(
+    time: &[f64],
+    flux: &[f64],
+    f0: f64,
+    df: f64,
+    count: usize,
+) -> Result<Vec<f64>, String> {
+    let n = time.len() as f64;
+    let weights = vec![1.0 / n; time.len()];
+    #[cfg(feature = "native-accelerate")]
+    let mean = astro_numerics::native_accelerate::dot(&weights, flux)?;
+    #[cfg(not(feature = "native-accelerate"))]
+    let mean = astro_numerics::pairwise_sum(
+        &flux
+            .iter()
+            .zip(&weights)
+            .map(|(&y, &w)| y * w)
+            .collect::<Vec<_>>(),
+    );
+    let centered: Vec<f64> = flux
+        .iter()
+        .zip(&weights)
+        .map(|(&y, &w)| w * (y - mean))
+        .collect();
+    let (sh, ch) = literal_trig_sum(time, &centered, f0, df, count)?;
+    let (s2, c2) = literal_trig_sum(time, &weights, 2.0 * f0, 2.0 * df, count)?;
+    let (s, c) = literal_trig_sum(time, &weights, f0, df, count)?;
+    let mut out = vec![0.; count];
+    for k in 0..count {
+        let tangent = (s2[k] - 2.0 * s[k] * c[k]) / (c2[k] - (c[k] * c[k] - s[k] * s[k]));
+        let s2w = tangent / (1.0 + tangent * tangent).sqrt();
+        let c2w = 1.0 / (1.0 + tangent * tangent).sqrt();
+        let cw = 0.5_f64.sqrt() * (1.0 + c2w).sqrt();
+        let sign = if s2w == 0.0 { 0.0 } else { s2w.signum() };
+        let sw = 0.5_f64.sqrt() * sign * (1.0 - c2w).sqrt();
+        let yc = ch[k] * cw + sh[k] * sw;
+        let ys = sh[k] * cw - ch[k] * sw;
+        let cc = 0.5 * (1.0 + c2[k] * c2w + s2[k] * s2w) - (c[k] * cw + s[k] * sw).powi(2);
+        let ss = 0.5 * (1.0 - c2[k] * c2w - s2[k] * s2w) - (s[k] * cw - c[k] * sw).powi(2);
+        out[count - 1 - k] = ((yc * yc / cc + ys * ys / ss) * (0.5 * n)).sqrt() * (4.0 / n).sqrt();
+    }
+    Ok(out)
+}
+
+fn portable_uniform_frequency_core(
+    time: &[f64],
+    flux: &[f64],
+    f0: f64,
+    df: f64,
+    count: usize,
+) -> Result<Vec<f64>, String> {
     let n = time.len();
     let n_f64 = n as f64;
     let inv_n = 1.0 / n_f64;
-
-    // Reconstruct the ascending frequency grid from its first two frequencies (Astropy fast LS).
-    let f0 = 1.0 / period[count - 1];
-    let df = 1.0 / period[count - 2] - f0;
 
     // Match Astropy's exact FFT grid size next_fast_length(max(count, n)).
     let size = next_fast_length(count.max(n));
@@ -1188,38 +1448,41 @@ fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<
     let mut idx2 = Vec::with_capacity(n);
     let mut err2 = Vec::with_capacity(n);
 
-    let df_size = df * size_f64;
-    let df2_size = (2.0 * df) * size_f64;
+    let df2 = 2.0 * df;
 
     let mut gamma1 = 0.0f64;
     let mut gamma2 = 0.0f64;
     let mut max_idx1 = 0usize;
     let mut max_idx2 = 0usize;
 
-    let mut sum0 = 0.0f64;
-    let mut sum1 = 0.0f64;
-    let mut i = 0usize;
-    while i + 1 < n {
-        sum0 += flux[i];
-        sum1 += flux[i + 1];
-        i += 2;
-    }
-    if i < n {
-        sum0 += flux[i];
-    }
-    let mean = (sum0 + sum1) * inv_n;
+    // Astropy centers with dot(normalized unit weights, flux), rather than
+    // multiplying a raw flux sum afterward. These differ under large DC offsets.
+    #[cfg(feature = "native-accelerate")]
+    let mean = astro_numerics::native_accelerate::dot(&vec![inv_n; n], flux)?;
+    #[cfg(not(feature = "native-accelerate"))]
+    let mean = {
+        let mut sum0 = 0.0f64;
+        let mut sum1 = 0.0f64;
+        let mut i = 0usize;
+        while i + 1 < n {
+            sum0 = flux[i].mul_add(inv_n, sum0);
+            sum1 = flux[i + 1].mul_add(inv_n, sum1);
+            i += 2;
+        }
+        if i < n {
+            sum0 = flux[i].mul_add(inv_n, sum0);
+        }
+        sum0 + sum1
+    };
 
     for &t in time {
         let dt = t - t0;
         shifted.push(dt);
 
-        let x1 = dt * df_size;
+        let x1 = (dt * df) * size_f64;
         let near1 = x1.round_ties_even();
         let i1 = (near1 as i64).rem_euclid(size_i64) as usize;
-        let mut e1 = x1 - near1;
-        if e1 == 0.5 {
-            e1 = -0.5;
-        }
+        let e1 = (x1 - near1 + 0.5).rem_euclid(1.0) - 0.5;
         idx1.push(i1);
         err1.push(e1);
         if i1 > max_idx1 {
@@ -1230,13 +1493,10 @@ fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<
             gamma1 = ae1;
         }
 
-        let x2 = dt * df2_size;
+        let x2 = (dt * df2) * size_f64;
         let near2 = x2.round_ties_even();
         let i2 = (near2 as i64).rem_euclid(size_i64) as usize;
-        let mut e2 = x2 - near2;
-        if e2 == 0.5 {
-            e2 = -0.5;
-        }
+        let e2 = (x2 - near2 + 0.5).rem_euclid(1.0) - 0.5;
         idx2.push(i2);
         err2.push(e2);
         if i2 > max_idx2 {
@@ -1274,9 +1534,8 @@ fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<
     let mut t_next = Vec::new();
     if need_cheb_k {
         u_k = Vec::with_capacity(count);
-        let inv_half_size = 2.0 / size_f64;
         for k in 0..count {
-            u_k.push((k as f64).mul_add(inv_half_size, -1.0));
+            u_k.push((2.0 * k as f64) / size_f64 - 1.0);
         }
         t_prev = vec![1.0f64; count];
         t_curr = u_k.clone();
@@ -1295,8 +1554,7 @@ fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<
         let mut grid_w1_re = vec![0.0f64; size];
         let mut grid_w1_im = vec![0.0f64; size];
         for i in 0..n {
-            let phase = two_pi_f0.mul_add(shifted[i], PI * err1[i]);
-            let (s_th, c_th) = phase.sin_cos();
+            let (s_th, c_th) = phased_low_rank_rotation(two_pi_f0 * shifted[i], PI * err1[i]);
             let h = flux[i] - mean;
             let bin = idx1[i];
             grid_yh_re[bin] += h * c_th;
@@ -1377,8 +1635,7 @@ fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<
             let v_even = matvec_even(&p_even, &coeffs1.c_even);
             let v_odd = matvec_odd(&p_odd, &coeffs1.c_odd);
 
-            let phase = two_pi_f0.mul_add(shifted[i], PI * e);
-            let (s_th, c_th) = phase.sin_cos();
+            let (s_th, c_th) = phased_low_rank_rotation(two_pi_f0 * shifted[i], PI * e);
             let h = flux[i] - mean;
             let zh_re = h * c_th;
             let zh_im = h * s_th;
@@ -1451,8 +1708,7 @@ fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<
                 let v_even = matvec_even(&p_even, &coeffs2.c_even);
                 let v_odd = matvec_odd(&p_odd, &coeffs2.c_odd);
 
-                let phase = two_pi_f0_2.mul_add(shifted[i], PI * e);
-                let (s_th, c_th) = phase.sin_cos();
+                let (s_th, c_th) = phased_low_rank_rotation(two_pi_f0_2 * shifted[i], PI * e);
                 let neg_c_th = -c_th;
 
                 for qe in 0..N_EVEN {
@@ -1483,7 +1739,7 @@ fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<
                     &t_curr
                 } else {
                     for k in 0..count {
-                        t_next[k] = (2.0 * u_k[k]).mul_add(t_curr[k], -t_prev[k]);
+                        t_next[k] = (2.0 * u_k[k]) * t_curr[k] - t_prev[k];
                     }
                     std::mem::swap(&mut t_prev, &mut t_curr);
                     std::mem::swap(&mut t_curr, &mut t_next);
@@ -1537,7 +1793,7 @@ fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<
                     &t_curr
                 } else {
                     for k in 0..count {
-                        t_next[k] = (2.0 * u_k[k]).mul_add(t_curr[k], -t_prev[k]);
+                        t_next[k] = (2.0 * u_k[k]) * t_curr[k] - t_prev[k];
                     }
                     std::mem::swap(&mut t_prev, &mut t_curr);
                     std::mem::swap(&mut t_curr, &mut t_next);
@@ -1576,8 +1832,7 @@ fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<
             a_re.fill(0.0);
             a_im.fill(0.0);
             for i in 0..n {
-                let phase = two_pi_f0_2.mul_add(shifted[i], PI * err2[i]);
-                let (s_th, c_th) = phase.sin_cos();
+                let (s_th, c_th) = phased_low_rank_rotation(two_pi_f0_2 * shifted[i], PI * err2[i]);
                 let bin = idx2[i];
                 a_re[bin] += c_th;
                 a_im[bin] += s_th;
@@ -1596,8 +1851,7 @@ fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<
             a_re.fill(0.0);
             a_im.fill(0.0);
             for i in 0..n {
-                let phase = two_pi_f0_2.mul_add(shifted[i], PI * err2[i]);
-                let (s_th, c_th) = phase.sin_cos();
+                let (s_th, c_th) = phased_low_rank_rotation(two_pi_f0_2 * shifted[i], PI * err2[i]);
                 let bin = idx2[i];
                 a_re[bin] += c_th;
                 a_im[bin] += s_th;
@@ -1621,8 +1875,7 @@ fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<
                 let (p_even, p_odd) = eval_chebyshev_split(e * inv_gamma2);
                 let v_even = matvec_even(&p_even, &coeffs2.c_even);
                 let v_odd = matvec_odd(&p_odd, &coeffs2.c_odd);
-                let phase = two_pi_f0_2.mul_add(shifted[i], PI * e);
-                let (s_th, c_th) = phase.sin_cos();
+                let (s_th, c_th) = phased_low_rank_rotation(two_pi_f0_2 * shifted[i], PI * e);
                 let neg_c_th = -c_th;
                 for qe in 0..N_EVEN {
                     let v = v_even[qe];
@@ -1642,7 +1895,7 @@ fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<
                     &t_curr
                 } else {
                     for k in 0..count {
-                        t_next[k] = (2.0 * u_k[k]).mul_add(t_curr[k], -t_prev[k]);
+                        t_next[k] = (2.0 * u_k[k]) * t_curr[k] - t_prev[k];
                     }
                     std::mem::swap(&mut t_prev, &mut t_curr);
                     std::mem::swap(&mut t_curr, &mut t_next);
@@ -1669,6 +1922,29 @@ fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<
         }
     }
 
+    // Astropy trig_sum restores the absolute-time origin after the NUFFT.
+    // Although the fit is phase invariant in exact arithmetic, omitting these
+    // rotations changes floating-point cancellation near singular frequencies.
+    if t0 != 0.0 {
+        for k in 0..count {
+            let frequency = f0 + df * k as f64;
+            let (s, c) = ((TAU * t0) * frequency).sin_cos();
+            let (s2, c2) = ((TAU * t0) * (2.0 * f0 + (2.0 * df) * k as f64)).sin_cos();
+            let yr = yh_re[k];
+            let yi = yh_im[k];
+            yh_re[k] = yr * c - yi * s;
+            yh_im[k] = yr * s + yi * c;
+            let wr = w1_re[k];
+            let wi = w1_im[k];
+            w1_re[k] = wr * c - wi * s;
+            w1_im[k] = wr * s + wi * c;
+            let wr = w2_re[k];
+            let wi = w2_im[k];
+            w2_re[k] = wr * c2 - wi * s2;
+            w2_im[k] = wr * s2 + wi * c2;
+        }
+    }
+
     // ------------------------------------------------------------------------
     // Floating-mean Lomb-Scargle amplitude normalization (Lightkurve / Astropy)
     // ------------------------------------------------------------------------
@@ -1685,20 +1961,9 @@ fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<
 
         let num = s2 - 2.0 * s * c;
         let den = c2 - (c * c - s * s);
-        let (s2w, c2w) = if den == 0.0 {
-            let sign = if num > 0.0 {
-                1.0
-            } else if num < 0.0 {
-                -1.0
-            } else {
-                0.0
-            };
-            (sign, 0.0)
-        } else {
-            let tangent = num / den;
-            let inv_denom = 1.0 / (1.0 + tangent * tangent).sqrt();
-            (tangent * inv_denom, inv_denom)
-        };
+        let tangent = num / den;
+        let inv_denom = 1.0 / (1.0 + tangent * tangent).sqrt();
+        let (s2w, c2w) = (tangent * inv_denom, inv_denom);
 
         let cw = sqrt_half * (1.0 + c2w).sqrt();
         let sw_sign = if s2w > 0.0 {
@@ -1720,6 +1985,13 @@ fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], period: &[f64]) -> Result<
         let cc = 0.5 * (1.0 + c2 * c2w + s2 * s2w) - c_rot * c_rot;
         let ss = 0.5 * (1.0 - c2 * c2w - s2 * s2w) - s_rot * s_rot;
 
+        // Near rank loss, a small scatter perturbation is amplified by the
+        // sinusoid Gram inverse. Losing half the f64 mantissa (condition number
+        // >= 1/sqrt(epsilon)) triggers the literal upstream scatter/reduction.
+        // This depends only on computed Gram conditioning, never reference data.
+        if cc.min(ss) <= f64::EPSILON.sqrt() * cc.max(ss) {
+            return literal_uniform_frequency_core(time, flux, f0, df, count);
+        }
         let psd = ((yc * yc) / cc + (ys * ys) / ss) * half_n;
         amplitude[count - 1 - k] = psd.sqrt() * amp_scale;
     }
@@ -1732,6 +2004,20 @@ mod tests {
     use super::*;
     use crate::protocol::decode_dataset;
     use std::path::PathBuf;
+
+    #[test]
+    fn explicit_frequency_grid_matches_period_route_and_rejects_irregularity() {
+        let time: Vec<f64> = (0..40).map(|i| i as f64 * 0.13).collect();
+        let flux: Vec<f64> = time.iter().map(|t| (t * 3.0).sin()).collect();
+        let frequencies = [0.125, 0.25, 0.375, 0.5];
+        let periods: Vec<f64> = frequencies.iter().rev().map(|f| 1.0 / f).collect();
+        let mut legacy = lomb_scargle_amplitude(&time, &flux, &periods).unwrap();
+        legacy.reverse();
+        let explicit = amplitude_on_frequency_grid(&time, &flux, &frequencies).unwrap();
+        assert_eq!(explicit, legacy);
+        assert!(amplitude_on_frequency_grid(&time, &flux, &[0.1, 0.2, 0.4]).is_err());
+        assert!(amplitude_on_frequency_grid(&time, &flux, &[0.1]).is_err());
+    }
 
     fn repo_root() -> PathBuf {
         let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
@@ -1841,7 +2127,12 @@ mod tests {
             }
             let mut full_b_re = vec![0.0; n];
             let mut full_b_im = vec![0.0; n];
-            let in_a = plan.execute(&mut full_a_re, &mut full_a_im, &mut full_b_re, &mut full_b_im);
+            let in_a = plan.execute(
+                &mut full_a_re,
+                &mut full_a_im,
+                &mut full_b_re,
+                &mut full_b_im,
+            );
             let (ref_r, ref_i) = if in_a {
                 (&full_a_re, &full_a_im)
             } else {
@@ -1857,8 +2148,18 @@ mod tests {
             let mut acc_re = vec![0.0; count];
             let mut acc_im = vec![0.0; count];
             plan.execute_column_and_accumulate(
-                &src_re, &src_im, 0, skip, rep, &mut a_re, &mut a_im, &mut b_re, &mut b_im,
-                &weights, &mut acc_re, &mut acc_im,
+                &src_re,
+                &src_im,
+                0,
+                skip,
+                rep,
+                &mut a_re,
+                &mut a_im,
+                &mut b_re,
+                &mut b_im,
+                &weights,
+                &mut acc_re,
+                &mut acc_im,
             );
 
             let mut max_err = 0.0f64;
@@ -1886,10 +2187,9 @@ mod tests {
                 .expect("parse dataset");
         let dataset = decode_dataset(&ds_json).expect("decode dataset");
 
-        let pv_json: Value = serde_json::from_str(
-            &std::fs::read_to_string(&pv_path).expect("read policy-verified"),
-        )
-        .expect("parse policy-verified");
+        let pv_json: Value =
+            serde_json::from_str(&std::fs::read_to_string(&pv_path).expect("read policy-verified"))
+                .expect("parse policy-verified");
 
         let case_obj = pv_json["cases"]
             .as_array()
@@ -1949,7 +2249,11 @@ mod tests {
                 continue;
             }
             if pw == 0.0 && rpw == 0.0 {
-                assert_eq!(pw.to_bits(), rpw.to_bits(), "signed zero mismatch at {out_idx}");
+                assert_eq!(
+                    pw.to_bits(),
+                    rpw.to_bits(),
+                    "signed zero mismatch at {out_idx}"
+                );
             }
             if pw.is_finite() {
                 let abs_diff = (pw - rpw).abs();
@@ -1966,7 +2270,10 @@ mod tests {
             }
         }
 
-        assert_eq!(period_ulp_diffs, 0, "period must match lightkurve 0-ULP exactly");
+        assert_eq!(
+            period_ulp_diffs, 0,
+            "period must match lightkurve 0-ULP exactly"
+        );
         assert_eq!(
             power_out_of_tol, 0,
             "power exceeded tolerance rtol={rtol}, atol={atol} (max_abs={max_abs_diff:.3e}, max_rel={max_rel_diff:.3e})"

@@ -40,3 +40,13 @@ test("quality filtering precedes clipping and preserves original cadence indices
   expect(quality[101]).toBe(1);
   expect(flux[100]).toBe(20);
 });
+
+test("preserves NumPy rounding at exact clipping thresholds", () => {
+  const values = [
+    0.9954908956712684, 1.037909520842437, 1.1654720961011884, 0.8258528636623651,
+    1.1476237080289133, 1.064072653285611, 0.9929621879921134, 0.8758824142281773,
+    0.9474487477151959, 0.9016337530130021, 0.8977980939755315, 0.9824250458599066,
+    1.0770686983619044, 0.8555541281092396, 0.8090321051793589,
+  ];
+  expect([...outlierMask(values, 1.6946339775126757)]).toEqual(new Array(15).fill(0));
+});

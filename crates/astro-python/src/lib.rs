@@ -1,11 +1,17 @@
 //! Hand-written PyO3 boundary over shared Rust bin and transit helpers.
 //! Python list extraction and result construction are included in Python API timings.
 use astro_lightcurve::bin::BinnedLightCurve;
-use astro_lightcurve::transit::{CurveColumns, TransitOptions, complete_transit_workflow};
+use astro_lightcurve::transit::{complete_transit_workflow, CurveColumns, TransitOptions};
 use astro_lightcurve::{bin::bin_light_curve, fold_input::prepare_folded_input};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
+
+/// Direct portable mask helper for independent upstream comparisons.
+#[pyfunction]
+fn outlier_mask_core(flux: Vec<f64>, sigma: f64) -> PyResult<Vec<bool>> {
+    astro_lightcurve::transit::outlier_mask(&flux, sigma).map_err(PyValueError::new_err)
+}
 
 #[pyfunction]
 #[pyo3(signature = (time, flux, flux_error, source_indices, bin_size))]
@@ -135,6 +141,7 @@ fn implementation_version() -> String {
 #[pymodule]
 fn fa_bin_core_bin_lightcurve_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(implementation_version, m)?)?;
+    m.add_function(wrap_pyfunction!(outlier_mask_core, m)?)?;
     m.add_function(wrap_pyfunction!(bin_lightcurve_core, m)?)?;
     m.add_function(wrap_pyfunction!(fold_lightcurve_core, m)?)?;
     m.add_function(wrap_pyfunction!(transit_from_flattened_core, m)?)?;

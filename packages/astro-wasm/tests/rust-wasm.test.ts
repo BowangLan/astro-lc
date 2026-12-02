@@ -61,6 +61,45 @@ test("compiled WASM binning preserves edges, missingness, membership, and engine
       implementationVersion: bindings.implementation_version(),
     });
   }
+  // Independent Lightkurve 2.6.0/Astropy 8.0.3 boundary oracle. Absolute
+  // float64 timestamps at fractional edges are not exact translated offsets.
+  const edgeInput: FluxInput = {
+    time: Float64Array.from([0, 0.5, 1, 2, 3, 4], (i) => -10 + i * 0.1),
+    flux: Float64Array.of(0, 1, 2, 3, 4, 5),
+    sourceIndices: Uint32Array.of(0, 1, 2, 3, 4, 5),
+  };
+  const edge = await engine.run("lightcurve.bin", { input: edgeInput, binSize: 0.1 });
+  expect([...edge.result.flux]).toEqual([1, 3, NaN, 4, 5]);
+  expect([...edge.result.counts]).toEqual([3, 1, 0, 1, 1]);
+  expect([...edge.result.memberOffsets]).toEqual([0, 3, 4, 4, 5, 6]);
+  const denseInput: FluxInput = {
+    time: Float64Array.from({ length: 21 }, (_, i) => -10 + i * 0.1),
+    flux: Float64Array.from({ length: 21 }, (_, i) => i),
+    sourceIndices: Uint32Array.from({ length: 21 }, (_, i) => i),
+  };
+  const dense = await engine.run("lightcurve.bin", { input: denseInput, binSize: 0.1 });
+  expect([...dense.result.flux]).toEqual([
+    0.5,
+    2,
+    NaN,
+    3,
+    4.5,
+    6,
+    7,
+    NaN,
+    8,
+    9.5,
+    11,
+    12,
+    NaN,
+    13,
+    14.5,
+    16,
+    17,
+    NaN,
+    18.5,
+    20,
+  ]);
   expect(loads).toBe(1);
   for (const binSize of [0, -1, NaN, Infinity, 1e-100])
     await expect(engine.run("lightcurve.bin", { input: curve(), binSize })).rejects.toThrow();

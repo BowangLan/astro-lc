@@ -17,7 +17,7 @@ export function createRustWasmAstroImplementation(
   load: () => Promise<Bindings> = loadBrowserBindings,
 ): AstroImplementation {
   let runtime: Bindings | undefined;
-  const version = "astro-lightcurve/0.1.0;astro-wasm/0.1.0";
+  const version = "astro-lightcurve/0.2.0;astro-wasm/0.1.0";
   return {
     id: "rust-wasm",
     version,

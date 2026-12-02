@@ -7,6 +7,10 @@ edition = "2021"
 name = "astro-benchmark-rust"
 path = "src/main.rs"
 
+[features]
+default = []
+native-accelerate = ["astro-numerics/native-accelerate"]
+
 [dependencies]
 astro-lightcurve = { path = "../../../crates/astro-lightcurve" }
 astro-numerics = { path = "../../../crates/astro-numerics" }

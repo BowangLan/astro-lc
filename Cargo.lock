@@ -14,7 +14,10 @@ dependencies = [
 
 [[package]]
 name = "astro-lightcurve"
-version = "0.1.0"
+version = "0.2.0"
+dependencies = [
+ "astro-numerics",
+]
 
 [[package]]
 name = "astro-numerics"

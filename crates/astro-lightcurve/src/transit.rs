@@ -4,7 +4,7 @@
 //! https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/lightcurve.py
 //! https://github.com/astropy/astropy/blob/b31ef844b284a16ce40ad44468de233ccf8be052/astropy/stats/sigma_clipping.py
 
-use crate::bin::{bin_light_curve, validate_columns, BinnedLightCurve};
+use crate::bin::{bin_light_curve_with_parts, validate_columns, BinnedLightCurve};
 use crate::fold_input::prepare_folded_input;
 
 #[derive(Debug)]
@@ -54,46 +54,50 @@ pub fn outlier_mask(flux: &[f64], sigma: f64) -> Result<Vec<bool>, String> {
     if !sigma.is_finite() || sigma <= 0.0 {
         return Err("Outlier sigma must be finite and positive.".into());
     }
-    let mut rejected: Vec<bool> = flux.iter().map(|value| !value.is_finite()).collect();
+    let mut samples: Vec<f64> = flux
+        .iter()
+        .copied()
+        .filter(|value| value.is_finite())
+        .collect();
+    let (mut lower, mut upper) = (f64::NAN, f64::NAN);
     for _ in 0..5 {
-        let mut samples: Vec<f64> = flux
-            .iter()
-            .zip(&rejected)
-            .filter_map(|(&value, &reject)| (!reject).then_some(value))
-            .collect();
         if samples.is_empty() {
             break;
         }
-        samples.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        let middle = samples.len() / 2;
-        let center = if samples.len() % 2 == 1 {
-            samples[middle]
+        // NumPy's nanmedian partitions a copy; nanstd still reduces the original
+        // cadence order. Sorting the spread input changes threshold decisions.
+        let mut ordered = samples.clone();
+        ordered.sort_by(f64::total_cmp);
+        let middle = ordered.len() / 2;
+        let center = if ordered.len() % 2 == 1 {
+            ordered[middle]
         } else {
-            samples[middle - 1] / 2.0 + samples[middle] / 2.0
+            (ordered[middle - 1] + ordered[middle]) / 2.0
         };
         let count = samples.len() as f64;
-        let mut mean_offset = 0.0;
-        for &value in &samples {
-            mean_offset += (value - center) / count;
-        }
-        let mut variance = 0.0;
-        for &value in &samples {
-            let delta = value - center - mean_offset;
-            variance += delta * delta / count;
-        }
-        let limit = sigma * variance.sqrt();
-        let mut changed = false;
-        for (value, reject) in flux.iter().zip(&mut rejected) {
-            if !*reject && (value - center).abs() > limit {
-                *reject = true;
-                changed = true;
-            }
-        }
-        if !changed {
+        let mean = astro_numerics::summation::pairwise_sum(&samples) / count;
+        let squared: Vec<f64> = samples
+            .iter()
+            .map(|value| {
+                let delta = value - mean;
+                delta * delta
+            })
+            .collect();
+        let spread = (astro_numerics::summation::pairwise_sum(&squared) / count).sqrt();
+        lower = center - spread * sigma;
+        upper = center + spread * sigma;
+        let previous = samples.len();
+        samples.retain(|value| *value >= lower && *value <= upper);
+        if samples.is_empty() || samples.len() == previous {
             break;
         }
     }
-    Ok(rejected)
+    // Astropy's axis=None masked result applies the last computed bounds to the
+    // original input, not an accumulated union of per-iteration rejection bits.
+    Ok(flux
+        .iter()
+        .map(|value| !value.is_finite() || *value < lower || *value > upper)
+        .collect())
 }
 
 /// All selections, folding, binning, and owned stage construction are timed by
@@ -144,8 +148,9 @@ pub fn complete_transit_workflow(
         flux_error: prepared.flux_error.unwrap(),
         source_indices: prepared.source_indices,
     };
-    let binned = bin_light_curve(
+    let binned = bin_light_curve_with_parts(
         &folded.time,
+        Some(&prepared.time_parts),
         &folded.flux,
         Some(&folded.flux_error),
         &folded.source_indices,
@@ -167,6 +172,31 @@ pub fn complete_transit_workflow(
 mod tests {
     use super::*;
     #[test]
+    fn clipping_preserves_native_threshold_rounding() {
+        let values = [
+            0.9954908956712684,
+            1.037909520842437,
+            1.1654720961011884,
+            0.8258528636623651,
+            1.1476237080289133,
+            1.064072653285611,
+            0.9929621879921134,
+            0.8758824142281773,
+            0.9474487477151959,
+            0.9016337530130021,
+            0.8977980939755315,
+            0.9824250458599066,
+            1.0770686983619044,
+            0.8555541281092396,
+            0.8090321051793589,
+        ];
+        assert_eq!(
+            outlier_mask(&values, 1.6946339775126757).unwrap(),
+            vec![false; 15]
+        );
+    }
+
+    #[test]
     fn clipping_is_iterative_and_rejects_missing_flux() {
         let mut values = vec![1.0; 100];
         values.extend([1.1, 10.0, f64::NAN, f64::INFINITY]);
@@ -174,6 +204,35 @@ mod tests {
         assert!(mask[..100].iter().all(|reject| !reject));
         assert_eq!(&mask[100..], &[true; 4]);
         assert!(outlier_mask(&values, 0.0).is_err());
+    }
+    #[test]
+    fn native_composition_preserves_folded_timedelta_low_parts_for_bins() {
+        // Fresh Lightkurve 2.6.0/Astropy 8.0.3 oracle. Reconstructing TimeDelta
+        // from exported [-1.1, -.97, ...] loses low parts and gives -.9500000000000001
+        // instead of -.95 for the second midpoint (and changes other midpoints).
+        let output = complete_transit_workflow(
+            CurveColumns {
+                time: vec![0.0, 0.13, 0.26, 0.39, 0.52],
+                flux: vec![1.0; 5],
+                flux_error: vec![0.01; 5],
+                source_indices: vec![7, 8, 9, 10, 11],
+            },
+            &TransitOptions {
+                exclude_time_ranges: vec![],
+                outlier_sigma: 6.0,
+                period: 2.713,
+                epoch: 1.1,
+                bin_size: 0.1,
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            output.binned.time,
+            [-1.05, -0.95, -0.85, -0.75, -0.6499999999999999, -0.55]
+        );
+        assert_eq!(output.binned.counts, [1, 1, 1, 1, 0, 1]);
+        assert_eq!(output.binned.member_offsets, [0, 1, 2, 3, 4, 4, 5]);
+        assert_eq!(output.binned.member_source_indices, [7, 8, 9, 10, 11]);
     }
     #[test]
     fn exclusions_are_inclusive_and_folded_membership_tracks_original_time() {

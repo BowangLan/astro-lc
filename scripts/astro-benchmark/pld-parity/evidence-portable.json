@@ -1,0 +1,2941 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-02T19:23:22.839931+00:00",
+  "completedAt": "2026-12-02T19:23:37.800741+00:00",
+  "scope": "Native Rust PLD corrected flux and error arrays; finite pinned selected Kepler/K2/TESS pixel inputs; parameter interactions specified per case",
+  "passed": false,
+  "backend": "portable",
+  "acceptance": {
+    "historicalBenchmarkCases": "exact",
+    "flux": "min(8*gamma_(2n+8k)*cond_inf(normal)*(abs(X)@abs(coeff)+abs(raw)),input_error*1e-6)",
+    "fluxError": "8*(k+8)*eps*(abs(X)@abs(coeff)); no statistical/percentage tolerance"
+  },
+  "environment": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "python": "3.12.8",
+    "lightkurve": "2.6.0",
+    "astropy": "8.0.3",
+    "numpy": "2.5.5",
+    "threads": {
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1"
+    }
+  },
+  "sources": [
+    {
+      "id": "kepler-tpf",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AKEPLER%2Furl%2Fmissions%2Fkepler%2Ftarget_pixel_files%2F0047%2F004758604%2Fkplr004758604-2009131105131_lpd-targ.fits.gz",
+      "sha256": "bac08db724546e6ee82e11b14ff714e0228f314cae4c41b61529bb4f7440d847"
+    },
+    {
+      "id": "k2-tpf",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AK2%2Furl%2Fmissions%2Fk2%2Ftarget_pixel_files%2Fc6%2F212700000%2F79000%2Fktwo212779596-c06_lpd-targ.fits.gz",
+      "sha256": "e61b7d749889b18e8196c1a813cdaf69d925e21b85545f696f0278d875a6bb22"
+    },
+    {
+      "id": "tess-tpf",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3ATESS%2Fproduct%2Ftess2018234235059-s0002-0000000307210830-0121-s_tp.fits",
+      "sha256": "6eb475041ce3f45128322f89d4fddfdf19677b5c765b12a99dc59d803c34502a"
+    }
+  ],
+  "selection": "prepare_data.sample_rows pixels: finite TIME and any finite nonzero FLUX pixel; stable ascending TIME; evenly spaced selection up to requested rows; all quality flags retained",
+  "rustBinarySha256": "e07d467061ef5c63ab9d62c0acf5b3683e05c18e94080337fcebae2f4fab7390",
+  "cargoLockSha256": "f1c2fe0c425e58313e86d6c90be5b96c2fcb0d3099f5381e3ff8cd08c9bab410",
+  "linkedLibraries": [],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "testSourceSha256": "57111aa48f385ef6c518670d94e85ca69c9df61a359d78cb43a73c879e8d7326",
+  "rustSourceSha256": "cd4564604677ae40cf013ab1bbe70460993e0b9557755b48ab7382ff8c7ab148",
+  "numericalSources": {
+    "crates/astro-numerics/src/blas/column_major.rs": "7107c681bf1cec803e3ac254376df9c1870db0169cf7e9eb3a28d1ee17ef51f1",
+    "crates/astro-numerics/src/blas/dense_gemm.rs": "3aafbd1f9c3a541c375933a79e9a98a04a0bd5ce90bf1e886f175454879ac2c5",
+    "crates/astro-numerics/src/blas/fortran_gemm.rs": "18d3a66fe6f748ad094da98c2bf29d4ba9dec71fe5cca42fd30103e334f51944",
+    "crates/astro-numerics/src/blas/mod.rs": "786f29a084cc748a43f01a886ade6fb54ed938ee9113497b4a7bfdf1d3f499ff",
+    "crates/astro-numerics/src/blas/packed_dot.rs": "ffba3b40cb7b34520740af7dc11d70731d9803d27e3e28b3f55e1f463a0df1d8",
+    "crates/astro-numerics/src/blas/row_major.rs": "c0e3757395f8df1b789ddb822da6c1829a0a2ea6acd77ffd6ed8a0e0d3f5e81d",
+    "crates/astro-numerics/src/blas/schur_complement.rs": "2e48e2eb1377d38b3870a7816717b132d87bad10e4c43cc8167339a99588f060",
+    "crates/astro-numerics/src/error.rs": "6c32eee34f7097edcaea1b274d3dbd783b3d1e348c62270a83652d5620d93a6c",
+    "crates/astro-numerics/src/ieee754.rs": "933aee5eca000796e6cfa5446ab0be5ce5526a44eb467c5344195f35d2bb4543",
+    "crates/astro-numerics/src/lapack/linear_solve.rs": "53fbf58477d22ced4fb6068af9c78fd2330590d1d7ea330cea80c6d61a732f0c",
+    "crates/astro-numerics/src/lapack/lu_factorization.rs": "c444a08bd984be24793f2f7e1f98208851b26e5cb6e7d26e28e42307f68cdaf6",
+    "crates/astro-numerics/src/lapack/lu_types.rs": "5e306cccf9ef3478c85868b412ebff0c269d859d1f4e6ebc5521f96e3a50db0a",
+    "crates/astro-numerics/src/lapack/mod.rs": "34b5bae2ee1fffcd69c204069942e1c81e637243e85f9bbafbaa05f6706e2119",
+    "crates/astro-numerics/src/lapack/panel_trsm.rs": "37efcc02be696419d17e3ecd4e58fb2e84f9461a737d69ad55f0be30862b469a",
+    "crates/astro-numerics/src/lapack/triangular_solves.rs": "1ef92cf5c1229f3897018e0a70b55818500979de08539a546861ef196ce12f5d",
+    "crates/astro-numerics/src/lib.rs": "4133d94d667c06c8824f148abf3e02ea85c1054ac34c0cb893dcce044559c6bd",
+    "crates/astro-numerics/src/native_accelerate.rs": "3e83105bc2c9fed14f93a07660c42c1e1431c59155a26ca64a17cef94272dfd8",
+    "crates/astro-numerics/src/numpy_random.rs": "d2cda95a0628e2b2271023ba2f4f0780ccf70f8cc75edf26329b267bb23e3875",
+    "crates/astro-numerics/src/summation.rs": "45418e6335acc8995589692a1c458540b57759d616a4cb8de30e711ac3319a4a"
+  },
+  "cases": [
+    {
+      "label": "kepler-tpf:source-pipeline",
+      "inputRows": 256,
+      "sourceRowsSha256": "1f609a21a1da761b5731ae0aae397f73d7ee926247c203fd4b9cfdde22cd9678",
+      "options": {
+        "random_seed": 42,
+        "aperturePixels": [23, 24, 31, 32, 33, 34],
+        "pld_aperture_mask": "pipeline",
+        "spline_n_knots": 6,
+        "spline_degree": 3
+      },
+      "inputSha256": "f71c8ca0bde27d909d6334bdbe8ce7b07009d46afaff774bfcfb4b3f43086705",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 256,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.6276326179504395e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 256,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.9875393752610182e-9
+        }
+      },
+      "normalConditionInf": 3262463.9606457455,
+      "roundoffOperations": 616,
+      "inputErrorsSha256": "168d9bf2070e6bb26b8163e4e6da4e0f611331f3e2be5216e85db7084c0e65f3",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 256
+    },
+    {
+      "label": "kepler-tpf:cadence-mask",
+      "inputRows": 256,
+      "sourceRowsSha256": "1f609a21a1da761b5731ae0aae397f73d7ee926247c203fd4b9cfdde22cd9678",
+      "options": {
+        "random_seed": 42,
+        "cadence_mask": [
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false
+        ],
+        "sigma": 3,
+        "niters": 3,
+        "spline_n_knots": 6,
+        "spline_degree": 3
+      },
+      "inputSha256": "f71c8ca0bde27d909d6334bdbe8ce7b07009d46afaff774bfcfb4b3f43086705",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 256,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 256,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.8007965506261203e-9
+        }
+      },
+      "normalConditionInf": 3988982.338208829,
+      "roundoffOperations": 486,
+      "inputErrorsSha256": "6a1eb199f43e793fc94267a64d80eb217b5594827147ddb310368976c924dd2e",
+      "inputTransform": "none",
+      "outlierCount": 2,
+      "fitCadences": 203
+    },
+    {
+      "label": "kepler-tpf:injected-outliers",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 42,
+        "sigma": 2,
+        "niters": 5
+      },
+      "inputSha256": "4f403ee13797cba0ce5b4bf11bdd10e14af5dd3ef8fe3e0bd1d3ad8d0eb465a0",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.245103423109828e-9
+        }
+      },
+      "normalConditionInf": 86763065071.83757,
+      "roundoffOperations": 902,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "FLUX rows 50 and 100 multiplied by 3",
+      "outlierCount": 74,
+      "fitCadences": 399
+    },
+    {
+      "label": "kepler-tpf:small-dense",
+      "inputRows": 128,
+      "sourceRowsSha256": "47a7a61f14545cf4fb9e490c6e02c36726380a4347653ebb35c675870077ce03",
+      "options": {
+        "random_seed": 42,
+        "spline_n_knots": 4,
+        "spline_degree": 3,
+        "pca_components": 3
+      },
+      "inputSha256": "b7bb0dcae7db7b9f2d271bd53d89029a24d405fff6fa42e0c53b8f656e1c69af",
+      "fields": {
+        "flux": {
+          "status": "within-roundoff",
+          "length": 128,
+          "maxAbsoluteDifference": 1.1641532182693481e-10,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 128,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.600807128149013e-9
+        }
+      },
+      "normalConditionInf": 2914404.812557352,
+      "roundoffOperations": 320,
+      "inputErrorsSha256": "7edc38d2f7707bb5418578c61e1a384eb616860548ee5a76557447059615a145",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 128
+    },
+    {
+      "label": "kepler-tpf:small-sparse",
+      "inputRows": 192,
+      "sourceRowsSha256": "ac134c6514c77d64daba347bc1617ee223a6cf1f4ab4559b453f6a152356d1c4",
+      "options": {
+        "random_seed": 42,
+        "spline_n_knots": 5,
+        "spline_degree": 3,
+        "pca_components": 4,
+        "sparse": true
+      },
+      "inputSha256": "4133c31d7e69c7ffa1d7c22a307af672ea05f954a611a28bcffccc4e1f07fc88",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 192,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.9518270492553705e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 192,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.789839324177356e-9
+        }
+      },
+      "normalConditionInf": 3237389.8441088633,
+      "roundoffOperations": 464,
+      "inputErrorsSha256": "d5be5642774c4bd11d5d8dfdea2a398417948b3e3b632eb7edd773e301b6391b",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 192
+    },
+    {
+      "label": "kepler-tpf:full-curve",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 42,
+        "spline_n_knots": 12,
+        "spline_degree": 3,
+        "pld_order": 1,
+        "pca_components": 3
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 2.4013346192959542e-9
+        }
+      },
+      "normalConditionInf": 8461472.610419272,
+      "roundoffOperations": 1074,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 473
+    },
+    {
+      "label": "k2-tpf:source-pipeline",
+      "inputRows": 256,
+      "sourceRowsSha256": "2abbb536bfd805e8df75a3518280801d89ea59e2b70e40889e006cc237ba628f",
+      "options": {
+        "random_seed": 42,
+        "aperturePixels": [
+          38, 39, 40, 48, 49, 50, 51, 52, 58, 59, 60, 61, 62, 63, 69, 70, 71, 72, 73, 81, 82, 83,
+          84, 93
+        ],
+        "pld_aperture_mask": "pipeline",
+        "spline_n_knots": 6,
+        "spline_degree": 3
+      },
+      "inputSha256": "9e2493dff21173ebe84d5d85d1d0d87c4642f7ff3cd698282bc197c884d92a2d",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 256,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.3790267944335937e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 256,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.6989892090954991e-7
+        }
+      },
+      "normalConditionInf": 42795879391.418564,
+      "roundoffOperations": 1080,
+      "inputErrorsSha256": "7dd41022a021d34f79897be8d9dd72c1d551021a1723a9668b3cfc5d7d89f371",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 256
+    },
+    {
+      "label": "k2-tpf:cadence-mask",
+      "inputRows": 256,
+      "sourceRowsSha256": "2abbb536bfd805e8df75a3518280801d89ea59e2b70e40889e006cc237ba628f",
+      "options": {
+        "random_seed": 42,
+        "cadence_mask": [
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false
+        ],
+        "sigma": 3,
+        "niters": 3,
+        "spline_n_knots": 6,
+        "spline_degree": 3
+      },
+      "inputSha256": "9e2493dff21173ebe84d5d85d1d0d87c4642f7ff3cd698282bc197c884d92a2d",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 256,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 256,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.225539916760172e-7
+        }
+      },
+      "normalConditionInf": 32249290214.45107,
+      "roundoffOperations": 974,
+      "inputErrorsSha256": "1fdcd92259aa04771a283d08e77b84249e5934c00dc44be8d8dd6ec962731e3a",
+      "inputTransform": "none",
+      "outlierCount": 12,
+      "fitCadences": 203
+    },
+    {
+      "label": "k2-tpf:injected-outliers",
+      "inputRows": 512,
+      "sourceRowsSha256": "196882c62f033cd38e09a852378cebd25c8bac67ca00ffbea566e2d66dad3866",
+      "options": {
+        "random_seed": 42,
+        "sigma": 2,
+        "niters": 5
+      },
+      "inputSha256": "6a358f05dad274ba1206f25366938acfb9235b46594ec71de7fa28c444e77855",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.6325556434148766e-7
+        }
+      },
+      "normalConditionInf": 304668221324.2245,
+      "roundoffOperations": 1320,
+      "inputErrorsSha256": "5d999163b605c87311f450f1e5c2beb92c3e022146e7bd3151ffef505152c421",
+      "inputTransform": "FLUX rows 50 and 100 multiplied by 3",
+      "outlierCount": 152,
+      "fitCadences": 360
+    },
+    {
+      "label": "k2-tpf:small-dense",
+      "inputRows": 128,
+      "sourceRowsSha256": "b37649f5dae77b3abc2e4993406ed6f47d7d4da123fe4bc9f5ad5c82c13333a3",
+      "options": {
+        "random_seed": 42,
+        "spline_n_knots": 4,
+        "spline_degree": 3,
+        "pca_components": 3
+      },
+      "inputSha256": "4090e1b9b046f4164f84f61be079933da14ad7c5bff97f702af86dd0b2f37095",
+      "fields": {
+        "flux": {
+          "status": "within-roundoff",
+          "length": 128,
+          "maxAbsoluteDifference": 3.763125278055668e-8,
+          "maxAllowedDifference": 1.468992519378662e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 128,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 2.0854791838476452e-8
+        }
+      },
+      "normalConditionInf": 193342485.43256322,
+      "roundoffOperations": 392,
+      "inputErrorsSha256": "3794bb437cbf3745c6d2ed5790d52641c773232d6fa76792e9485b79c2319dc4",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 128
+    },
+    {
+      "label": "k2-tpf:small-sparse",
+      "inputRows": 192,
+      "sourceRowsSha256": "13c67210fc856f0c2b6fd708b9cae21c84bde814021318d795bae9b5dbc8f8a9",
+      "options": {
+        "random_seed": 42,
+        "spline_n_knots": 5,
+        "spline_degree": 3,
+        "pca_components": 4,
+        "sparse": true
+      },
+      "inputSha256": "1bc335add3aa11f00e7f7d10c7b7895d2ba95ce781ee22d40cde3382483cff11",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 192,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4615772247314452e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 192,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 2.1407385019740127e-8
+        }
+      },
+      "normalConditionInf": 324122384.0004516,
+      "roundoffOperations": 560,
+      "inputErrorsSha256": "b347f5c27d3fcf80931720c03523eea2752d5ec94fefec3ccfe3926030b63ce3",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 192
+    },
+    {
+      "label": "k2-tpf:full-curve",
+      "inputRows": 3818,
+      "sourceRowsSha256": "427677cc36abc5216cdf2085b9f9c7e38ce45251a4166844e3990268c2c2369d",
+      "options": {
+        "random_seed": 42,
+        "spline_n_knots": 12,
+        "spline_degree": 3,
+        "pld_order": 1,
+        "pca_components": 3
+      },
+      "inputSha256": "9b4475b1ffb5a620d046db4837f2fbab53f855f03d8f53e4200382ddfce6dd6b",
+      "fields": {
+        "flux": {
+          "status": "within-roundoff",
+          "length": 3818,
+          "maxAbsoluteDifference": 8.029746823012829e-8,
+          "maxAllowedDifference": 1.4629026412963867e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 3818,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.2171699180451173e-8
+        }
+      },
+      "normalConditionInf": 42730692434.364975,
+      "roundoffOperations": 7716,
+      "inputErrorsSha256": "9c860e800b402c2a89941b52a7c69da930d94d56c68ec6025e71ccc32a1f2b69",
+      "inputTransform": "none",
+      "outlierCount": 36,
+      "fitCadences": 3782
+    },
+    {
+      "label": "tess-tpf:source-pipeline",
+      "inputRows": 256,
+      "sourceRowsSha256": "ed88a28e3b45f389445e2773742ca56b53d52c9874c4950f9455692f00335ec2",
+      "options": {
+        "random_seed": 42,
+        "aperturePixels": [
+          48, 49, 58, 59, 60, 61, 62, 69, 70, 71, 72, 73, 81, 82, 83, 84, 92, 93, 94, 104
+        ],
+        "pld_aperture_mask": "pipeline",
+        "spline_n_knots": 6,
+        "spline_degree": 3
+      },
+      "inputSha256": "0714bd8eba32d80fc60f9d21838ca5b896bc0a54884d5cd4bb10bed2ab105889",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 256,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7836444854736327e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 256,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.2079061838685545e-9
+        }
+      },
+      "normalConditionInf": 60453026.48145238,
+      "roundoffOperations": 616,
+      "inputErrorsSha256": "59cf43ddfd9acc18834d360d0bc46adcb320ca8494715bb4e544c3a368ef81c8",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 256
+    },
+    {
+      "label": "tess-tpf:cadence-mask",
+      "inputRows": 256,
+      "sourceRowsSha256": "ed88a28e3b45f389445e2773742ca56b53d52c9874c4950f9455692f00335ec2",
+      "options": {
+        "random_seed": 42,
+        "cadence_mask": [
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false
+        ],
+        "sigma": 3,
+        "niters": 3,
+        "spline_n_knots": 6,
+        "spline_degree": 3
+      },
+      "inputSha256": "0714bd8eba32d80fc60f9d21838ca5b896bc0a54884d5cd4bb10bed2ab105889",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 256,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 256,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.0275870814520543e-9
+        }
+      },
+      "normalConditionInf": 42590628.443374105,
+      "roundoffOperations": 480,
+      "inputErrorsSha256": "12c220e829e8a815a006dc7d39c5dc566e081b664f01efbc22bf65c9aa74a4ad",
+      "inputTransform": "none",
+      "outlierCount": 8,
+      "fitCadences": 200
+    },
+    {
+      "label": "tess-tpf:injected-outliers",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 42,
+        "sigma": 2,
+        "niters": 5
+      },
+      "inputSha256": "b5d6ace98868fad8ffc31c2da549fecefecfcb6b946a09d882cc5808b548d6f7",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 9.485107085645183e-10
+        }
+      },
+      "normalConditionInf": 2288847763.464597,
+      "roundoffOperations": 898,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "FLUX rows 50 and 100 multiplied by 3",
+      "outlierCount": 119,
+      "fitCadences": 393
+    },
+    {
+      "label": "tess-tpf:small-dense",
+      "inputRows": 128,
+      "sourceRowsSha256": "f6464ec86426a0ecf897b228196977303f517d4c23bc064d907092d6704cb331",
+      "options": {
+        "random_seed": 42,
+        "spline_n_knots": 4,
+        "spline_degree": 3,
+        "pca_components": 3
+      },
+      "inputSha256": "74387a930bf283d0aec99bdbdc5405568895f9d727d5f5fd41a12c6addda864a",
+      "fields": {
+        "flux": {
+          "status": "within-roundoff",
+          "length": 128,
+          "maxAbsoluteDifference": 2.1827872842550278e-11,
+          "maxAllowedDifference": 1.79669246673584e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 128,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.759436668571361e-10
+        }
+      },
+      "normalConditionInf": 249336.57535390757,
+      "roundoffOperations": 320,
+      "inputErrorsSha256": "5bd0cbef4d5171a172dd2df200b0d83ab907e825ce0332cb936542bbcca56908",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 128
+    },
+    {
+      "label": "tess-tpf:small-sparse",
+      "inputRows": 192,
+      "sourceRowsSha256": "b5ef22f2664bcef7bfced63e7476fdccc4e6dabbd5be458a2af9350b3738b107",
+      "options": {
+        "random_seed": 42,
+        "spline_n_knots": 5,
+        "spline_degree": 3,
+        "pca_components": 4,
+        "sparse": true
+      },
+      "inputSha256": "7b4c74959bff021d28aca7ff4802c3e24f0136c0cacea4c3885d0142d9ef1ea7",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 192,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7956871032714843e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 192,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 8.051790569764807e-10
+        }
+      },
+      "normalConditionInf": 5766678.4670498585,
+      "roundoffOperations": 464,
+      "inputErrorsSha256": "aab59bfa3ffbe2afe84cc253d1decee288cc1de9bc6633594855cb205f56bbed",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 192
+    },
+    {
+      "label": "tess-tpf:full-curve",
+      "inputRows": 18699,
+      "sourceRowsSha256": "125eac487bfb64555640df082dde443d9a29cff56f94cbbda7f3caaa8ee22666",
+      "options": {
+        "random_seed": 42,
+        "spline_n_knots": 12,
+        "spline_degree": 3,
+        "pld_order": 1,
+        "pca_components": 3
+      },
+      "inputSha256": "ddfda69bd2a8f6ca160a1b67b3dedf3fdc3f25977eb00c1421871a5178bb982c",
+      "fields": {
+        "flux": {
+          "status": "within-roundoff",
+          "length": 18699,
+          "maxAbsoluteDifference": 7.185371941886842e-8,
+          "maxAllowedDifference": 1.7981842041015625e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 18699,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4773524565447949e-9
+        }
+      },
+      "normalConditionInf": 2697168362.482596,
+      "roundoffOperations": 36704,
+      "inputErrorsSha256": "06e26a2d6f4308b734265e98018e9bdd934e064951eca9f379227b9a278ee65e",
+      "inputTransform": "none",
+      "outlierCount": 411,
+      "fitCadences": 18288
+    },
+    {
+      "label": "kepler-tpf:default",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 42
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 0.0
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 0.0
+        }
+      },
+      "normalConditionInf": 8461181.42229708,
+      "roundoffOperations": 1050,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 473
+    },
+    {
+      "label": "kepler-tpf:order1-pca4",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 42,
+        "pld_order": 1,
+        "pca_components": 4
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 2.2008805470506835e-9
+        }
+      },
+      "normalConditionInf": 8461270.491394827,
+      "roundoffOperations": 1058,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 473
+    },
+    {
+      "label": "kepler-tpf:order2-pca3",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 42,
+        "pld_order": 2,
+        "pca_components": 3,
+        "pld_aperture_mask": "threshold"
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 2.701447713652939e-9
+        }
+      },
+      "normalConditionInf": 8490794.238881668,
+      "roundoffOperations": 1098,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 473
+    },
+    {
+      "label": "kepler-tpf:order3-pca3",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 42,
+        "pld_order": 3,
+        "pca_components": 3,
+        "pld_aperture_mask": "threshold"
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 3.033101043469198e-9
+        }
+      },
+      "normalConditionInf": 8492304.59810247,
+      "roundoffOperations": 1122,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 473
+    },
+    {
+      "label": "kepler-tpf:no-restore",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 42,
+        "restore_trend": false
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 2.1008236925311544e-9
+        }
+      },
+      "normalConditionInf": 8461181.42229708,
+      "roundoffOperations": 1050,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 473
+    },
+    {
+      "label": "kepler-tpf:sparse",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 42,
+        "sparse": true
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 2.1008241488436886e-9
+        }
+      },
+      "normalConditionInf": 8461175.95313525,
+      "roundoffOperations": 1050,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 473
+    },
+    {
+      "label": "kepler-tpf:clip3-iter2",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 42,
+        "sigma": 3,
+        "niters": 2
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 2.1008108203500238e-9
+        }
+      },
+      "normalConditionInf": 8408444.00296557,
+      "roundoffOperations": 1044,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 3,
+      "fitCadences": 470
+    },
+    {
+      "label": "kepler-tpf:clip2-iter7",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 42,
+        "sigma": 2,
+        "niters": 7
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 2.1010263150794837e-9
+        }
+      },
+      "normalConditionInf": 6841637.182720613,
+      "roundoffOperations": 868,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 91,
+      "fitCadences": 382
+    },
+    {
+      "label": "kepler-tpf:degree3-knots6",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 42,
+        "spline_degree": 3,
+        "spline_n_knots": 6
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.8006532613958987e-9
+        }
+      },
+      "normalConditionInf": 8461120.7423722,
+      "roundoffOperations": 1026,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 473
+    },
+    {
+      "label": "kepler-tpf:background-all",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 42,
+        "background_aperture_mask": "all",
+        "normalize_background_pixels": false
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 2.107779197534893e-9
+        }
+      },
+      "normalConditionInf": 8485205.386324862,
+      "roundoffOperations": 1048,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 1,
+      "fitCadences": 472
+    },
+    {
+      "label": "kepler-tpf:background-empty",
+      "inputRows": 473,
+      "options": {
+        "random_seed": 42,
+        "background_aperture_mask": "empty"
+      },
+      "status": "both-reject",
+      "referenceException": "AssertionError",
+      "rustError": "PLD PCA requires at least one component and one background regressor."
+    },
+    {
+      "label": "kepler-tpf:pca1",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 42,
+        "pca_components": 1,
+        "pld_aperture_mask": "threshold"
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "within-roundoff",
+          "length": 473,
+          "maxAbsoluteDifference": 1.3606040738523006e-9,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 2.001898179192614e-9
+        }
+      },
+      "normalConditionInf": 8490036.055449218,
+      "roundoffOperations": 1042,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 473
+    },
+    {
+      "label": "kepler-tpf:normalize-bg",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 42,
+        "normalize_background_pixels": true
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 2.1009713067205857e-9
+        }
+      },
+      "normalConditionInf": 8459832.025787335,
+      "roundoffOperations": 1050,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 473
+    },
+    {
+      "label": "kepler-tpf:propagated-errors",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 42,
+        "propagate_errors": true
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "within-roundoff",
+          "length": 473,
+          "maxAbsoluteDifference": 4.5634607204192434e-12,
+          "maxAllowedDifference": 2.1008236925311544e-9
+        }
+      },
+      "normalConditionInf": 8461181.42229708,
+      "roundoffOperations": 1050,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 473
+    },
+    {
+      "label": "kepler-tpf:propagated-seed0-order1",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 0,
+        "propagate_errors": true,
+        "pld_order": 1,
+        "pca_components": 4
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "within-roundoff",
+          "length": 473,
+          "maxAbsoluteDifference": 4.32454072551991e-12,
+          "maxAllowedDifference": 2.200864523596607e-9
+        }
+      },
+      "normalConditionInf": 8461199.190650264,
+      "roundoffOperations": 1058,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 473
+    },
+    {
+      "label": "kepler-tpf:propagated-sparse-seed7",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 7,
+        "propagate_errors": true,
+        "sparse": true,
+        "restore_trend": false
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "within-roundoff",
+          "length": 473,
+          "maxAbsoluteDifference": 3.97371024973836e-12,
+          "maxAllowedDifference": 2.1008300203018748e-9
+        }
+      },
+      "normalConditionInf": 8461174.072686156,
+      "roundoffOperations": 1050,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 473
+    },
+    {
+      "label": "kepler-tpf:seed123",
+      "inputRows": 473,
+      "sourceRowsSha256": "eaca2e3cd1e5265e3a2a2068c6a53e051c8346f4fd7eccaf0f57e58d919bf4c2",
+      "options": {
+        "random_seed": 123,
+        "pld_order": 2,
+        "pca_components": 4,
+        "pld_aperture_mask": "threshold"
+      },
+      "inputSha256": "3abbceb92f03ae4abfc581ae39bd3cd781fdb5f9d5ad50f9806ec12f5d53403e",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 6.962028980255126e-6
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 473,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 3.017940150346672e-9
+        }
+      },
+      "normalConditionInf": 8486982.803462388,
+      "roundoffOperations": 1122,
+      "inputErrorsSha256": "5166368589f9929f413642322067dcddacb97f5b8e7af6ba4597638b47e4bc4f",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 473
+    },
+    {
+      "label": "k2-tpf:default",
+      "inputRows": 512,
+      "sourceRowsSha256": "196882c62f033cd38e09a852378cebd25c8bac67ca00ffbea566e2d66dad3866",
+      "options": {
+        "random_seed": 42
+      },
+      "inputSha256": "ff38a39fcbbd21bb8f7ed1c4c10e2ff6f78099e4fac2ff057f481ae1a6f63ed3",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 4.176430704477029e-8
+        }
+      },
+      "normalConditionInf": 819253482.3746402,
+      "roundoffOperations": 1624,
+      "inputErrorsSha256": "5d999163b605c87311f450f1e5c2beb92c3e022146e7bd3151ffef505152c421",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 512
+    },
+    {
+      "label": "k2-tpf:order1-pca4",
+      "inputRows": 512,
+      "sourceRowsSha256": "196882c62f033cd38e09a852378cebd25c8bac67ca00ffbea566e2d66dad3866",
+      "options": {
+        "random_seed": 42,
+        "pld_order": 1,
+        "pca_components": 4
+      },
+      "inputSha256": "ff38a39fcbbd21bb8f7ed1c4c10e2ff6f78099e4fac2ff057f481ae1a6f63ed3",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 0.0
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 0.0
+        }
+      },
+      "normalConditionInf": 815602863.2789656,
+      "roundoffOperations": 1174,
+      "inputErrorsSha256": "5d999163b605c87311f450f1e5c2beb92c3e022146e7bd3151ffef505152c421",
+      "inputTransform": "none",
+      "outlierCount": 1,
+      "fitCadences": 511
+    },
+    {
+      "label": "k2-tpf:order2-pca3",
+      "inputRows": 512,
+      "sourceRowsSha256": "196882c62f033cd38e09a852378cebd25c8bac67ca00ffbea566e2d66dad3866",
+      "options": {
+        "random_seed": 42,
+        "pld_order": 2,
+        "pca_components": 3,
+        "pld_aperture_mask": "threshold"
+      },
+      "inputSha256": "ff38a39fcbbd21bb8f7ed1c4c10e2ff6f78099e4fac2ff057f481ae1a6f63ed3",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.2472558987190849e-8
+        }
+      },
+      "normalConditionInf": 817178279.8119657,
+      "roundoffOperations": 1184,
+      "inputErrorsSha256": "5d999163b605c87311f450f1e5c2beb92c3e022146e7bd3151ffef505152c421",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 512
+    },
+    {
+      "label": "k2-tpf:order3-pca3",
+      "inputRows": 512,
+      "sourceRowsSha256": "196882c62f033cd38e09a852378cebd25c8bac67ca00ffbea566e2d66dad3866",
+      "options": {
+        "random_seed": 42,
+        "pld_order": 3,
+        "pca_components": 3,
+        "pld_aperture_mask": "threshold"
+      },
+      "inputSha256": "ff38a39fcbbd21bb8f7ed1c4c10e2ff6f78099e4fac2ff057f481ae1a6f63ed3",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7088766191069937e-8
+        }
+      },
+      "normalConditionInf": 817369145.5882317,
+      "roundoffOperations": 1208,
+      "inputErrorsSha256": "5d999163b605c87311f450f1e5c2beb92c3e022146e7bd3151ffef505152c421",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 512
+    },
+    {
+      "label": "k2-tpf:no-restore",
+      "inputRows": 512,
+      "sourceRowsSha256": "196882c62f033cd38e09a852378cebd25c8bac67ca00ffbea566e2d66dad3866",
+      "options": {
+        "random_seed": 42,
+        "restore_trend": false
+      },
+      "inputSha256": "ff38a39fcbbd21bb8f7ed1c4c10e2ff6f78099e4fac2ff057f481ae1a6f63ed3",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 4.176430704477029e-8
+        }
+      },
+      "normalConditionInf": 819253482.3746402,
+      "roundoffOperations": 1624,
+      "inputErrorsSha256": "5d999163b605c87311f450f1e5c2beb92c3e022146e7bd3151ffef505152c421",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 512
+    },
+    {
+      "label": "k2-tpf:sparse",
+      "inputRows": 512,
+      "sourceRowsSha256": "196882c62f033cd38e09a852378cebd25c8bac67ca00ffbea566e2d66dad3866",
+      "options": {
+        "random_seed": 42,
+        "sparse": true
+      },
+      "inputSha256": "ff38a39fcbbd21bb8f7ed1c4c10e2ff6f78099e4fac2ff057f481ae1a6f63ed3",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 4.1802781308982174e-8
+        }
+      },
+      "normalConditionInf": 819253187.2899523,
+      "roundoffOperations": 1624,
+      "inputErrorsSha256": "5d999163b605c87311f450f1e5c2beb92c3e022146e7bd3151ffef505152c421",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 512
+    },
+    {
+      "label": "k2-tpf:clip3-iter2",
+      "inputRows": 512,
+      "sourceRowsSha256": "196882c62f033cd38e09a852378cebd25c8bac67ca00ffbea566e2d66dad3866",
+      "options": {
+        "random_seed": 42,
+        "sigma": 3,
+        "niters": 2
+      },
+      "inputSha256": "ff38a39fcbbd21bb8f7ed1c4c10e2ff6f78099e4fac2ff057f481ae1a6f63ed3",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 4.176430704477029e-8
+        }
+      },
+      "normalConditionInf": 819253482.3746402,
+      "roundoffOperations": 1624,
+      "inputErrorsSha256": "5d999163b605c87311f450f1e5c2beb92c3e022146e7bd3151ffef505152c421",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 512
+    },
+    {
+      "label": "k2-tpf:clip2-iter7",
+      "inputRows": 512,
+      "sourceRowsSha256": "196882c62f033cd38e09a852378cebd25c8bac67ca00ffbea566e2d66dad3866",
+      "options": {
+        "random_seed": 42,
+        "sigma": 2,
+        "niters": 7
+      },
+      "inputSha256": "ff38a39fcbbd21bb8f7ed1c4c10e2ff6f78099e4fac2ff057f481ae1a6f63ed3",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 4.192782226116604e-8
+        }
+      },
+      "normalConditionInf": 621233839.3775268,
+      "roundoffOperations": 1342,
+      "inputErrorsSha256": "5d999163b605c87311f450f1e5c2beb92c3e022146e7bd3151ffef505152c421",
+      "inputTransform": "none",
+      "outlierCount": 141,
+      "fitCadences": 371
+    },
+    {
+      "label": "k2-tpf:degree3-knots6",
+      "inputRows": 512,
+      "sourceRowsSha256": "196882c62f033cd38e09a852378cebd25c8bac67ca00ffbea566e2d66dad3866",
+      "options": {
+        "random_seed": 42,
+        "spline_degree": 3,
+        "spline_n_knots": 6
+      },
+      "inputSha256": "ff38a39fcbbd21bb8f7ed1c4c10e2ff6f78099e4fac2ff057f481ae1a6f63ed3",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 4.031501517408163e-8
+        }
+      },
+      "normalConditionInf": 819088760.9514416,
+      "roundoffOperations": 1592,
+      "inputErrorsSha256": "5d999163b605c87311f450f1e5c2beb92c3e022146e7bd3151ffef505152c421",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 512
+    },
+    {
+      "label": "k2-tpf:background-all",
+      "inputRows": 512,
+      "sourceRowsSha256": "196882c62f033cd38e09a852378cebd25c8bac67ca00ffbea566e2d66dad3866",
+      "options": {
+        "random_seed": 42,
+        "background_aperture_mask": "all",
+        "normalize_background_pixels": false
+      },
+      "inputSha256": "ff38a39fcbbd21bb8f7ed1c4c10e2ff6f78099e4fac2ff057f481ae1a6f63ed3",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 3.8265587306929784e-8
+        }
+      },
+      "normalConditionInf": 817596850.0348469,
+      "roundoffOperations": 1620,
+      "inputErrorsSha256": "5d999163b605c87311f450f1e5c2beb92c3e022146e7bd3151ffef505152c421",
+      "inputTransform": "none",
+      "outlierCount": 2,
+      "fitCadences": 510
+    },
+    {
+      "label": "k2-tpf:background-empty",
+      "inputRows": 512,
+      "options": {
+        "random_seed": 42,
+        "background_aperture_mask": "empty"
+      },
+      "status": "both-reject",
+      "referenceException": "AssertionError",
+      "rustError": "PLD PCA requires at least one component and one background regressor."
+    },
+    {
+      "label": "k2-tpf:pca1",
+      "inputRows": 512,
+      "sourceRowsSha256": "196882c62f033cd38e09a852378cebd25c8bac67ca00ffbea566e2d66dad3866",
+      "options": {
+        "random_seed": 42,
+        "pca_components": 1,
+        "pld_aperture_mask": "threshold"
+      },
+      "inputSha256": "ff38a39fcbbd21bb8f7ed1c4c10e2ff6f78099e4fac2ff057f481ae1a6f63ed3",
+      "fields": {
+        "flux": {
+          "status": "within-roundoff",
+          "length": 512,
+          "maxAbsoluteDifference": 1.1117663234472275e-8,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 9.803497610204186e-9
+        }
+      },
+      "normalConditionInf": 808969951.8385084,
+      "roundoffOperations": 1134,
+      "inputErrorsSha256": "5d999163b605c87311f450f1e5c2beb92c3e022146e7bd3151ffef505152c421",
+      "inputTransform": "none",
+      "outlierCount": 5,
+      "fitCadences": 507
+    },
+    {
+      "label": "k2-tpf:normalize-bg",
+      "inputRows": 512,
+      "sourceRowsSha256": "196882c62f033cd38e09a852378cebd25c8bac67ca00ffbea566e2d66dad3866",
+      "options": {
+        "random_seed": 42,
+        "normalize_background_pixels": true
+      },
+      "inputSha256": "ff38a39fcbbd21bb8f7ed1c4c10e2ff6f78099e4fac2ff057f481ae1a6f63ed3",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 4.176430704477029e-8
+        }
+      },
+      "normalConditionInf": 819253482.3746402,
+      "roundoffOperations": 1624,
+      "inputErrorsSha256": "5d999163b605c87311f450f1e5c2beb92c3e022146e7bd3151ffef505152c421",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 512
+    },
+    {
+      "label": "k2-tpf:propagated-errors",
+      "inputRows": 512,
+      "options": {
+        "random_seed": 42,
+        "propagate_errors": true
+      },
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "mismatch",
+          "length": 512,
+          "maxAbsoluteDifference": 2.5112552633006935,
+          "maxAllowedDifference": 4.176430704477029e-8
+        }
+      },
+      "status": "mismatch"
+    },
+    {
+      "label": "k2-tpf:propagated-seed0-order1",
+      "inputRows": 512,
+      "sourceRowsSha256": "196882c62f033cd38e09a852378cebd25c8bac67ca00ffbea566e2d66dad3866",
+      "options": {
+        "random_seed": 0,
+        "propagate_errors": true,
+        "pld_order": 1,
+        "pca_components": 4
+      },
+      "inputSha256": "ff38a39fcbbd21bb8f7ed1c4c10e2ff6f78099e4fac2ff057f481ae1a6f63ed3",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "within-roundoff",
+          "length": 512,
+          "maxAbsoluteDifference": 1.9397816686250735e-11,
+          "maxAllowedDifference": 1.2142588823236016e-8
+        }
+      },
+      "normalConditionInf": 815591320.7699075,
+      "roundoffOperations": 1174,
+      "inputErrorsSha256": "5d999163b605c87311f450f1e5c2beb92c3e022146e7bd3151ffef505152c421",
+      "inputTransform": "none",
+      "outlierCount": 1,
+      "fitCadences": 511
+    },
+    {
+      "label": "k2-tpf:propagated-sparse-seed7",
+      "inputRows": 512,
+      "options": {
+        "random_seed": 7,
+        "propagate_errors": true,
+        "sparse": true,
+        "restore_trend": false
+      },
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "mismatch",
+          "length": 512,
+          "maxAbsoluteDifference": 1.910252445634871,
+          "maxAllowedDifference": 4.334242038915149e-8
+        }
+      },
+      "status": "mismatch"
+    },
+    {
+      "label": "k2-tpf:seed123",
+      "inputRows": 512,
+      "sourceRowsSha256": "196882c62f033cd38e09a852378cebd25c8bac67ca00ffbea566e2d66dad3866",
+      "options": {
+        "random_seed": 123,
+        "pld_order": 2,
+        "pca_components": 4,
+        "pld_aperture_mask": "threshold"
+      },
+      "inputSha256": "ff38a39fcbbd21bb8f7ed1c4c10e2ff6f78099e4fac2ff057f481ae1a6f63ed3",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4622547149658202e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.795877850977196e-8
+        }
+      },
+      "normalConditionInf": 817424415.2857897,
+      "roundoffOperations": 1208,
+      "inputErrorsSha256": "5d999163b605c87311f450f1e5c2beb92c3e022146e7bd3151ffef505152c421",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 512
+    },
+    {
+      "label": "tess-tpf:default",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 42
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 9.484440391291942e-10
+        }
+      },
+      "normalConditionInf": 3109291.260802,
+      "roundoffOperations": 1130,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 3,
+      "fitCadences": 509
+    },
+    {
+      "label": "tess-tpf:order1-pca4",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 42,
+        "pld_order": 1,
+        "pca_components": 4
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 9.922477973692903e-10
+        }
+      },
+      "normalConditionInf": 3110105.891008908,
+      "roundoffOperations": 1138,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 3,
+      "fitCadences": 509
+    },
+    {
+      "label": "tess-tpf:order2-pca3",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 42,
+        "pld_order": 2,
+        "pca_components": 3,
+        "pld_aperture_mask": "threshold"
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.3132380993939667e-9
+        }
+      },
+      "normalConditionInf": 3128621.9935576557,
+      "roundoffOperations": 1184,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 512
+    },
+    {
+      "label": "tess-tpf:order3-pca3",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 42,
+        "pld_order": 3,
+        "pca_components": 3,
+        "pld_aperture_mask": "threshold"
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.445617975943944e-9
+        }
+      },
+      "normalConditionInf": 3132135.062184592,
+      "roundoffOperations": 1208,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 512
+    },
+    {
+      "label": "tess-tpf:no-restore",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 42,
+        "restore_trend": false
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 9.484440391291942e-10
+        }
+      },
+      "normalConditionInf": 3109291.260802,
+      "roundoffOperations": 1130,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 3,
+      "fitCadences": 509
+    },
+    {
+      "label": "tess-tpf:sparse",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 42,
+        "sparse": true
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 9.484448966535161e-10
+        }
+      },
+      "normalConditionInf": 3109285.320454845,
+      "roundoffOperations": 1130,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 3,
+      "fitCadences": 509
+    },
+    {
+      "label": "tess-tpf:clip3-iter2",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 42,
+        "sigma": 3,
+        "niters": 2
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 9.486371905254374e-10
+        }
+      },
+      "normalConditionInf": 3032028.507886189,
+      "roundoffOperations": 1104,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 16,
+      "fitCadences": 496
+    },
+    {
+      "label": "tess-tpf:clip2-iter7",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 42,
+        "sigma": 2,
+        "niters": 7
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 9.657172492239063e-10
+        }
+      },
+      "normalConditionInf": 2484269.967439184,
+      "roundoffOperations": 922,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 107,
+      "fitCadences": 405
+    },
+    {
+      "label": "tess-tpf:degree3-knots6",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 42,
+        "spline_degree": 3,
+        "spline_n_knots": 6
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 7.75917683339308e-10
+        }
+      },
+      "normalConditionInf": 3108689.784707188,
+      "roundoffOperations": 1098,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 3,
+      "fitCadences": 509
+    },
+    {
+      "label": "tess-tpf:background-all",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 42,
+        "background_aperture_mask": "all",
+        "normalize_background_pixels": false
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 9.484099553995418e-10
+        }
+      },
+      "normalConditionInf": 3110419.1989276763,
+      "roundoffOperations": 1130,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 3,
+      "fitCadences": 509
+    },
+    {
+      "label": "tess-tpf:background-empty",
+      "inputRows": 512,
+      "options": {
+        "random_seed": 42,
+        "background_aperture_mask": "empty"
+      },
+      "status": "both-reject",
+      "referenceException": "AssertionError",
+      "rustError": "PLD PCA requires at least one component and one background regressor."
+    },
+    {
+      "label": "tess-tpf:pca1",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 42,
+        "pca_components": 1,
+        "pld_aperture_mask": "threshold"
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "within-roundoff",
+          "length": 512,
+          "maxAbsoluteDifference": 5.347828846424818e-10,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 9.081843978506021e-10
+        }
+      },
+      "normalConditionInf": 3109705.5567839425,
+      "roundoffOperations": 1122,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 3,
+      "fitCadences": 509
+    },
+    {
+      "label": "tess-tpf:normalize-bg",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 42,
+        "normalize_background_pixels": true
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 9.175126679315538e-10
+        }
+      },
+      "normalConditionInf": 3104500.543419719,
+      "roundoffOperations": 1128,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 4,
+      "fitCadences": 508
+    },
+    {
+      "label": "tess-tpf:propagated-errors",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 42,
+        "propagate_errors": true
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "within-roundoff",
+          "length": 512,
+          "maxAbsoluteDifference": 2.7000623958883807e-12,
+          "maxAllowedDifference": 9.484440391291942e-10
+        }
+      },
+      "normalConditionInf": 3109291.260802,
+      "roundoffOperations": 1130,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 3,
+      "fitCadences": 509
+    },
+    {
+      "label": "tess-tpf:propagated-seed0-order1",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 0,
+        "propagate_errors": true,
+        "pld_order": 1,
+        "pca_components": 4
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "within-roundoff",
+          "length": 512,
+          "maxAbsoluteDifference": 3.105071755271638e-12,
+          "maxAllowedDifference": 9.922897856500842e-10
+        }
+      },
+      "normalConditionInf": 3110088.0103398706,
+      "roundoffOperations": 1138,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 3,
+      "fitCadences": 509
+    },
+    {
+      "label": "tess-tpf:propagated-sparse-seed7",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 7,
+        "propagate_errors": true,
+        "sparse": true,
+        "restore_trend": false
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "within-roundoff",
+          "length": 512,
+          "maxAbsoluteDifference": 4.1602277178753866e-12,
+          "maxAllowedDifference": 9.484447883845606e-10
+        }
+      },
+      "normalConditionInf": 3109285.3166652983,
+      "roundoffOperations": 1130,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 3,
+      "fitCadences": 509
+    },
+    {
+      "label": "tess-tpf:seed123",
+      "inputRows": 512,
+      "sourceRowsSha256": "6053f5d0f1c41a2e6382f04da46e218b602524ae0958cf46801666d6b952aa2c",
+      "options": {
+        "random_seed": 123,
+        "pld_order": 2,
+        "pca_components": 4,
+        "pld_aperture_mask": "threshold"
+      },
+      "inputSha256": "e2333b7f6e9002fe14a5195df6964df52bbc0b652fb37adb3ee7f7b983598a26",
+      "fields": {
+        "flux": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.7973623275756834e-5
+        },
+        "fluxError": {
+          "status": "exact",
+          "length": 512,
+          "maxAbsoluteDifference": 0.0,
+          "maxAllowedDifference": 1.4265932542526651e-9
+        }
+      },
+      "normalConditionInf": 3129146.421883851,
+      "roundoffOperations": 1208,
+      "inputErrorsSha256": "8f9a48f3eb0659137ce8b8f5665adb3364c9b760609cc1fc1f8533513a114ea7",
+      "inputTransform": "none",
+      "outlierCount": 0,
+      "fitCadences": 512
+    }
+  ]
+}

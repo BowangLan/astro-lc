@@ -35,10 +35,42 @@ def bin_lightcurve_core(time, flux, flux_error, source_indices, bin_size):
         raise ValueError("Binning requires sorted times.")
     n = len(time)
     start = time[0] if n else 0.0
-    span = (time[-1] - start) / bin_size if n else 0.0
+    origin = _day_parts(start)
+    def add(a, b):
+        return _day_parts(a[0] + b[0], a[1] + b[1])
+    def relative(a):
+        day, fraction = _day_parts(a[0] - origin[0], a[1] - origin[1])
+        return day * 86400 + fraction * 86400
+    span = relative(_day_parts(time[-1])) / (bin_size * 86400) if n else 0.0
     if not math.isfinite(span) or span > 100_000:
         raise ValueError("Choose a larger bin size (maximum 100,000 bins).")
     size = max(1, math.ceil(span)) if n else 0
+    width, half_width = _day_parts(bin_size), _day_parts(bin_size * .5)
+    cumulative = 0.0
+    starts, ends, midpoints = [], [], []
+    for _ in range(size):
+        boundary = add(origin, _day_parts(cumulative))
+        starts.append(relative(boundary))
+        ends.append(relative(add(boundary, width)))
+        midpoint = add(boundary, half_width)
+        midpoints.append(midpoint[0] + midpoint[1])
+        cumulative += bin_size
+    precedence = all(s >= e for s, e in zip(starts[1:], ends))
+    members, membership = [], []
+    end_index = start_index = 0
+    for row, value in enumerate(time):
+        t = relative(_day_parts(value))
+        if not size or t < starts[0] or t > ends[-1]:
+            continue
+        while end_index + 1 < size and ends[end_index] < t:
+            end_index += 1
+        while start_index + 1 < size and starts[start_index + 1] <= t:
+            start_index += 1
+        index = max(end_index, start_index) if precedence else end_index
+        if t < starts[index]:
+            continue
+        members.append(row)
+        membership.append(index)
     out_flux = [math.nan] * size
     out_error = [math.nan] * size
     counts = [0] * size
@@ -47,16 +79,16 @@ def bin_lightcurve_core(time, flux, flux_error, source_indices, bin_size):
     row = 0
     for bin_index in range(size):
         offsets[bin_index] = row
-        end = start + (bin_index + 1) * bin_size
         first = row
         total = error_squares = 0.0
         finite = finite_errors = 0
-        while row < n and (time[row] <= end or bin_index == size - 1):
-            if math.isfinite(flux[row]):
-                total += flux[row]
+        while row < len(members) and membership[row] == bin_index:
+            input_row = members[row]
+            if not math.isnan(flux[input_row]):
+                total += flux[input_row]
                 finite += 1
-            if flux_error is not None and math.isfinite(flux_error[row]):
-                error_squares += flux_error[row] * flux_error[row]
+            if flux_error is not None and not math.isnan(flux_error[input_row]):
+                error_squares += flux_error[input_row] * flux_error[input_row]
                 finite_errors += 1
             row += 1
         counts[bin_index] = row - first
@@ -67,15 +99,16 @@ def bin_lightcurve_core(time, flux, flux_error, source_indices, bin_size):
                 out_error[bin_index] = math.sqrt(error_squares / finite_errors)
         elif finite:
             variance = 0.0
-            for value in flux[first:row]:
-                if math.isfinite(value):
+            for input_row in members[first:row]:
+                value = flux[input_row]
+                if not math.isnan(value):
                     delta = value - out_flux[bin_index]
                     variance += delta * delta
             out_error[bin_index] = math.sqrt(variance / finite)
     offsets[size] = row
-    return {"time": [start + (i + 0.5) * bin_size for i in range(size)],
+    return {"time": midpoints,
             "flux": out_flux, "fluxError": out_error, "counts": counts,
-            "memberOffsets": offsets, "memberSourceIndices": source_indices[:],
+            "memberOffsets": offsets, "memberSourceIndices": [source_indices[row] for row in members],
             "binStart": start, "binSize": bin_size}
 
 

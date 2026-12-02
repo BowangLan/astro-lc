@@ -1,0 +1,4374 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-02T20:36:26.244586+00:00",
+  "completedAt": "2026-12-02T20:36:28.215148+00:00",
+  "scope": "equal-duration; sorted finite float64 day times; nonzero span; NaN-aware mean and RMS errors; exact membership; duplicate interior boundaries and zero span are robust extensions, not oracle parity",
+  "environment": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "lightkurve": "2.6.0",
+    "astropy": "8.0.3",
+    "numpy": "2.5.5",
+    "kernel": "astro-lightcurve/0.2.0;astro-python/0.1.0"
+  },
+  "selection": "All finite TIME rows; stable ascending TIME; SAP and PDCSAP with/without original errors; no subsampling or quality filtering",
+  "tolerances": {
+    "time": {
+      "atol": 0,
+      "rtol": 0
+    },
+    "flux": {
+      "rtol": 2e-13,
+      "atol": 1e-12
+    },
+    "fluxError": {
+      "rtol": 2e-13,
+      "atol": 1e-12
+    }
+  },
+  "sources": [
+    {
+      "id": "kepler-lc",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AKEPLER%2Furl%2Fmissions%2Fkepler%2Flightcurves%2F0047%2F004758604%2Fkplr004758604-2009131105131_llc.fits",
+      "sha256": "d3a7e0e06ebf7ef701a191c96d9dd31014d2c518a09598fe1085d14a2115b5ab"
+    },
+    {
+      "id": "k2-lc",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AK2%2Furl%2Fmissions%2Fk2%2Flightcurves%2Fc6%2F212700000%2F79000%2Fktwo212779596-c06_llc.fits",
+      "sha256": "3d6e56f744aaba7d227856938343d8da346600e396778ce1147352fa27ef097e"
+    },
+    {
+      "id": "tess-lc",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3ATESS%2Fproduct%2Ftess2018234235059-s0002-0000000307210830-0121-s_lc.fits",
+      "sha256": "516d3ee2210ba33214026ac1255d06e112723c6053f5a33872f457b0526ba8d4"
+    }
+  ],
+  "seed": 20261202,
+  "rustSources": {
+    "crates/astro-lightcurve/src/bin.rs": "a1deaade87ad6c890d64fdbf39b67300ead986dfd1c5a363b33bfc13509a04b9",
+    "crates/astro-lightcurve/src/fold_input.rs": "20700ea9b89f7b832dbf8172e944accfc7fd71210bacf69b090a097a5984f98f"
+  },
+  "bindingBinarySha256": "558914d9a035e85f4feae02590e3412190b887fe2aef76ebe798e5117905316e",
+  "testSourceSha256": "f9cb9d5bd5bfc8df9063c093376007af8bec8bb099a57bf8f2ebcc17a9bcbbc6",
+  "cases": [
+    {
+      "label": "adjacent-edge:origin=-10.0:direction=None",
+      "inputRows": 21,
+      "binSize": 0.03,
+      "inputSha256": "7e9c5b1cc4c020a925822033a6faf7f802b19b867ebd2f72bd7f1a94f29eb8c8",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=-10.0:direction=-inf",
+      "inputRows": 21,
+      "binSize": 0.03,
+      "inputSha256": "d6299fd3437b95ad0a938d76f1e16fc48d3d7cd4fb1944d7190883b3177b54d6",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=-10.0:direction=inf",
+      "inputRows": 21,
+      "binSize": 0.03,
+      "inputSha256": "9b4505b1a4855761bddfd5c24af017c61ff83dc27a37a18254f2e5dd030e7bf6",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=-10.0:direction=None",
+      "inputRows": 21,
+      "binSize": 0.1,
+      "inputSha256": "7f90460e832f532d768bf57710ca2e08e962f4f7f14f2d41bbd94dd374c0e1be",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=-10.0:direction=-inf",
+      "inputRows": 21,
+      "binSize": 0.1,
+      "inputSha256": "eb83a3d0c66e3452c5015e16a2f04756abadb8c31ed0b21de5109925c9aafa04",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=-10.0:direction=inf",
+      "inputRows": 21,
+      "binSize": 0.1,
+      "inputSha256": "306deb23ff00eb3e2378603e53084740a2be3796ab76b540ec4eb3825d0dbd7e",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=-10.0:direction=None",
+      "inputRows": 21,
+      "binSize": 0.125,
+      "inputSha256": "2982fdf8b7abdb21bc83afc9118bf8c4dee479b21cf757123c52fad3062bd3e2",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=-10.0:direction=-inf",
+      "inputRows": 21,
+      "binSize": 0.125,
+      "inputSha256": "042783a81438dd8d1ae3babd45e1b604298b0cf683a9a6e2e4c3a9b303bf8c1a",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=-10.0:direction=inf",
+      "inputRows": 21,
+      "binSize": 0.125,
+      "inputSha256": "1f948bff876fd7a10e009c3ee0681f9058d1d92d2082988116d3053698e9392e",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=-10.0:direction=None",
+      "inputRows": 21,
+      "binSize": 0.2,
+      "inputSha256": "2632375108e1a09bd138bd44e278f2631f513f198dc6244e08e2db08ac692855",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=-10.0:direction=-inf",
+      "inputRows": 21,
+      "binSize": 0.2,
+      "inputSha256": "665e1b3a5df01e1d6c8bf59d8f73a75d1d5d691dc5280e858c679c9c0fcb1d82",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=-10.0:direction=inf",
+      "inputRows": 21,
+      "binSize": 0.2,
+      "inputSha256": "3ef11ede525b25810f54a7d38aa943f596fb29878ef25bebbdb668d39496ed06",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=-10.0:direction=None",
+      "inputRows": 21,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "54bb8e5cb8855ec108f5ef7e9bd478aa95a3081b6f8a3261657762b811600303",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=-10.0:direction=-inf",
+      "inputRows": 21,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "0869477c3ec98b183e60cf25a924f0a6019cfbc49e50a7afbaf14c5ce5494ba7",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=-10.0:direction=inf",
+      "inputRows": 21,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "1f540caf73fa13bf942f4283ef34e38c3fdd25b825a9785ec4956c59916cbd34",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=0.0:direction=None",
+      "inputRows": 21,
+      "binSize": 0.03,
+      "inputSha256": "2da71f2eec6b122913d7663c2734d0f7ff69109be95d91b01b29f640667f76f2",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=0.0:direction=-inf",
+      "inputRows": 21,
+      "binSize": 0.03,
+      "inputSha256": "df35c50d0eda0209fee162e62b3a418ad83ad27d43f391d75c693cc1f4ddce1c",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=0.0:direction=inf",
+      "inputRows": 21,
+      "binSize": 0.03,
+      "inputSha256": "1ca60730dfe96f6bc6d7d901e1da81571465ec80f1848e10b86763d37531597d",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=0.0:direction=None",
+      "inputRows": 21,
+      "binSize": 0.1,
+      "inputSha256": "bef2ea83981cb95f6d8edfd622a4d8380081b2a9f2a377112b9b8607bd44cfdc",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=0.0:direction=-inf",
+      "inputRows": 21,
+      "binSize": 0.1,
+      "inputSha256": "5625a331ad293419b9e744d144ed7276ad0f71207914d8d17286af127b850962",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=0.0:direction=inf",
+      "inputRows": 21,
+      "binSize": 0.1,
+      "inputSha256": "e9f4cec3e3d3fef443356ff5c8e5c2f8bdaf47000658ade291e08bfec702defe",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=0.0:direction=None",
+      "inputRows": 21,
+      "binSize": 0.125,
+      "inputSha256": "0a5417e29d05f82a205a7d38db07288dec56e7816d43a9d539153be264dada23",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=0.0:direction=-inf",
+      "inputRows": 21,
+      "binSize": 0.125,
+      "inputSha256": "9f7963d1b5860ec9115db4bbb8ce82fc33aeffadb1bf034d80cb4ae3b2ca0b3f",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=0.0:direction=inf",
+      "inputRows": 21,
+      "binSize": 0.125,
+      "inputSha256": "95deff3479690f3d2aa441be0a1c7433d12882f14e3ae50caee10dd2411fa791",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=0.0:direction=None",
+      "inputRows": 21,
+      "binSize": 0.2,
+      "inputSha256": "7bbf6b747aff549b409e452892770476cf7ddcf080a5d55bf4fd04fff59d6f03",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=0.0:direction=-inf",
+      "inputRows": 21,
+      "binSize": 0.2,
+      "inputSha256": "8f255cb61c1c2da51031ad42451db1d9a2c12e94199c5371cfde150ed7bca315",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=0.0:direction=inf",
+      "inputRows": 21,
+      "binSize": 0.2,
+      "inputSha256": "958326af0f716bf4df07243af367b61eca34cd0172ada2ec24e07c63eb19fd13",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=0.0:direction=None",
+      "inputRows": 21,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "ce9234812aa40e947b8e4caf8e162a2ef780022a05acd33eca8cac40b0e583a8",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=0.0:direction=-inf",
+      "inputRows": 21,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "a2ca4f417580bc8042093064ffa5b5adc12fac337a68afe2bac404823356be6e",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=0.0:direction=inf",
+      "inputRows": 21,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "60c4fa67cda588eda93966cf8eaef1dca9a5aa874eb10c69b90fc5994a1eb8ea",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=1500.0:direction=None",
+      "inputRows": 21,
+      "binSize": 0.03,
+      "inputSha256": "c790cc3f5804e88b7f802ea677ad6a767f750f610328aac33f5dddd3bbb135ba",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=1500.0:direction=-inf",
+      "inputRows": 21,
+      "binSize": 0.03,
+      "inputSha256": "b4f11d7a7220ba845000b86b0619ffdf0f56ceb1787a2da3ed4a844b49674934",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=1500.0:direction=inf",
+      "inputRows": 21,
+      "binSize": 0.03,
+      "inputSha256": "a9cd7f3becb9587e4af2ae1f74399c8713d939853925b13ec4bad715aed04507",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=1500.0:direction=None",
+      "inputRows": 21,
+      "binSize": 0.1,
+      "inputSha256": "674e23f20679cebb5c88cd87148f75219f0b498acd99467fa16325a36525cf62",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=1500.0:direction=-inf",
+      "inputRows": 21,
+      "binSize": 0.1,
+      "inputSha256": "83294679f836119786703ab0809d5747daa8fd3cd22332c409c3200b592eb36b",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=1500.0:direction=inf",
+      "inputRows": 21,
+      "binSize": 0.1,
+      "inputSha256": "7724fdb1aaadbe2713d9b155f0b0bea905c9667bd8a91db6b982ba364e4671c0",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=1500.0:direction=None",
+      "inputRows": 21,
+      "binSize": 0.125,
+      "inputSha256": "2bf439664b77dde2ba843cd5cef0298c4f55e2b52599be8c4595caf08ec5385f",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=1500.0:direction=-inf",
+      "inputRows": 21,
+      "binSize": 0.125,
+      "inputSha256": "1be218afd6039a268b2a7212410d02fa67c1e58e282a9e75a96bee00624ae36a",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=1500.0:direction=inf",
+      "inputRows": 21,
+      "binSize": 0.125,
+      "inputSha256": "5b96549544612f876bb93bc7a0800d336ec185e52e244f7291edbd9919405ced",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=1500.0:direction=None",
+      "inputRows": 21,
+      "binSize": 0.2,
+      "inputSha256": "a1f181c2e0a1ac736c387608aae11cd454588dad0dd1ceb9bd147df2a43c1641",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=1500.0:direction=-inf",
+      "inputRows": 21,
+      "binSize": 0.2,
+      "inputSha256": "cdb28b7e5c139392488691ebe52b871b73ff90cddfd5f38a0a29444f4b00cf52",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=1500.0:direction=inf",
+      "inputRows": 21,
+      "binSize": 0.2,
+      "inputSha256": "1b32a2411f9dc04cecc95e14fb59f12d7c7d96fa17a51f05fe856a5fe7e2b6e3",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=1500.0:direction=None",
+      "inputRows": 21,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "e9105adce7d1ecbb4169353960cd0be86483ac6b9fdb6c6074f8f43544227747",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=1500.0:direction=-inf",
+      "inputRows": 21,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "eaabfbb6d36a3ab745d84fedcc0c3857adc2fe41bfdb31f2409c99c1115dfb0f",
+      "bins": 20,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "adjacent-edge:origin=1500.0:direction=inf",
+      "inputRows": 21,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "029f4d71cd820dd879a6fb6e5e5414b9caf02d4788d2b5f4cabd23c33d0fda81",
+      "bins": 21,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:errors=True",
+      "inputRows": 476,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "73d7f2eec06515be5f40f0e9265bb4b4d6598df3629f3d8992316c645119a4ea",
+      "bins": 2796,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:errors=False",
+      "inputRows": 476,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "079354ab67bbfc0cf92371a08debeafac7f283723042539e1cf0f9bafbdf030a",
+      "bins": 2796,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:errors=True",
+      "inputRows": 476,
+      "binSize": 0.1,
+      "inputSha256": "73d7f2eec06515be5f40f0e9265bb4b4d6598df3629f3d8992316c645119a4ea",
+      "bins": 98,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:errors=False",
+      "inputRows": 476,
+      "binSize": 0.1,
+      "inputSha256": "079354ab67bbfc0cf92371a08debeafac7f283723042539e1cf0f9bafbdf030a",
+      "bins": 98,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 3.552713678800501e-15
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:errors=True",
+      "inputRows": 476,
+      "binSize": 1.0,
+      "inputSha256": "73d7f2eec06515be5f40f0e9265bb4b4d6598df3629f3d8992316c645119a4ea",
+      "bins": 10,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 8.881784197001252e-16
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:errors=False",
+      "inputRows": 476,
+      "binSize": 1.0,
+      "inputSha256": "079354ab67bbfc0cf92371a08debeafac7f283723042539e1cf0f9bafbdf030a",
+      "bins": 10,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 7.105427357601002e-15
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:errors=True",
+      "inputRows": 476,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "7a12f4184750f96fed4bc6680a8fb0144b6d8b1b9c1a219e0ba058e3549960a2",
+      "bins": 2796,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:errors=False",
+      "inputRows": 476,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "60165fda3590a634b5956fe6918af99f233564d428f22d0e0c27afc101ca07c4",
+      "bins": 2796,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:errors=True",
+      "inputRows": 476,
+      "binSize": 0.1,
+      "inputSha256": "7a12f4184750f96fed4bc6680a8fb0144b6d8b1b9c1a219e0ba058e3549960a2",
+      "bins": 98,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:errors=False",
+      "inputRows": 476,
+      "binSize": 0.1,
+      "inputSha256": "60165fda3590a634b5956fe6918af99f233564d428f22d0e0c27afc101ca07c4",
+      "bins": 98,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 3.552713678800501e-15
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:errors=True",
+      "inputRows": 476,
+      "binSize": 1.0,
+      "inputSha256": "7a12f4184750f96fed4bc6680a8fb0144b6d8b1b9c1a219e0ba058e3549960a2",
+      "bins": 10,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.6645352591003757e-15
+        }
+      }
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:errors=False",
+      "inputRows": 476,
+      "binSize": 1.0,
+      "inputSha256": "60165fda3590a634b5956fe6918af99f233564d428f22d0e0c27afc101ca07c4",
+      "bins": 10,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 3.552713678800501e-15
+        }
+      }
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:errors=True",
+      "inputRows": 3857,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "988f98502d9d74bab473f12f8cecfa8eee0b17e95f3549970b17ddf468199633",
+      "bins": 22726,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:errors=False",
+      "inputRows": 3857,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "8639620f39cc3044b45a9fc4fc5812b647bbd1e278f07653bbaf7d1e27a47474",
+      "bins": 22726,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:errors=True",
+      "inputRows": 3857,
+      "binSize": 0.1,
+      "inputSha256": "988f98502d9d74bab473f12f8cecfa8eee0b17e95f3549970b17ddf468199633",
+      "bins": 790,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:errors=False",
+      "inputRows": 3857,
+      "binSize": 0.1,
+      "inputSha256": "8639620f39cc3044b45a9fc4fc5812b647bbd1e278f07653bbaf7d1e27a47474",
+      "bins": 790,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 4.547473508864641e-13
+        }
+      }
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:errors=True",
+      "inputRows": 3857,
+      "binSize": 1.0,
+      "inputSha256": "988f98502d9d74bab473f12f8cecfa8eee0b17e95f3549970b17ddf468199633",
+      "bins": 79,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 5.329070518200751e-15
+        }
+      }
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:errors=False",
+      "inputRows": 3857,
+      "binSize": 1.0,
+      "inputSha256": "8639620f39cc3044b45a9fc4fc5812b647bbd1e278f07653bbaf7d1e27a47474",
+      "bins": 79,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 7.275957614183426e-12
+        }
+      }
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:errors=True",
+      "inputRows": 3857,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "10e50e41c3068b89d55c5b10f60c9314b6070cde812aea541246ad170afd8a1b",
+      "bins": 22726,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:errors=False",
+      "inputRows": 3857,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "aca80ffa117adc57b7ba79b58095f01d6eee43f502e40bd785cf5be874ff5495",
+      "bins": 22726,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:errors=True",
+      "inputRows": 3857,
+      "binSize": 0.1,
+      "inputSha256": "10e50e41c3068b89d55c5b10f60c9314b6070cde812aea541246ad170afd8a1b",
+      "bins": 790,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:errors=False",
+      "inputRows": 3857,
+      "binSize": 0.1,
+      "inputSha256": "aca80ffa117adc57b7ba79b58095f01d6eee43f502e40bd785cf5be874ff5495",
+      "bins": 790,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.842170943040401e-14
+        }
+      }
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:errors=True",
+      "inputRows": 3857,
+      "binSize": 1.0,
+      "inputSha256": "10e50e41c3068b89d55c5b10f60c9314b6070cde812aea541246ad170afd8a1b",
+      "bins": 79,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 5.329070518200751e-15
+        }
+      }
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:errors=False",
+      "inputRows": 3857,
+      "binSize": 1.0,
+      "inputSha256": "aca80ffa117adc57b7ba79b58095f01d6eee43f502e40bd785cf5be874ff5495",
+      "bins": 79,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 5.684341886080802e-14
+        }
+      }
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:errors=True",
+      "inputRows": 18699,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "90c8cd5bcc6eb6c458ef29dec2042e4c1e83e8a2d1a9df4e0dada83a25659a91",
+      "bins": 7895,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:errors=False",
+      "inputRows": 18699,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "0b15e956f74ced59a899c4ddfb147d61d751382e8816e1058abdb0e97f64b8d0",
+      "bins": 7895,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.842170943040401e-14
+        }
+      }
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:errors=True",
+      "inputRows": 18699,
+      "binSize": 0.1,
+      "inputSha256": "90c8cd5bcc6eb6c458ef29dec2042e4c1e83e8a2d1a9df4e0dada83a25659a91",
+      "bins": 275,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:errors=False",
+      "inputRows": 18699,
+      "binSize": 0.1,
+      "inputSha256": "0b15e956f74ced59a899c4ddfb147d61d751382e8816e1058abdb0e97f64b8d0",
+      "bins": 275,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 5.684341886080802e-14
+        }
+      }
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:errors=True",
+      "inputRows": 18699,
+      "binSize": 1.0,
+      "inputSha256": "90c8cd5bcc6eb6c458ef29dec2042e4c1e83e8a2d1a9df4e0dada83a25659a91",
+      "bins": 28,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 6.750155989720952e-14
+        }
+      }
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:errors=False",
+      "inputRows": 18699,
+      "binSize": 1.0,
+      "inputSha256": "0b15e956f74ced59a899c4ddfb147d61d751382e8816e1058abdb0e97f64b8d0",
+      "bins": 28,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 8.526512829121202e-14
+        }
+      }
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:errors=True",
+      "inputRows": 18699,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "79af347e7191f0c36d6fbce9b9662855f8cfef8cb5dfbf2625801ceb4b73df43",
+      "bins": 7895,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:errors=False",
+      "inputRows": 18699,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "82520975b4b953083967386c4c2fe81b52efd3300f9ccc61bc2eba454b7441bf",
+      "bins": 7895,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 7.105427357601002e-15
+        }
+      }
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:errors=True",
+      "inputRows": 18699,
+      "binSize": 0.1,
+      "inputSha256": "79af347e7191f0c36d6fbce9b9662855f8cfef8cb5dfbf2625801ceb4b73df43",
+      "bins": 275,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:errors=False",
+      "inputRows": 18699,
+      "binSize": 0.1,
+      "inputSha256": "82520975b4b953083967386c4c2fe81b52efd3300f9ccc61bc2eba454b7441bf",
+      "bins": 275,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 7.105427357601002e-15
+        }
+      }
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:errors=True",
+      "inputRows": 18699,
+      "binSize": 1.0,
+      "inputSha256": "79af347e7191f0c36d6fbce9b9662855f8cfef8cb5dfbf2625801ceb4b73df43",
+      "bins": 28,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 7.105427357601002e-14
+        }
+      }
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:errors=False",
+      "inputRows": 18699,
+      "binSize": 1.0,
+      "inputSha256": "82520975b4b953083967386c4c2fe81b52efd3300f9ccc61bc2eba454b7441bf",
+      "bins": 28,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.1316282072803006e-14
+        }
+      }
+    },
+    {
+      "label": "edge:origin=0.0:last=4.0",
+      "inputRows": 6,
+      "binSize": 0.125,
+      "inputSha256": "8d92c9455a529927965ce61e529a92f8014c8935ebd5707c0e09edafb43fe453",
+      "bins": 4,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=0.0:last=4.5",
+      "inputRows": 6,
+      "binSize": 0.125,
+      "inputSha256": "46162bf0000bd14c774954ece1f3f1fc3b0e7afc53a2b492a219801e139b7df6",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=0.0:last=4.0",
+      "inputRows": 6,
+      "binSize": 0.5,
+      "inputSha256": "2319ce9bd24ec30d66b9ea137a1b68e7ee0165b592fc4806a36130a7bc65973f",
+      "bins": 4,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=0.0:last=4.5",
+      "inputRows": 6,
+      "binSize": 0.5,
+      "inputSha256": "13a769cfe9eba2d063806887f504a57c8e5deef61f238fc52bedefe38a630767",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=0.0:last=4.0",
+      "inputRows": 6,
+      "binSize": 1.0,
+      "inputSha256": "5d38846130f0632ed85ea7d99fbb2a63a735337c7212ef2de6a12c20b2b4f524",
+      "bins": 4,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=0.0:last=4.5",
+      "inputRows": 6,
+      "binSize": 1.0,
+      "inputSha256": "abd5a4958f7ea3d28adc84e5b318f2c2b0bd217797439414fcd214377cb9ab42",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=0.0:last=4.0",
+      "inputRows": 6,
+      "binSize": 0.1,
+      "inputSha256": "2ec5977b15e81c5e50f8acd39a369883b95d1b79d3652d389d7acb3796c1ac63",
+      "bins": 4,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=0.0:last=4.5",
+      "inputRows": 6,
+      "binSize": 0.1,
+      "inputSha256": "25e04a9a8ad7a1b436fdee4a2dd476411e8b12c4ddc764f6e35ac9a0bae1e697",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=0.0:last=4.0",
+      "inputRows": 6,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "6f9fbba159c32584b2fe5f11efdc071a16a5a4df253a94dac348d60dea9987e7",
+      "bins": 4,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=0.0:last=4.5",
+      "inputRows": 6,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "0438b5a0fb9b92518f6b49e5309337075849e5c8aba3dd91710775914defa26d",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=-10.0:last=4.0",
+      "inputRows": 6,
+      "binSize": 0.125,
+      "inputSha256": "c1344e963e4eecc23fb4892f412598b353b60bb8053b2c1cfb7faa838afdc8e5",
+      "bins": 4,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=-10.0:last=4.5",
+      "inputRows": 6,
+      "binSize": 0.125,
+      "inputSha256": "884cd6546d10a86d2fcf8629f8a656beebc99e25a141ce30375caacc49b153da",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=-10.0:last=4.0",
+      "inputRows": 6,
+      "binSize": 0.5,
+      "inputSha256": "09dfa61da6926c214fc26730d32d4c36f88f3b56e7ffbefbdb27e7f003bab9f7",
+      "bins": 4,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=-10.0:last=4.5",
+      "inputRows": 6,
+      "binSize": 0.5,
+      "inputSha256": "9ab499481142eae0cc98f10c53c0dd44e1be22befc9d58bad9197ab33d2ed7ac",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=-10.0:last=4.0",
+      "inputRows": 6,
+      "binSize": 1.0,
+      "inputSha256": "2b71ebe12a9b70187761169d46fda3abc75db543dfbca338cf73e653aa2c184b",
+      "bins": 4,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=-10.0:last=4.5",
+      "inputRows": 6,
+      "binSize": 1.0,
+      "inputSha256": "48e51e4ff58e96b3ee102bff98fdfa6bf2c26a2c80c14ebb61bd4acd02c74212",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=-10.0:last=4.0",
+      "inputRows": 6,
+      "binSize": 0.1,
+      "inputSha256": "3ff6aa35db807dd53f6f8264944deef2c8a505eaf535dc3a4932e44436e3ac1e",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=-10.0:last=4.5",
+      "inputRows": 6,
+      "binSize": 0.1,
+      "inputSha256": "02a2558101df5ec15bf6933fde68609cea9484c643037566af6514f4bf49e9a6",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=-10.0:last=4.0",
+      "inputRows": 6,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "b37d864a0a25d649145f10d37d031ce2763208976911094d504fa55203243877",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=-10.0:last=4.5",
+      "inputRows": 6,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "02b7106e7f8511f564a87f3ea936d4c5a0c016fb7cf1d6121d6518f1adc8f270",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=1500.0:last=4.0",
+      "inputRows": 6,
+      "binSize": 0.125,
+      "inputSha256": "7e54ee5756707e749e34d6a77f2a0c0ca5faffea8f8fe24f48a65dec4e0b2a3e",
+      "bins": 4,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=1500.0:last=4.5",
+      "inputRows": 6,
+      "binSize": 0.125,
+      "inputSha256": "b7fccd2f313373ba96890026f19d62a4a5be1e01a542d2715a3f7f88133cd38d",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=1500.0:last=4.0",
+      "inputRows": 6,
+      "binSize": 0.5,
+      "inputSha256": "e2ce3a1073c69683986f4ca47683c196173a7c533a5f16627f65706394efbf03",
+      "bins": 4,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=1500.0:last=4.5",
+      "inputRows": 6,
+      "binSize": 0.5,
+      "inputSha256": "89015493dedc9f00ebd1619703406911f84015ec5e0eff916ffd0d988ed0cfd8",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=1500.0:last=4.0",
+      "inputRows": 6,
+      "binSize": 1.0,
+      "inputSha256": "8407ee5ff220497297b99d3bb035ec58c1713f5670bd95cc402c2c70c766085b",
+      "bins": 4,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=1500.0:last=4.5",
+      "inputRows": 6,
+      "binSize": 1.0,
+      "inputSha256": "c1bd23092fba86779eb9623a1fe1f00ca5d9154786ff493b99b575755fc8c5e4",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=1500.0:last=4.0",
+      "inputRows": 6,
+      "binSize": 0.1,
+      "inputSha256": "4490ab51a0788d237e32d7963fa0b664b229f1c9b9fbcef111a4460c32e5356c",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=1500.0:last=4.5",
+      "inputRows": 6,
+      "binSize": 0.1,
+      "inputSha256": "36974b5c878e99ac8ba0b093f9445a22768c172e6f319e62a3aad2885beeac5c",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=1500.0:last=4.0",
+      "inputRows": 6,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "246d2b5fc6cbb721730beb16ab3775ba6d645b2de557d93574526ec9a19828e0",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "edge:origin=1500.0:last=4.5",
+      "inputRows": 6,
+      "binSize": 0.003472222222222222,
+      "inputSha256": "58cba4e27a4cb32bb032f187ea0f36524fd64f65cb632743a668399cf4876239",
+      "bins": 5,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "missingness",
+      "inputRows": 5,
+      "binSize": 0.5,
+      "inputSha256": "248a1ad7f32cc54016ba7dd61ff04f7edc0a13150f3be5d5e76df4c58ba25ea6",
+      "bins": 3,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "missingness",
+      "inputRows": 5,
+      "binSize": 0.5,
+      "inputSha256": "6ce519bb69103e2e18812fae6ff37e7ef8f8108cac7344fa473a019ad0705419",
+      "bins": 3,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "missingness",
+      "inputRows": 5,
+      "binSize": 0.5,
+      "inputSha256": "313f1f64ead697d0abad814a68a13ff0e9b9c444a73687f83d8fbec37cd5b2bc",
+      "bins": 3,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "missingness",
+      "inputRows": 5,
+      "binSize": 0.5,
+      "inputSha256": "eb4155277d539bbf08b1f7df554bbc50190f7c19256c90e0d1c7a77795a5d71f",
+      "bins": 3,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "missingness",
+      "inputRows": 5,
+      "binSize": 0.5,
+      "inputSha256": "9f8e5d3179c2088631500f9067da3b9565bbfc7019a1957cd827d273da6722d7",
+      "bins": 3,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "missingness",
+      "inputRows": 5,
+      "binSize": 0.5,
+      "inputSha256": "ca14a468c5729c52a572ac11fe37f32df3474b5c271d69fd07b0985ebc494feb",
+      "bins": 3,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "missingness",
+      "inputRows": 5,
+      "binSize": 0.5,
+      "inputSha256": "7c231fb2a2e3768a923790558a5b36de00646fb1f144ed7710c28eb185db71d2",
+      "bins": 3,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "missingness",
+      "inputRows": 5,
+      "binSize": 0.5,
+      "inputSha256": "c8794fbc6f15b02be9e50c1540792f79085a9e9fc10edf9e86db43d45323d3ce",
+      "bins": 3,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "missingness",
+      "inputRows": 5,
+      "binSize": 0.5,
+      "inputSha256": "d4fd46c4a0ad642ccfb153ec5bb7350e7929bfc64fd234a2242059b3fa714b21",
+      "bins": 3,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "seeded:0",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "c1cc19d7f0f6ee749132dd904b7e3ccee86ab846b4589c881e197bc263cdb0a1",
+      "bins": 7,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.3877787807814457e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:1",
+      "inputRows": 200,
+      "binSize": 0.125,
+      "inputSha256": "3baed0fd6e5778d0ffa55bd1564f7909d7983a76094c62e135a76d9464fc4fc6",
+      "bins": 102,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:2",
+      "inputRows": 200,
+      "binSize": 0.03,
+      "inputSha256": "515aa88b92e29ef5e879f72c7d45ff2f3e72d0eb44ce6ed3c135e794f1c22980",
+      "bins": 379,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "seeded:3",
+      "inputRows": 200,
+      "binSize": 0.5,
+      "inputSha256": "a0fd006d5df8ea5c71c1941548bb31ec215e2c9b2343d774043f50a57ad9fd62",
+      "bins": 25,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.7755575615628914e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:4",
+      "inputRows": 200,
+      "binSize": 0.5,
+      "inputSha256": "66dac3460459811d4b66d843ca4ac2943231ba0517283eab0853cd961d1b8e39",
+      "bins": 24,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 4.440892098500626e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:5",
+      "inputRows": 200,
+      "binSize": 0.03,
+      "inputSha256": "0931d18c42425cb1f804d4223e2dbe0b7da5db60d2f836b97bc708b6acebc529",
+      "bins": 416,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.1102230246251565e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "seeded:6",
+      "inputRows": 200,
+      "binSize": 0.5,
+      "inputSha256": "323fc143d2a36c9146970b1da62b2726779fcf14e6b671ce1e9db432a9224988",
+      "bins": 26,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.3877787807814457e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:7",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "e0c5ccade199ef994e566ea788bf0b24b56b262cb75c33c1fb4057ad00d681d7",
+      "bins": 6,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:8",
+      "inputRows": 200,
+      "binSize": 0.03,
+      "inputSha256": "88a50b811b4811b92f606c7bfd371142b51a65e8da0645f89d7c060a02dbc6ac",
+      "bins": 385,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "seeded:9",
+      "inputRows": 200,
+      "binSize": 0.125,
+      "inputSha256": "86d392b382bc50068c3010eb30cdee9129663df83685d7c644fac49946e07181",
+      "bins": 98,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.7755575615628914e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:10",
+      "inputRows": 200,
+      "binSize": 0.125,
+      "inputSha256": "081ffb2a389a53a8712cc5523de4c3e4e299ec1fd189276242a414fbb55d5ef9",
+      "bins": 94,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 3.469446951953614e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:11",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "0743a4b77692999d9d686d508cd16f8957c1e155ffbf05a59c623afe968af8d2",
+      "bins": 7,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:12",
+      "inputRows": 200,
+      "binSize": 0.125,
+      "inputSha256": "4b97474f27b199d64f3843c56ddd6a305510f67ff53ea23a3c45d115c0c19623",
+      "bins": 96,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.3877787807814457e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:13",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "a354e52e32e1806a286726ecf6d5bbf1f54b9d8b7e458a48c7e14b558ba9a3ac",
+      "bins": 7,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 3.3306690738754696e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 5.204170427930421e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:14",
+      "inputRows": 200,
+      "binSize": 0.5,
+      "inputSha256": "a553bfcef99d897ac2ac3df7f00b51884a7f52a4379b0d15e538bd4cec65a029",
+      "bins": 25,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:15",
+      "inputRows": 200,
+      "binSize": 0.125,
+      "inputSha256": "0b9722219c91f729f304556a58a485995f108a2c7e6be23be2df1c3c1e59165c",
+      "bins": 102,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.3877787807814457e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:16",
+      "inputRows": 200,
+      "binSize": 0.125,
+      "inputSha256": "1cee39353d3da70b19666e6ab6f61027abe37005c06748984400c8a03b75a333",
+      "bins": 98,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:17",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "bcd31e041aaca29755bbd9840cce5d30ced1ae2f591b77c5c4a03d3571e85d30",
+      "bins": 6,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:18",
+      "inputRows": 200,
+      "binSize": 0.5,
+      "inputSha256": "de245a47995ae418e597f9a2488fa71017c2750656d44cf9f37b9c9c7f46a435",
+      "bins": 25,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.3877787807814457e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:19",
+      "inputRows": 200,
+      "binSize": 0.03,
+      "inputSha256": "1df41080f73b8165c7bf9cacb80003e19b123448c1a979f454986ccb9eefae56",
+      "bins": 386,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "seeded:20",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "89d2153620b8d63c62b42dbe5d87621f272e77d4a89c7c4e52d7e5ee4d14a755",
+      "bins": 6,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 3.3306690738754696e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:21",
+      "inputRows": 200,
+      "binSize": 0.5,
+      "inputSha256": "0d0a9b20a8959ed135a62e865ee939fe5f12816554382a9690bf376b3b069ea5",
+      "bins": 25,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.3877787807814457e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:22",
+      "inputRows": 200,
+      "binSize": 0.03,
+      "inputSha256": "3b4552db8f2e6d281bd1419e39bc586df8b7a017ab2bf37cf71bc3d5f94a1edc",
+      "bins": 416,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "seeded:23",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "4bcd520d0f4350cac8556ed3827175106356acedfdf4e784e4331ace5530028f",
+      "bins": 7,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 6.661338147750939e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:24",
+      "inputRows": 200,
+      "binSize": 0.03,
+      "inputSha256": "43c5b5eedc3cd16bf4454493f0576e3944d995c1cc51ea4885c8a2d478c67b1b",
+      "bins": 389,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.3877787807814457e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:25",
+      "inputRows": 200,
+      "binSize": 0.125,
+      "inputSha256": "5b38ca67bb764e4f1a3aeb68a890b85fbb871a7d50f3aa0a6f767bae39d360d3",
+      "bins": 97,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 3.469446951953614e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:26",
+      "inputRows": 200,
+      "binSize": 0.125,
+      "inputSha256": "fdb0a672dddf21f00672d8ce6c672b9d054179fa077ccf9e87f57fdf0c755214",
+      "bins": 92,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "seeded:27",
+      "inputRows": 200,
+      "binSize": 0.125,
+      "inputSha256": "ef0e42ba71e0cfafb14b7fcf8473a029ff47f9c4c2f8d4670a5abf3b5a622499",
+      "bins": 98,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.3877787807814457e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:28",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "02160462ba8a75937d4aef49fdcbbb93539ca494d76a4829acb4aeb35bc7e39f",
+      "bins": 7,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:29",
+      "inputRows": 200,
+      "binSize": 0.5,
+      "inputSha256": "68853af22534e8f0ffcf0af045ae554b1ae5f6b7dc09dc9e8277d400e700b433",
+      "bins": 24,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:30",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "77d7ca17d8b5383118b7355761f0ea3e453851cc753604fa66244533ba139d9f",
+      "bins": 6,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 3.3306690738754696e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.7755575615628914e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:31",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "35ab43d8c8a73fb2664a8685603b2d486df9229dc21ab12b8db08835272f636c",
+      "bins": 7,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 3.3306690738754696e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:32",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "594fad97118cda2d737ebea166e10ac39f53497e238ad122ef8f53b0972835ed",
+      "bins": 6,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "seeded:33",
+      "inputRows": 200,
+      "binSize": 0.125,
+      "inputSha256": "42796f3e8085dc7a357e4c6d4168881dbff446f37066c2b0ffbcc5a2d57b8406",
+      "bins": 96,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.7755575615628914e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:34",
+      "inputRows": 200,
+      "binSize": 0.125,
+      "inputSha256": "fcec15a4796ffb72801f790b9da60108986716bb4bfbf636d53925ac9de4a909",
+      "bins": 99,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 3.469446951953614e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:35",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "ce9e6c8761324f7cd6c4f54068739e6215441346da0bb6248856e20cebce76c5",
+      "bins": 7,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:36",
+      "inputRows": 200,
+      "binSize": 0.03,
+      "inputSha256": "dd9df515eac7d25a9a1f4841b4f0c34db71a52c2e00b46ee6eb539b12ba243ef",
+      "bins": 409,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "seeded:37",
+      "inputRows": 200,
+      "binSize": 0.5,
+      "inputSha256": "63d3d50d50ca457b5e4aa8ad3820470b1d1b53d23f1834b192648ce06adf07a8",
+      "bins": 24,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:38",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "c550da54ad98e431dd7d5e57175239eb97f2de18b17a64a7b8c3f5c1f858cea9",
+      "bins": 7,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:39",
+      "inputRows": 200,
+      "binSize": 0.5,
+      "inputSha256": "8cfa5be4137e6ad49b8563c3c4cf9378fc03b829c62ac295536de9ed40456acc",
+      "bins": 25,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.3877787807814457e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:40",
+      "inputRows": 200,
+      "binSize": 0.5,
+      "inputSha256": "0c6ecc675eba69528453314d579179bea5feb00ebe5f3c3b78a72f90189b20d5",
+      "bins": 24,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 4.440892098500626e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:41",
+      "inputRows": 200,
+      "binSize": 0.125,
+      "inputSha256": "d49cd7d13ef6606ab0019a84ea771ce813e1fe9f9c0b3a8baa625b0619ca0bbe",
+      "bins": 104,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:42",
+      "inputRows": 200,
+      "binSize": 0.03,
+      "inputSha256": "0d74469616ac0a3a5a47cb34ec21e057137147ba2ecf464254fec4054441d965",
+      "bins": 425,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 6.938893903907228e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:43",
+      "inputRows": 200,
+      "binSize": 0.03,
+      "inputSha256": "14ab6ca576356338586faa451b8e8d8fcd2c9f06cada81edd74af3d85a77d1d7",
+      "bins": 387,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.1102230246251565e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:44",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "d289d87ba5aa8477e0699def6c1b3085d0397e843065f34e55f857cf3d3628aa",
+      "bins": 7,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 3.469446951953614e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:45",
+      "inputRows": 200,
+      "binSize": 0.5,
+      "inputSha256": "039de558a970779b39daa3bbb91fb126494f26d45b14882394c1d056956e3e57",
+      "bins": 24,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.3877787807814457e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:46",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "f7c94494895ca369ee210f05fa95e520c0581ab1566dfb6ef9e0d6b9bd2e03b6",
+      "bins": 6,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:47",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "b2ef19918dac29056ebb949529badcf7e845c0be41efcff8f3332ded94d931ca",
+      "bins": 7,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:48",
+      "inputRows": 200,
+      "binSize": 0.03,
+      "inputSha256": "1cb0fb3570631a0a2f4b6507bfc60802d723e43b757c1aeed7b10a77a1e47214",
+      "bins": 399,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.1102230246251565e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "seeded:49",
+      "inputRows": 200,
+      "binSize": 0.03,
+      "inputSha256": "bf42a3ffc77e98677722691290c8b15504a2eba8aed5564f7e7b96bceea6d45b",
+      "bins": 403,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:50",
+      "inputRows": 200,
+      "binSize": 0.03,
+      "inputSha256": "8d2683ce9d0adc7b1c07c194d4bbf806ae4e8164c4125b4b081d99d004f317fa",
+      "bins": 407,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.1102230246251565e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "seeded:51",
+      "inputRows": 200,
+      "binSize": 0.03,
+      "inputSha256": "6adf790f09712ee0661cfb91002c02cb528793ace1771d0bedd1ab217d9e8f5c",
+      "bins": 399,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "seeded:52",
+      "inputRows": 200,
+      "binSize": 0.03,
+      "inputSha256": "e7deac57946a31e6a513643553d4805bfb9c11db54538d0bc548423b8efa060c",
+      "bins": 386,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "seeded:53",
+      "inputRows": 200,
+      "binSize": 0.5,
+      "inputSha256": "795310021986803a3055f853054021ecadcc3f81d428d0f57418100d9d1d6e30",
+      "bins": 23,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:54",
+      "inputRows": 200,
+      "binSize": 0.125,
+      "inputSha256": "70766f78a56822d6af865334b44bca362499cad41f17edc535946b82fc4414dd",
+      "bins": 98,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.3877787807814457e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:55",
+      "inputRows": 200,
+      "binSize": 0.03,
+      "inputSha256": "59621a3a5dcafcb9abe0dc2942b6869ac9282c14c641b6ecbb04dfb4a39783fd",
+      "bins": 421,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "seeded:56",
+      "inputRows": 200,
+      "binSize": 0.5,
+      "inputSha256": "3161c987ddfaa30d0fd8e4d1335672cdfac0a168037ac239d098765b3118c45b",
+      "bins": 24,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:57",
+      "inputRows": 200,
+      "binSize": 2.0,
+      "inputSha256": "33f7f8d000832161b38b3d16688ffd7e52fdb7155fe8fc4d732d191274cb65c4",
+      "bins": 6,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.3877787807814457e-17
+        }
+      }
+    },
+    {
+      "label": "seeded:58",
+      "inputRows": 200,
+      "binSize": 0.125,
+      "inputSha256": "25e00c1839c0ceadf79a61eeec43798000ddd0e029161fef4334c8febb3aa810",
+      "bins": 101,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "label": "seeded:59",
+      "inputRows": 200,
+      "binSize": 0.125,
+      "inputSha256": "eee09d77db1b5471a32acb75cc640d290ae6a40d41998b0e22fac49426f60f7b",
+      "bins": 101,
+      "fields": {
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "time": {
+          "status": "exact",
+          "maxAbsoluteDifference": 0.0
+        },
+        "flux": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 2.220446049250313e-16
+        },
+        "fluxError": {
+          "status": "within-tolerance",
+          "maxAbsoluteDifference": 1.734723475976807e-18
+        }
+      }
+    }
+  ]
+}

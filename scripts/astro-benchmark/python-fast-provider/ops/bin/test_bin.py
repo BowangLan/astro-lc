@@ -24,7 +24,7 @@ class BinKernelTests(unittest.TestCase):
 
     def test_real_extension_and_python_reference_cover_edges_and_missingness(self):
         self.assertTrue(bin_core.bin_lightcurve_core.__module__.startswith("fa_"))
-        self.assertEqual(bin_core.implementation_version(), "astro-lightcurve/0.1.0;astro-python/0.1.0")
+        self.assertEqual(bin_core.implementation_version(), "astro-lightcurve/0.2.0;astro-python/0.1.0")
         cases = [
             ([], [], None, [], 1.0),
             ([2.0], [7.0], None, [13], 1.0),
@@ -39,11 +39,11 @@ class BinKernelTests(unittest.TestCase):
             with self.subTest(args=args):
                 self.assert_columns_equal(bin_core.bin_lightcurve_core(*args), bin_core.python_bin_lightcurve_core(*args))
         b = bin_core.bin_lightcurve_core(*cases[3])
-        self.assertEqual(b["counts"], [2, 1, 0, 1])
-        self.assertEqual(b["memberOffsets"], [0, 2, 3, 3, 4])
+        self.assertEqual(b["counts"], [1, 2, 0, 1])
+        self.assertEqual(b["memberOffsets"], [0, 1, 3, 3, 4])
         self.assertEqual(b["memberSourceIndices"], [5, 8, 10, 12])
-        self.assertEqual(b["fluxError"][0], math.sqrt(12.5))
-        self.assertEqual(bin_core.bin_lightcurve_core(*cases[-1])["counts"], [3, 2])
+        self.assertEqual(b["fluxError"][0], 3.0)
+        self.assertEqual(bin_core.bin_lightcurve_core(*cases[-1])["counts"], [2, 3])
 
     def test_validation_and_storage_are_safe(self):
         for fn in (bin_core.bin_lightcurve_core, bin_core.python_bin_lightcurve_core):

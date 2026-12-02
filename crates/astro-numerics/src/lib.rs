@@ -5,6 +5,11 @@ pub mod blas;
 pub mod error;
 pub mod ieee754;
 pub mod lapack;
+#[cfg(feature = "native-accelerate")]
+pub mod native_accelerate;
+#[cfg(feature = "native-accelerate")]
+pub mod native_savgol;
+pub mod numpy_random;
 pub mod summation;
 
 pub use blas::{
@@ -14,9 +19,8 @@ pub use blas::{
     multiply_dense_row_major, multiply_dense_row_major_flat_cols,
     multiply_dense_row_major_flat_cols_into, multiply_dense_row_major_flat_rows,
     multiply_dense_row_major_flat_rows_into, multiply_dense_row_major_into,
-    multiply_fortran_matrices, multiply_fortran_matrices_flat,
-    multiply_fortran_matrices_flat_into, packed_dot64, packed_dot64_arr, schur_complement_update,
-    schur_complement_update_flat,
+    multiply_fortran_matrices, multiply_fortran_matrices_flat, multiply_fortran_matrices_flat_into,
+    packed_dot64, packed_dot64_arr, schur_complement_update, schur_complement_update_flat,
 };
 pub use error::NumericsError;
 pub use ieee754::{fma, fused_multiply_add};

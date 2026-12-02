@@ -8,7 +8,11 @@ use serde_json::{Map, Value};
 use std::borrow::Cow;
 use std::cmp::Ordering;
 
+#[cfg(feature = "native-accelerate")]
+use astro_numerics::native_savgol::SavgolFilter;
+
 /// Precomputed Savitzky-Golay filter data for a given `(window, order)`.
+#[cfg(not(feature = "native-accelerate"))]
 struct SavgolFilter {
     window: usize,
     half: usize,
@@ -24,6 +28,7 @@ struct SavgolFilter {
     beta: f64,
 }
 
+#[cfg(not(feature = "native-accelerate"))]
 impl SavgolFilter {
     fn new(window: usize, order: usize) -> Result<Self, String> {
         let half = (window - 1) / 2;
@@ -116,7 +121,12 @@ impl SavgolFilter {
     }
 
     /// Apply Savitzky-Golay filter to a contiguous segment `y` of length `>= self.window`.
-    fn apply_segment(&self, y: &[f64], out: &mut [f64], scratch: &mut Vec<f64>) {
+    fn apply_segment(
+        &self,
+        y: &[f64],
+        out: &mut [f64],
+        scratch: &mut Vec<f64>,
+    ) -> Result<(), String> {
         let size = y.len();
         let w = self.window;
         let half = self.half;
@@ -253,6 +263,7 @@ impl SavgolFilter {
                 out[j] = acc;
             }
         }
+        Ok(())
     }
 }
 
@@ -315,7 +326,44 @@ fn parse_int_option(
     Err(err_msg.to_string())
 }
 
+#[derive(Default, serde::Serialize)]
+pub struct FlattenTrace {
+    pub iterations: Vec<FlattenIterationTrace>,
+}
+
+#[derive(serde::Serialize)]
+pub struct FlattenIterationTrace {
+    pub rows: Vec<usize>,
+    pub segments: Vec<[usize; 2]>,
+    pub anchors: Vec<usize>,
+}
+
 pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<OpOutput, String> {
+    run_with_trace(dataset, options, None)
+}
+
+/// Optional observation of fit membership for independent differential tests.
+/// The normal production/benchmark path neither allocates nor returns a trace.
+pub fn run_with_trace(
+    dataset: &BenchmarkDataset,
+    options: &Map<String, Value>,
+    mut trace: Option<&mut FlattenTrace>,
+) -> Result<OpOutput, String> {
+    for key in options.keys() {
+        if !matches!(
+            key.as_str(),
+            "windowLength"
+                | "window_length"
+                | "polyorder"
+                | "iterations"
+                | "sigma"
+                | "breakTolerance"
+                | "break_tolerance"
+                | "random_seed"
+        ) {
+            return Err(format!("Unsupported flatten option: {key}."));
+        }
+    }
     let window_i64 = parse_int_option(
         options,
         "windowLength",
@@ -324,7 +372,9 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
         "Flatten window must be an odd integer between 3 and 1001 cadences.",
     )?;
     if window_i64 < 3 || window_i64 % 2 != 1 || window_i64 > 1001 {
-        return Err("Flatten window must be an odd integer between 3 and 1001 cadences.".to_string());
+        return Err(
+            "Flatten window must be an odd integer between 3 and 1001 cadences.".to_string(),
+        );
     }
     let window = window_i64 as usize;
 
@@ -392,10 +442,7 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
         .ok_or_else(|| "This operation requires dataset.flux.".to_string())?;
     if flux_arr.len() != n
         || dataset.source_indices.len() != n
-        || dataset
-            .flux_error
-            .as_ref()
-            .is_some_and(|fe| fe.len() != n)
+        || dataset.flux_error.as_ref().is_some_and(|fe| fe.len() != n)
     {
         return Err("Flux columns must have matching lengths.".to_string());
     }
@@ -425,24 +472,57 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
 
     // Global initial outlier clip
     let mut scratch = Vec::with_capacity(n);
+    #[cfg(not(feature = "native-accelerate"))]
     let mut global_sum = 0.0f64;
     for &v in flux.iter() {
         if v.is_finite() {
             scratch.push(v);
-            global_sum += v;
+            #[cfg(not(feature = "native-accelerate"))]
+            {
+                global_sum += v;
+            }
         }
     }
     if scratch.is_empty() {
         return Err("No finite samples remain for flattening.".to_string());
     }
     let finite_len = scratch.len() as f64;
+    #[cfg(feature = "native-accelerate")]
+    let global_mean = {
+        // np.nanstd replaces NaNs with zero before its contiguous reduction;
+        // retain their positions in the pairwise tree rather than compacting.
+        let values: Vec<f64> = flux
+            .iter()
+            .map(|&v| if v.is_nan() { 0.0 } else { v })
+            .collect();
+        astro_numerics::pairwise_sum(&values) / finite_len
+    };
+    #[cfg(not(feature = "native-accelerate"))]
     let global_mean = global_sum / finite_len;
-    let mut global_var = 0.0f64;
-    for &v in &scratch {
-        let d = v - global_mean;
-        global_var = d.mul_add(d, global_var);
-    }
-    let global_std = (global_var / finite_len).sqrt();
+    #[cfg(feature = "native-accelerate")]
+    let global_std = {
+        let squared: Vec<f64> = flux
+            .iter()
+            .map(|&v| {
+                if v.is_nan() {
+                    0.0
+                } else {
+                    let d = v - global_mean;
+                    d * d
+                }
+            })
+            .collect();
+        (astro_numerics::pairwise_sum(&squared) / finite_len).sqrt()
+    };
+    #[cfg(not(feature = "native-accelerate"))]
+    let global_std = {
+        let mut global_var = 0.0f64;
+        for &v in &scratch {
+            let d = v - global_mean;
+            global_var = d.mul_add(d, global_var);
+        }
+        (global_var / finite_len).sqrt()
+    };
     let global_center = median_in_place(&mut scratch);
     let global_thresh = sigma * global_std;
 
@@ -487,9 +567,13 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
 
         fitted.resize(m, 0.0);
         let mut segment_start = 0usize;
+        let mut trace_segments = trace.as_ref().map(|_| Vec::new());
         for end in 1..=m {
             if end < m && !(time[rows[end]] - time[rows[end - 1]] > gap_limit) {
                 continue;
+            }
+            if let Some(segments) = trace_segments.as_mut() {
+                segments.push([segment_start, end]);
             }
             let size = end - segment_start;
             if size < window || (size as f64) < break_tolerance {
@@ -502,27 +586,49 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
                     &rows_flux[segment_start..end],
                     &mut fitted[segment_start..end],
                     &mut scratch,
-                );
+                )?;
             }
             segment_start = end;
         }
 
         // Reuse `scratch` for residuals.
         scratch.clear();
+        #[cfg(not(feature = "native-accelerate"))]
         let mut res_sum = 0.0f64;
         for j in 0..m {
             let r = rows_flux[j] - fitted[j];
             scratch.push(r);
-            res_sum += r;
+            #[cfg(not(feature = "native-accelerate"))]
+            {
+                res_sum += r;
+            }
         }
+        #[cfg(not(feature = "native-accelerate"))]
         let inv_m = 1.0 / (m as f64);
+        #[cfg(feature = "native-accelerate")]
+        let res_mean = astro_numerics::pairwise_sum(&scratch) / m as f64;
+        #[cfg(not(feature = "native-accelerate"))]
         let res_mean = res_sum * inv_m;
-        let mut res_var = 0.0f64;
-        for &r in &scratch {
-            let d = r - res_mean;
-            res_var = d.mul_add(d, res_var);
-        }
-        let res_std = (res_var * inv_m).sqrt();
+        #[cfg(feature = "native-accelerate")]
+        let res_std = {
+            let squared: Vec<f64> = scratch
+                .iter()
+                .map(|&r| {
+                    let d = r - res_mean;
+                    d * d
+                })
+                .collect();
+            (astro_numerics::pairwise_sum(&squared) / m as f64).sqrt()
+        };
+        #[cfg(not(feature = "native-accelerate"))]
+        let res_std = {
+            let mut res_var = 0.0f64;
+            for &r in &scratch {
+                let d = r - res_mean;
+                res_var = d.mul_add(d, res_var);
+            }
+            (res_var * inv_m).sqrt()
+        };
         let clip_thresh = sigma * res_std + 1e-14;
 
         anchors.clear();
@@ -541,6 +647,13 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
             );
         }
 
+        if let Some(observation) = trace.as_mut() {
+            observation.iterations.push(FlattenIterationTrace {
+                rows: rows.clone(),
+                segments: trace_segments.take().unwrap_or_default(),
+                anchors: anchors.iter().map(|&j| rows[j]).collect(),
+            });
+        }
         if !changed || iteration + 1 == iterations {
             break;
         }
@@ -593,11 +706,7 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
             .zip(trend.iter())
             .map(|(&e, &t)| (e as f64) / t)
             .collect(),
-        Some(FloatArray::F64(fe)) => fe
-            .iter()
-            .zip(trend.iter())
-            .map(|(&e, &t)| e / t)
-            .collect(),
+        Some(FloatArray::F64(fe)) => fe.iter().zip(trend.iter()).map(|(&e, &t)| e / t).collect(),
         None => vec![f64::NAN; n],
     };
 
@@ -670,10 +779,18 @@ mod tests {
                 continue;
             }
             if a == 0.0 && e == 0.0 {
-                assert_eq!(a.to_bits(), e.to_bits(), "{name}[{i}]: signed zero mismatch");
+                assert_eq!(
+                    a.to_bits(),
+                    e.to_bits(),
+                    "{name}[{i}]: signed zero mismatch"
+                );
             }
             let abs_diff = (a - e).abs();
-            let rel_diff = if e != 0.0 { abs_diff / e.abs() } else { abs_diff };
+            let rel_diff = if e != 0.0 {
+                abs_diff / e.abs()
+            } else {
+                abs_diff
+            };
             if abs_diff > max_abs {
                 max_abs = abs_diff;
             }
@@ -721,7 +838,8 @@ mod tests {
             }
         }
         let dataset = decode_dataset(&ds_json).unwrap();
-        let run_json: Value = serde_json::from_str(&fs::read_to_string(&run_path).unwrap()).unwrap();
+        let run_json: Value =
+            serde_json::from_str(&fs::read_to_string(&run_path).unwrap()).unwrap();
         let results = run_json["results"].as_array().unwrap();
 
         let cases = [
@@ -767,6 +885,7 @@ mod tests {
         }
     }
 
+    #[cfg(not(feature = "native-accelerate"))]
     #[test]
     fn flatten_savgol_sliding_matches_direct_convolution_across_orders() {
         let n = 1024usize;
@@ -781,7 +900,9 @@ mod tests {
                 let filter = SavgolFilter::new(window, order).unwrap();
                 let mut fast_out = vec![0.0; n];
                 let mut scratch = Vec::new();
-                filter.apply_segment(&y, &mut fast_out, &mut scratch);
+                filter
+                    .apply_segment(&y, &mut fast_out, &mut scratch)
+                    .unwrap();
 
                 // Compute reference center kernel directly from q_basis
                 let half = (window - 1) / 2;

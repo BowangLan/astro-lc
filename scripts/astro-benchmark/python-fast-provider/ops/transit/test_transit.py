@@ -46,8 +46,23 @@ class TransitKernelTests(unittest.TestCase):
         self.assert_nested_equal(actual, transit_core.python_transit_from_flattened_core(*args))
         self.assertEqual(len(actual["masked"]["flux"]), 102)
         self.assertEqual(len(actual["clipped"]["flux"]), 98)
-        self.assertEqual(actual["binned"]["memberSourceIndices"], actual["folded"]["sourceIndices"])
-        self.assertEqual(sum(actual["binned"]["counts"]), 98)
+        # Astropy can omit cadences beyond its reconstructed final floating
+        # boundary. Validate actual native grouping rather than assume every
+        # folded cadence belongs to a bin.
+        import astropy.units as u
+        from astropy.time import TimeDelta
+        import lightkurve as lk
+        import numpy as np
+        from transit_reference import native_bin_columns
+        folded = actual["folded"]
+        reference = lk.LightCurve(time=TimeDelta(folded["time"], format="jd"),
+                                  flux=folded["flux"], flux_err=folded["fluxError"])
+        reference["source_index"] = folded["sourceIndices"]
+        binned = reference.bin(time_bin_size=.1 * u.day)
+        expected_bins = native_bin_columns(reference, binned)
+        for key in ("counts", "memberOffsets", "memberSourceIndices"):
+            np.testing.assert_array_equal(actual["binned"][key], expected_bins[key])
+        self.assertEqual(sum(actual["binned"]["counts"]), len(expected_bins["memberSourceIndices"]))
         for original, source in zip(actual["folded"]["originalTime"], actual["folded"]["sourceIndices"]):
             self.assertEqual(original, source - 1000)
 

@@ -10,12 +10,14 @@
  */
 use crate::ops::OpOutput;
 use crate::protocol::{BenchmarkDataset, FloatArray, PixelFrames};
+use astro_numerics::numpy_random::NumpyMt19937;
+#[cfg(not(feature = "native-accelerate"))]
+use astro_numerics::{factor_lu_flat, solve_lu_factors};
 use astro_numerics::{
-    factor_lu_flat, fma, multiply_dense_column_major_flat_into, multiply_dense_column_major_into,
+    fma, multiply_dense_column_major_flat_into, multiply_dense_column_major_into,
     multiply_dense_matrices_flat, multiply_dense_row_major_flat_rows,
     multiply_dense_row_major_flat_rows_into, multiply_dense_row_major_into,
     multiply_fortran_matrices_flat, pairwise_sum, pairwise_sum_f32, solve_dense_linear_system_flat,
-    solve_lu_factors,
 };
 use serde_json::{Map, Value};
 use std::collections::{HashSet, VecDeque};
@@ -183,13 +185,6 @@ fn float32_population_std(values: &[f64]) -> f64 {
     fround(fround(pairwise_sum_f32(&squares) / (len as f64)).sqrt())
 }
 
-fn quantile_linear(sorted: &[f64], probability: f64) -> f64 {
-    let position = ((sorted.len() - 1) as f64) * probability;
-    let low = position.floor() as usize;
-    let high = position.ceil() as usize;
-    sorted[low] + (sorted[high] - sorted[low]) * (position - (low as f64))
-}
-
 fn quantile_from_sorted_lerp(sorted: &[f64], probability: f64) -> f64 {
     if sorted.is_empty() {
         return f64::NAN;
@@ -210,52 +205,6 @@ fn quantile_from_sorted_lerp(sorted: &[f64], probability: f64) -> f64 {
 // ---------------------------------------------------------------------------
 // MT19937 NumPy RandomState uniform generator
 // ---------------------------------------------------------------------------
-
-struct NumpyMt19937 {
-    state: [u32; 624],
-    index: usize,
-}
-
-impl NumpyMt19937 {
-    fn new(seed: u32) -> Self {
-        let mut state = [0u32; 624];
-        state[0] = seed;
-        for i in 1..624 {
-            let prev = state[i - 1];
-            state[i] = 1812433253u32
-                .wrapping_mul(prev ^ (prev >> 30))
-                .wrapping_add(i as u32);
-        }
-        Self { state, index: 624 }
-    }
-
-    #[inline]
-    fn next_u32(&mut self) -> u32 {
-        if self.index >= 624 {
-            for i in 0..624 {
-                let bits =
-                    (self.state[i] & 0x8000_0000) | (self.state[(i + 1) % 624] & 0x7fff_ffff);
-                let mag = if (bits & 1) != 0 { 0x9908_b0df } else { 0 };
-                self.state[i] = self.state[(i + 397) % 624] ^ (bits >> 1) ^ mag;
-            }
-            self.index = 0;
-        }
-        let mut word = self.state[self.index];
-        self.index += 1;
-        word ^= word >> 11;
-        word ^= (word << 7) & 0x9d2c_5680;
-        word ^= (word << 15) & 0xefc6_0000;
-        word ^= word >> 18;
-        word
-    }
-
-    #[inline]
-    fn next_f64(&mut self) -> f64 {
-        let a = (self.next_u32() >> 5) as f64;
-        let b = (self.next_u32() >> 6) as f64;
-        (a * 67108864.0 + b) / 9007199254740992.0
-    }
-}
 
 // ---------------------------------------------------------------------------
 // PCA QR, LQ, Bidiagonal factorization, Bidiagonal SVD, General SVD
@@ -458,6 +407,7 @@ fn pca_qr_factorization(input: &FlatMatrix) -> Option<PcaQrResult> {
 }
 
 /// Fallback Householder QR (thin Q) for shapes outside `pca_qr_factorization`'s exact domain.
+#[cfg(not(feature = "native-accelerate"))]
 fn fallback_qr_orthogonal(input: &FlatMatrix) -> FlatMatrix {
     let m = input.rows;
     let n = input.cols;
@@ -516,6 +466,14 @@ fn pca_orthogonal_matrix(input: &FlatMatrix) -> FlatMatrix {
     if let Some(qr) = pca_qr_factorization(input) {
         qr.orthogonal
     } else {
+        #[cfg(feature = "native-accelerate")]
+        return FlatMatrix::from_data(
+            input.rows,
+            input.cols,
+            astro_numerics::native_accelerate::orthogonal_q(&input.data, input.rows, input.cols)
+                .expect("validated native QR input"),
+        );
+        #[cfg(not(feature = "native-accelerate"))]
         fallback_qr_orthogonal(input)
     }
 }
@@ -1705,6 +1663,7 @@ fn pca_bidiagonal_svd_2x2(f: f64, g: f64, h: f64) -> ([[f64; 2]; 2], [[f64; 2]; 
 }
 
 /// General thin SVD fallback (one-sided Jacobi on tall/square, auto-transposing wide matrices).
+#[cfg(not(feature = "native-accelerate"))]
 fn fallback_svd(input: &FlatMatrix) -> PcaSvdResult {
     if input.rows < input.cols {
         let t = input.transpose();
@@ -1843,6 +1802,19 @@ fn pca_svd(input: &FlatMatrix) -> PcaSvdResult {
     if let Some(general) = pca_general_svd(input) {
         return general;
     }
+    #[cfg(feature = "native-accelerate")]
+    {
+        let (u, diagonal, vt) =
+            astro_numerics::native_accelerate::thin_svd(&input.data, input.rows, input.cols)
+                .expect("validated native PCA SVD input");
+        let k = diagonal.len();
+        return PcaSvdResult {
+            left_singular_vectors: FlatMatrix::from_data(input.rows, k, u),
+            right_singular_vectors: FlatMatrix::from_data(k, input.cols, vt).transpose(),
+            diagonal,
+        };
+    }
+    #[cfg(not(feature = "native-accelerate"))]
     fallback_svd(input)
 }
 
@@ -2871,93 +2843,64 @@ fn multiply_columns_sparse(
     }
 }
 
-fn cholesky_lower(mat: &FlatMatrix) -> Option<FlatMatrix> {
-    let n = mat.rows;
-    let mut l = FlatMatrix::zeros(n, n);
-    for j in 0..n {
-        let mut d = 0.0_f64;
-        for k in 0..j {
-            let mut s = 0.0_f64;
-            for i in 0..k {
-                s += l.get(k, i) * l.get(j, i);
-            }
-            let val = (mat.get(j, k) - s) / l.get(k, k);
-            l.set(j, k, val);
-            d += val * val;
-        }
-        let diag = mat.get(j, j) - d;
-        if !(diag > 0.0) {
-            return None;
-        }
-        l.set(j, j, diag.sqrt());
-    }
-    Some(l)
-}
-
 fn model_uncertainty(
     design_row_major: &[f64],
     coefficients: &[f64],
     precision: &[f64],
     rows: usize,
-    seed: Option<i32>,
+    rng: &mut NumpyMt19937,
     sparse: bool,
 ) -> Result<Vec<f64>, String> {
     let k = coefficients.len();
-    let lu = factor_lu_flat(precision, k)
-        .map_err(|e| format!("PLD precision LU factorization failed: {e}"))?;
-    let mut cov = FlatMatrix::zeros(k, k);
-    let mut rhs = vec![0.0_f64; k];
-    for j in 0..k {
-        rhs.fill(0.0);
-        rhs[j] = 1.0;
-        let col = solve_lu_factors(&lu, &rhs)
-            .map_err(|e| format!("PLD precision inversion failed: {e}"))?;
-        for i in 0..k {
-            cov.set(i, j, col[i]);
-        }
-    }
-    for i in 0..k {
-        for j in 0..i {
-            let v = (cov.get(i, j) + cov.get(j, i)) / 2.0;
-            cov.set(i, j, v);
-            cov.set(j, i, v);
-        }
-    }
-    let transform = if let Some(l) = cholesky_lower(&cov) {
-        l
-    } else {
-        let svd = fallback_svd(&cov);
-        let mut t = svd.right_singular_vectors.clone();
-        for i in 0..t.rows {
-            for j in 0..t.cols {
-                let s = svd.diagonal[j].max(0.0).sqrt();
-                t.set(i, j, svd.right_singular_vectors.get(i, j) * s);
+    #[cfg(feature = "native-accelerate")]
+    let sampler = {
+        let covariance = astro_numerics::native_accelerate::inverse(precision, k)?;
+        astro_numerics::native_accelerate::MultivariateNormal::new(coefficients, &covariance)?
+    };
+    #[cfg(not(feature = "native-accelerate"))]
+    let transform = {
+        let lu = factor_lu_flat(precision, k)
+            .map_err(|e| format!("PLD precision LU factorization failed: {e}"))?;
+        let mut cov = FlatMatrix::zeros(k, k);
+        let mut rhs = vec![0.0_f64; k];
+        for j in 0..k {
+            rhs.fill(0.0);
+            rhs[j] = 1.0;
+            let col = solve_lu_factors(&lu, &rhs)
+                .map_err(|e| format!("PLD precision inversion failed: {e}"))?;
+            for i in 0..k {
+                cov.set(i, j, col[i]);
             }
         }
-        t
-    };
-
-    let mut state: u32 = seed.unwrap_or(0) as u32;
-    let mut next_u = || -> f64 {
-        state = state.wrapping_add(0x6d2b_79f5);
-        let mut value = (state ^ (state >> 15)).wrapping_mul(1 | state);
-        value = (value.wrapping_add((value ^ (value >> 7)).wrapping_mul(61 | value))) ^ value;
-        ((value ^ (value >> 14)) as f64) / 4294967296.0
-    };
-    let mut next_normal = || -> f64 {
-        let u1 = next_u().max(f64::from_bits(1)); // Number.MIN_VALUE = 5e-324
-        let u2 = next_u();
-        (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos()
+        // RandomState.multivariate_normal uses SVD, not a Cholesky factor. Its
+        // standard normal stream continues after randomized PCA; resetting a second
+        // RNG changes the sampled error estimate even with the same public seed.
+        let svd = pca_svd(&cov);
+        let mut transform = svd.right_singular_vectors;
+        for j in 0..k {
+            let scale = svd.diagonal[j].sqrt();
+            for i in 0..k {
+                transform.set(i, j, transform.get(i, j) * scale);
+            }
+        }
+        transform
     };
 
     let mut samples: Vec<Vec<f64>> = (0..rows).map(|_| Vec::with_capacity(100)).collect();
+    #[cfg(not(feature = "native-accelerate"))]
     let mut noise = vec![0.0_f64; k];
     let mut weights = vec![0.0_f64; k];
     let mut model = vec![0.0_f64; rows];
     for _ in 0..100 {
+        #[cfg(not(feature = "native-accelerate"))]
         for v in noise.iter_mut() {
-            *v = next_normal();
+            *v = rng.next_normal();
         }
+        #[cfg(feature = "native-accelerate")]
+        {
+            weights = sampler.sample(rng)?;
+        }
+        #[cfg(not(feature = "native-accelerate"))]
         for i in 0..k {
             let mut val = coefficients[i];
             for j in 0..k {
@@ -2977,10 +2920,10 @@ fn model_uncertainty(
     let mut out = Vec::with_capacity(rows);
     for mut s in samples {
         s.sort_by(|a, b| a.total_cmp(b));
-        let center = quantile_linear(&s, 0.5);
+        let center = (s[49] + s[50]) / 2.0;
         out.push(
-            ((quantile_linear(&s, 0.16) - center).abs()
-                + (quantile_linear(&s, 0.84) - center).abs())
+            ((quantile_from_sorted_lerp(&s, 0.16) - center).abs()
+                + (quantile_from_sorted_lerp(&s, 0.84) - center).abs())
                 / 2.0,
         );
     }
@@ -3025,11 +2968,11 @@ fn opt_usize_nullable(options: &Map<String, Value>, key: &str) -> Result<Option<
     }
 }
 
-fn opt_bool_nullable(options: &Map<String, Value>, key: &str) -> Option<bool> {
+fn opt_bool_nullable(options: &Map<String, Value>, key: &str) -> Result<Option<bool>, String> {
     match options.get(key) {
-        None | Some(Value::Null) => None,
-        Some(Value::Bool(b)) => Some(*b),
-        _ => None,
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Bool(b)) => Ok(Some(*b)),
+        _ => Err(format!("PLD option {key} must be a boolean or null.")),
     }
 }
 
@@ -3047,6 +2990,29 @@ fn opt_f64(options: &Map<String, Value>, key: &str, default: f64) -> Result<f64,
 // ---------------------------------------------------------------------------
 
 pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<OpOutput, String> {
+    const ALLOWED_OPTIONS: &[&str] = &[
+        "aperturePixels",
+        "pld_order",
+        "pca_components",
+        "spline_n_knots",
+        "spline_degree",
+        "niters",
+        "sigma",
+        "pld_aperture_mask",
+        "background_aperture_mask",
+        "normalize_background_pixels",
+        "sparse",
+        "restore_trend",
+        "propagate_errors",
+        "random_seed",
+        "cadence_mask",
+    ];
+    if let Some(key) = options
+        .keys()
+        .find(|key| !ALLOWED_OPTIONS.contains(&key.as_str()))
+    {
+        return Err(format!("Unsupported PLD option: {key}."));
+    }
     let frames = dataset
         .pixel_frames
         .as_ref()
@@ -3217,13 +3183,19 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
     )?;
 
     let normalize_background =
-        opt_bool_nullable(options, "normalize_background_pixels").unwrap_or(is_k2);
-    let sparse = opt_bool_nullable(options, "sparse").unwrap_or(false);
-    let restore_trend = opt_bool_nullable(options, "restore_trend").unwrap_or(true);
-    let propagate_errors = opt_bool_nullable(options, "propagate_errors").unwrap_or(false);
-    let random_seed_opt = options.get("random_seed").and_then(|v| v.as_i64());
-    let random_seed = random_seed_opt.unwrap_or(42) as i32;
-    let mut pca_rng = NumpyMt19937::new(random_seed as u32);
+        opt_bool_nullable(options, "normalize_background_pixels")?.unwrap_or(is_k2);
+    let sparse = opt_bool_nullable(options, "sparse")?.unwrap_or(false);
+    let restore_trend = opt_bool_nullable(options, "restore_trend")?.unwrap_or(true);
+    let propagate_errors = opt_bool_nullable(options, "propagate_errors")?.unwrap_or(false);
+    let random_seed = match options.get("random_seed") {
+        None | Some(Value::Null) => 42,
+        Some(value) => value
+            .as_u64()
+            .filter(|seed| *seed <= u32::MAX as u64)
+            .ok_or("PLD random_seed must be an integer in 0..=4294967295.")?
+            as u32,
+    };
+    let mut pca_rng = NumpyMt19937::new(random_seed);
 
     let background_divisor: Option<Vec<f64>> = if normalize_background {
         let mut divs = Vec::with_capacity(n_retained);
@@ -3456,7 +3428,7 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
             &coefficients,
             &precision_buf,
             n_retained,
-            random_seed_opt.map(|s| s as i32),
+            &mut pca_rng,
             sparse,
         )?
     } else {
@@ -3500,6 +3472,22 @@ mod tests {
         let mut rng = NumpyMt19937::new(42);
         assert_eq!(rng.next_f64(), 0.3745401188473625);
         assert_eq!(rng.next_f64(), 0.9507143064099162);
+    }
+
+    #[test]
+    fn numpy_gaussian_stream_and_cached_state_match() {
+        let mut rng = NumpyMt19937::new(42);
+        let expected = [
+            0.4967141530112327,
+            -0.13826430117118466,
+            0.6476885381006925,
+            1.5230298564080254,
+            -0.23415337472333597,
+            -0.23413695694918055,
+        ];
+        for value in expected {
+            assert_eq!(rng.next_normal(), value);
+        }
     }
 
     fn repo_root() -> PathBuf {

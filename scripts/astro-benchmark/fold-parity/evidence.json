@@ -1,0 +1,3612 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-02T20:36:39.047184+00:00",
+  "completedAt": "2026-12-02T20:36:41.096794+00:00",
+  "scope": "LightCurve.fold default centered linear-day phase; finite float64 times; positive finite period whose seconds conversion is finite; finite explicit epoch; stable phase sorting and aligned original columns; optional errors preserved",
+  "environment": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "lightkurve": "2.6.0",
+    "astropy": "8.0.3",
+    "numpy": "2.5.5",
+    "kernel": "astro-lightcurve/0.2.0;astro-python/0.1.0"
+  },
+  "sources": [
+    {
+      "id": "kepler-lc",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AKEPLER%2Furl%2Fmissions%2Fkepler%2Flightcurves%2F0047%2F004758604%2Fkplr004758604-2009131105131_llc.fits",
+      "sha256": "d3a7e0e06ebf7ef701a191c96d9dd31014d2c518a09598fe1085d14a2115b5ab"
+    },
+    {
+      "id": "k2-lc",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3AK2%2Furl%2Fmissions%2Fk2%2Flightcurves%2Fc6%2F212700000%2F79000%2Fktwo212779596-c06_llc.fits",
+      "sha256": "3d6e56f744aaba7d227856938343d8da346600e396778ce1147352fa27ef097e"
+    },
+    {
+      "id": "tess-lc",
+      "url": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast%3ATESS%2Fproduct%2Ftess2018234235059-s0002-0000000307210830-0121-s_lc.fits",
+      "sha256": "516d3ee2210ba33214026ac1255d06e112723c6053f5a33872f457b0526ba8d4"
+    }
+  ],
+  "selection": "Every finite TIME row, stable ascending for real curves; SAP/PDC measurements unchanged and promoted to float64; no quality filtering or subsampling",
+  "seed": 20261202,
+  "acceptance": "Exact numerical equality for phases, original times, flux, supplied errors and source indices; optional absent errors remain None versus native all-NaN default",
+  "sourceHashes": {
+    "crates/astro-lightcurve/src/fold_input.rs": "20700ea9b89f7b832dbf8172e944accfc7fd71210bacf69b090a097a5984f98f",
+    "crates/astro-lightcurve/src/bin.rs": "a1deaade87ad6c890d64fdbf39b67300ead986dfd1c5a363b33bfc13509a04b9",
+    "crates/astro-python/src/lib.rs": "afc9dc80a3436972d39631f720bb6a57eac1150347f4c127a0a89a0fcf03cda5",
+    "apps/web/src/lib/lightcurve/fold/fold-lightcurve.ts": "44f3e30ad830ea66d86111d8c00c26c73e7a833f636909e615c99bf594ee851d",
+    "apps/web/src/lib/lightcurve/fold/fold-time-arithmetic.ts": "0f90e8d798d1c1c591a4696bfeb71d6ea80411644eaca95875cc0d835af9fb47"
+  },
+  "bindingBinarySha256": "558914d9a035e85f4feae02590e3412190b887fe2aef76ebe798e5117905316e",
+  "cargoLockSha256": "472af587fb68fe2a312d7f28df665a15518a821c2a62f08e21e169d09787e7be",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "testSourceSha256": "237a1ab1e81df929de10e565836a2464beded20573bdc11e17d1e7ee0e0d6686",
+  "cases": [
+    {
+      "label": "distinct-parts-identical-float64",
+      "inputRows": 2,
+      "period": 2.713,
+      "epoch": 1.1,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "bdaf3983025605af35679aa5035a1b8031b69f9455752ad17819b89441245fa5",
+      "phaseSha256": "92f78c83339ebe4b2020af57a86ed995ce379404ba75e47566e52d2e63929ddd",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "empty-explicit-epoch",
+      "inputRows": 0,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "phaseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "edges:0.001:-1000.0",
+      "inputRows": 164,
+      "period": 0.001,
+      "epoch": -1000.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "3631af0f6d1d4ab10f8297a74cb34f98e5aacb33d4dc2f5e82b5165036087617",
+      "phaseSha256": "3811c7faeb2934d5ed753fbb9e09ccb255dc5dfbdf2b797277cc0ff47b681217",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:0.001:0.0",
+      "inputRows": 164,
+      "period": 0.001,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "322024b65969274d20a268e2d730cc6a6c27c6f454444450bfe8ea87be83de1e",
+      "phaseSha256": "f8c2ca7aa9a6d7838de63738cc0f6078ee604b92ba5075d1a94bcf873cc1b330",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:0.001:1300.0",
+      "inputRows": 164,
+      "period": 0.001,
+      "epoch": 1300.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "b8a4c8623441c7025111cb7e3099d52c025e1ee1ca24f715a1c54fbaa76c6f7b",
+      "phaseSha256": "b584f6ec19e102cc98e74c8fb6fb0d91b9076cfde0581c77d19f0a57ea50b837",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:0.001:1000000.0",
+      "inputRows": 164,
+      "period": 0.001,
+      "epoch": 1000000.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "e9a265ecf4c088de61d74feea5659823e090378987986c4e514af3d614c465ba",
+      "phaseSha256": "803bd197d59e7a47f8c8238706d2aee0567a671583167855e682bb87edb28bde",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:0.1:-1000.0",
+      "inputRows": 164,
+      "period": 0.1,
+      "epoch": -1000.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "df7ee54bd3041ee4853a9808b3af5f9ca586d64d8c1471c3d9ef7cfeed87cf42",
+      "phaseSha256": "d8fd5d633259e25a6b165435577870579385bc3f196d95100f17d9a62c16130e",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:0.1:0.0",
+      "inputRows": 164,
+      "period": 0.1,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "d7ddd87c2b8370f1df23dad140f162d9359b53b6ff5498a099aa54feb9cd5f9b",
+      "phaseSha256": "17d2cc2d2a510ddd85a863f65a04f21b2add7ce0fd24a6a76dcac357105b5456",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:0.1:1300.0",
+      "inputRows": 164,
+      "period": 0.1,
+      "epoch": 1300.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "fd3ec9aff0b8e5f5a30a5f3dd8e4a7a4e441adcc89f1f243f6df8e8091a260b6",
+      "phaseSha256": "41ebf655b1da309ed54340ce40446d7ebb97fbeb101e0fc383aad0dacfa634a7",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:0.1:1000000.0",
+      "inputRows": 164,
+      "period": 0.1,
+      "epoch": 1000000.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "e1a7351d3f694d13af16d986e16920971204073fad03a2f0a526ac598a0a9e16",
+      "phaseSha256": "44673b28fd36d2f0e880a3b38ae09225450ad6800f94301dc287a9fd369a2fd4",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:0.5:-1000.0",
+      "inputRows": 164,
+      "period": 0.5,
+      "epoch": -1000.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "71054f223bc9c93d10eee532b4a85f42730e157524fbb466d8ea23f2f6c5ba73",
+      "phaseSha256": "8f54a9377b177f4b651d1d1e457245675ae21091929e6452b02e7c6fe4324224",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:0.5:0.0",
+      "inputRows": 164,
+      "period": 0.5,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "9df9bcdc3693d3f08273ab43f4a8c3a62d39e0819a11d8ce1e5d8d02a8b38d26",
+      "phaseSha256": "5a7d33a54754ed571589e26765abbe6378883a66f1594c6fe4af20da1bb798df",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:0.5:1300.0",
+      "inputRows": 164,
+      "period": 0.5,
+      "epoch": 1300.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "cd08e9ec0117a619d652384959736520d351d05c903c74294a10c62662d8fed9",
+      "phaseSha256": "5e9cec20705c665ac1ad1c358bc6d7608a2e0dc3eb4f3e76ae43cc865cac9266",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:0.5:1000000.0",
+      "inputRows": 164,
+      "period": 0.5,
+      "epoch": 1000000.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "cb93eb0adb35f19ef3b22870c8f14b05039c4e04629e6711364e95fd97d47799",
+      "phaseSha256": "860d9263e026bb15ff797539a6a7fb549c2a38bc832b6fe99bdc2d2413f27589",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:1.0:-1000.0",
+      "inputRows": 164,
+      "period": 1.0,
+      "epoch": -1000.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "6b20f4620ff630a89f895b4f9a36eb62768fe63e812d0678d8b4ab2b14423ce4",
+      "phaseSha256": "f4aa1a63dc93c3dc90630ebb3a754c9ae7cd563ea7939bcd2ef724b1016b5491",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:1.0:0.0",
+      "inputRows": 164,
+      "period": 1.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "1d4630ae6e7014cc05282a604ed877972c4459bf2dcc28a3eb338d819c97bbbc",
+      "phaseSha256": "223b6309dd729a7ae3610e4805b57e616e8f7b25ee0a703e6947d3173f79f91b",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:1.0:1300.0",
+      "inputRows": 164,
+      "period": 1.0,
+      "epoch": 1300.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "b68ab2068c42ecab73f69009e2e0132a7c4a7aa8095bc663d37e4bbf4fd8130e",
+      "phaseSha256": "28151ea0d67cf77f99611e4b5cf8be45852bfee050bf18080e7f69797c78fa36",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:1.0:1000000.0",
+      "inputRows": 164,
+      "period": 1.0,
+      "epoch": 1000000.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "3720543667b59ec2c9bb9f30c1607aab7b7ea8c74b6248236ed52002fc54a97b",
+      "phaseSha256": "cba54d355902aae60d3815e70d981e585b13044b8917d33575a183a194376e2f",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:2.0:-1000.0",
+      "inputRows": 164,
+      "period": 2.0,
+      "epoch": -1000.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "bb25e3719d1f44191753c93c3d6416f9111c2afd559e8a4f13c54ec8991e5463",
+      "phaseSha256": "db32cf241db4a684c533330dea3d45a32b708d425b0a1460284af5c5c44a5bad",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:2.0:0.0",
+      "inputRows": 164,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "85115cf901add9c222105f0609189c13a64f87579a95c71d5c6082f64a2f4a3a",
+      "phaseSha256": "ab2ab6904beb5d859b26bddd4a6f034d6a89ac81aaee4879ad9dfa8323674523",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:2.0:1300.0",
+      "inputRows": 164,
+      "period": 2.0,
+      "epoch": 1300.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "0fe6a754e629aa2490d5d482ec858e6a084947c0c8b3bfd76639e13b1bf88cb2",
+      "phaseSha256": "a3a4e085c65378b5f3067e39a701a1b10d886456f4204465796e8f204aec0a49",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:2.0:1000000.0",
+      "inputRows": 164,
+      "period": 2.0,
+      "epoch": 1000000.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "cd28b531ae6e0aaf9dc354c490fa89706a17a9ae9eb31323e0ee6500401220bc",
+      "phaseSha256": "d877999e9b9eb08b8e9d705e7a57136c9ca89475903da2da2ec6f09f73eb7195",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:6.27:-1000.0",
+      "inputRows": 164,
+      "period": 6.27,
+      "epoch": -1000.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "1ed775a4cf25d38a8bbc47cf3f2b4888a949846f35f21cefa6df943175aaaa38",
+      "phaseSha256": "88c7f297635f9e8bda922cbe0df6afe0f6369ec6ccbe4fdb35532609750b1f49",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:6.27:0.0",
+      "inputRows": 164,
+      "period": 6.27,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "1c8cbfcc09c44d851f45729b6544fe3d6853a337bae83030f6518de9b590eab4",
+      "phaseSha256": "e8a3a434e85e6deb4630766c82aab4a416f88c5143ca056a83f0d54ec19b2328",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:6.27:1300.0",
+      "inputRows": 164,
+      "period": 6.27,
+      "epoch": 1300.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "64a53c82183fd9443bcf30581d5b5c7affc881bdbe1d0888890ed655a6077633",
+      "phaseSha256": "86c69863b619966639cb7e36f752a45a64576efb2a8d88bde1169380ae23c443",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "edges:6.27:1000000.0",
+      "inputRows": 164,
+      "period": 6.27,
+      "epoch": 1000000.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "97182d936df023c890d41f95d21bd2585afdef04b9f7c2f20d6c3122cd60ce74",
+      "phaseSha256": "42cf1f05beee3e4f8dbfb41f6782f8646a0f0437cf5197f0c5a4078e87628feb",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "ties:1:reverse=False",
+      "inputRows": 1,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "374708fff7719dd5979ec875d56cd2286f6d3cf7ec317a3b25632aab28ec37bb",
+      "phaseSha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "ties:1:reverse=True",
+      "inputRows": 1,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "374708fff7719dd5979ec875d56cd2286f6d3cf7ec317a3b25632aab28ec37bb",
+      "phaseSha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "ties:5:reverse=False",
+      "inputRows": 5,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "22c7d558386a78c4e9630805256a02f7aab5c40f3089d9251ebaf2dcf34164b6",
+      "phaseSha256": "0bd23827df792b574bd45316b74f8c82be66cc174cc14a4268abc4be445a68ae",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "ties:5:reverse=True",
+      "inputRows": 5,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "e243eed8559fd16d166f8462210499f0cb5fe38e3f06d024d44833c49ef09f4f",
+      "phaseSha256": "0bd23827df792b574bd45316b74f8c82be66cc174cc14a4268abc4be445a68ae",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "ties:20:reverse=False",
+      "inputRows": 20,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "a57acddf4ad7ad86100e167c631654d98999c728919968219febabebb9d37880",
+      "phaseSha256": "50d48d3aaba6c80c16733d8cdef650f62f811f5c8bc6b7cae3794d69b442e8c8",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "ties:20:reverse=True",
+      "inputRows": 20,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "b872e672cd602ff1f89edf4fd4b9cb9e6382b13cf56be4ea68f0fae8385fab21",
+      "phaseSha256": "50d48d3aaba6c80c16733d8cdef650f62f811f5c8bc6b7cae3794d69b442e8c8",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "ties:100:reverse=False",
+      "inputRows": 100,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "25f18a9b16e40ec4754035b5581c2eda507e67605c2cd02414c677b026aa46c3",
+      "phaseSha256": "e5f8cf43205c2007c743ac14968d139b5d9b736ce5015bdbda9791b57a673afb",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "ties:100:reverse=True",
+      "inputRows": 100,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "ad66210db31b5402bafb8db11c89769153fdbe219485c400502dbd004f5a38f2",
+      "phaseSha256": "e5f8cf43205c2007c743ac14968d139b5d9b736ce5015bdbda9791b57a673afb",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "ties:1000:reverse=False",
+      "inputRows": 1000,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "cd4ef7d93268e8e9eb68de64a42ae0eba56ee205cca5e88e3d745a28fa57041c",
+      "phaseSha256": "d84b7919a6da7eb1c2b3207538fa739b999552f37e366d7f1312d005d9cdebc3",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "ties:1000:reverse=True",
+      "inputRows": 1000,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "c6edb9fe6e4f181f730d3da128041b5f0d2849e0880f435fe2a4de37380c68e8",
+      "phaseSha256": "d84b7919a6da7eb1c2b3207538fa739b999552f37e366d7f1312d005d9cdebc3",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:0.1:errors=True",
+      "inputRows": 476,
+      "period": 0.1,
+      "epoch": 120.53891149533592,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "73d7f2eec06515be5f40f0e9265bb4b4d6598df3629f3d8992316c645119a4ea",
+      "phaseSha256": "0f489ee68088e1a546071e579a67c695e004c4d50cf0a941ade5b11f7c1c6e8b",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:0.1:errors=False",
+      "inputRows": 476,
+      "period": 0.1,
+      "epoch": 120.53891149533592,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "079354ab67bbfc0cf92371a08debeafac7f283723042539e1cf0f9bafbdf030a",
+      "phaseSha256": "0f489ee68088e1a546071e579a67c695e004c4d50cf0a941ade5b11f7c1c6e8b",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:3.2:errors=True",
+      "inputRows": 476,
+      "period": 3.2,
+      "epoch": 120.66191149533593,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "73d7f2eec06515be5f40f0e9265bb4b4d6598df3629f3d8992316c645119a4ea",
+      "phaseSha256": "77bc18ae71ee02555f006dca6f7f54712137a2f3a3c459fe6b78b06ad71320ed",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:3.2:errors=False",
+      "inputRows": 476,
+      "period": 3.2,
+      "epoch": 120.66191149533593,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "079354ab67bbfc0cf92371a08debeafac7f283723042539e1cf0f9bafbdf030a",
+      "phaseSha256": "77bc18ae71ee02555f006dca6f7f54712137a2f3a3c459fe6b78b06ad71320ed",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:6.27:errors=True",
+      "inputRows": 476,
+      "period": 6.27,
+      "epoch": 1325.504,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "73d7f2eec06515be5f40f0e9265bb4b4d6598df3629f3d8992316c645119a4ea",
+      "phaseSha256": "a6c41fe3699c86ace279204182abf5a2dcbf44cd89c37e1a222736c22238558a",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "kepler-lc:SAP_FLUX:6.27:errors=False",
+      "inputRows": 476,
+      "period": 6.27,
+      "epoch": 1325.504,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "079354ab67bbfc0cf92371a08debeafac7f283723042539e1cf0f9bafbdf030a",
+      "phaseSha256": "a6c41fe3699c86ace279204182abf5a2dcbf44cd89c37e1a222736c22238558a",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:0.1:errors=True",
+      "inputRows": 476,
+      "period": 0.1,
+      "epoch": 120.53891149533592,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "7a12f4184750f96fed4bc6680a8fb0144b6d8b1b9c1a219e0ba058e3549960a2",
+      "phaseSha256": "0f489ee68088e1a546071e579a67c695e004c4d50cf0a941ade5b11f7c1c6e8b",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:0.1:errors=False",
+      "inputRows": 476,
+      "period": 0.1,
+      "epoch": 120.53891149533592,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "60165fda3590a634b5956fe6918af99f233564d428f22d0e0c27afc101ca07c4",
+      "phaseSha256": "0f489ee68088e1a546071e579a67c695e004c4d50cf0a941ade5b11f7c1c6e8b",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:3.2:errors=True",
+      "inputRows": 476,
+      "period": 3.2,
+      "epoch": 120.66191149533593,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "7a12f4184750f96fed4bc6680a8fb0144b6d8b1b9c1a219e0ba058e3549960a2",
+      "phaseSha256": "77bc18ae71ee02555f006dca6f7f54712137a2f3a3c459fe6b78b06ad71320ed",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:3.2:errors=False",
+      "inputRows": 476,
+      "period": 3.2,
+      "epoch": 120.66191149533593,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "60165fda3590a634b5956fe6918af99f233564d428f22d0e0c27afc101ca07c4",
+      "phaseSha256": "77bc18ae71ee02555f006dca6f7f54712137a2f3a3c459fe6b78b06ad71320ed",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:6.27:errors=True",
+      "inputRows": 476,
+      "period": 6.27,
+      "epoch": 1325.504,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "7a12f4184750f96fed4bc6680a8fb0144b6d8b1b9c1a219e0ba058e3549960a2",
+      "phaseSha256": "a6c41fe3699c86ace279204182abf5a2dcbf44cd89c37e1a222736c22238558a",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "kepler-lc:PDCSAP_FLUX:6.27:errors=False",
+      "inputRows": 476,
+      "period": 6.27,
+      "epoch": 1325.504,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "60165fda3590a634b5956fe6918af99f233564d428f22d0e0c27afc101ca07c4",
+      "phaseSha256": "a6c41fe3699c86ace279204182abf5a2dcbf44cd89c37e1a222736c22238558a",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:0.1:errors=True",
+      "inputRows": 3857,
+      "period": 0.1,
+      "epoch": 2384.463510276735,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "988f98502d9d74bab473f12f8cecfa8eee0b17e95f3549970b17ddf468199633",
+      "phaseSha256": "18e9a3766a81a00ee890181dfc820bd5194be9e4cc22d0c51cf09ca9eb2d5d3b",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:0.1:errors=False",
+      "inputRows": 3857,
+      "period": 0.1,
+      "epoch": 2384.463510276735,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "8639620f39cc3044b45a9fc4fc5812b647bbd1e278f07653bbaf7d1e27a47474",
+      "phaseSha256": "18e9a3766a81a00ee890181dfc820bd5194be9e4cc22d0c51cf09ca9eb2d5d3b",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:3.2:errors=True",
+      "inputRows": 3857,
+      "period": 3.2,
+      "epoch": 2384.586510276735,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "988f98502d9d74bab473f12f8cecfa8eee0b17e95f3549970b17ddf468199633",
+      "phaseSha256": "0c40686ee07e3636ad56391fb5976ac26c4f43df67595ec73ba35534230e0a79",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:3.2:errors=False",
+      "inputRows": 3857,
+      "period": 3.2,
+      "epoch": 2384.586510276735,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "8639620f39cc3044b45a9fc4fc5812b647bbd1e278f07653bbaf7d1e27a47474",
+      "phaseSha256": "0c40686ee07e3636ad56391fb5976ac26c4f43df67595ec73ba35534230e0a79",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:6.27:errors=True",
+      "inputRows": 3857,
+      "period": 6.27,
+      "epoch": 1325.504,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "988f98502d9d74bab473f12f8cecfa8eee0b17e95f3549970b17ddf468199633",
+      "phaseSha256": "71734aff61a8e3343f0b28daad760b47921bd8f8f66336643ac5ab52ad7b5456",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "k2-lc:SAP_FLUX:6.27:errors=False",
+      "inputRows": 3857,
+      "period": 6.27,
+      "epoch": 1325.504,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "8639620f39cc3044b45a9fc4fc5812b647bbd1e278f07653bbaf7d1e27a47474",
+      "phaseSha256": "71734aff61a8e3343f0b28daad760b47921bd8f8f66336643ac5ab52ad7b5456",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:0.1:errors=True",
+      "inputRows": 3857,
+      "period": 0.1,
+      "epoch": 2384.463510276735,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "10e50e41c3068b89d55c5b10f60c9314b6070cde812aea541246ad170afd8a1b",
+      "phaseSha256": "18e9a3766a81a00ee890181dfc820bd5194be9e4cc22d0c51cf09ca9eb2d5d3b",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:0.1:errors=False",
+      "inputRows": 3857,
+      "period": 0.1,
+      "epoch": 2384.463510276735,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "aca80ffa117adc57b7ba79b58095f01d6eee43f502e40bd785cf5be874ff5495",
+      "phaseSha256": "18e9a3766a81a00ee890181dfc820bd5194be9e4cc22d0c51cf09ca9eb2d5d3b",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:3.2:errors=True",
+      "inputRows": 3857,
+      "period": 3.2,
+      "epoch": 2384.586510276735,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "10e50e41c3068b89d55c5b10f60c9314b6070cde812aea541246ad170afd8a1b",
+      "phaseSha256": "0c40686ee07e3636ad56391fb5976ac26c4f43df67595ec73ba35534230e0a79",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:3.2:errors=False",
+      "inputRows": 3857,
+      "period": 3.2,
+      "epoch": 2384.586510276735,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "aca80ffa117adc57b7ba79b58095f01d6eee43f502e40bd785cf5be874ff5495",
+      "phaseSha256": "0c40686ee07e3636ad56391fb5976ac26c4f43df67595ec73ba35534230e0a79",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:6.27:errors=True",
+      "inputRows": 3857,
+      "period": 6.27,
+      "epoch": 1325.504,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "10e50e41c3068b89d55c5b10f60c9314b6070cde812aea541246ad170afd8a1b",
+      "phaseSha256": "71734aff61a8e3343f0b28daad760b47921bd8f8f66336643ac5ab52ad7b5456",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "k2-lc:PDCSAP_FLUX:6.27:errors=False",
+      "inputRows": 3857,
+      "period": 6.27,
+      "epoch": 1325.504,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "aca80ffa117adc57b7ba79b58095f01d6eee43f502e40bd785cf5be874ff5495",
+      "phaseSha256": "71734aff61a8e3343f0b28daad760b47921bd8f8f66336643ac5ab52ad7b5456",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:0.1:errors=True",
+      "inputRows": 18699,
+      "period": 0.1,
+      "epoch": 1354.1018558954597,
+      "timeFormat": "btjd",
+      "defaultEpoch": false,
+      "inputSha256": "90c8cd5bcc6eb6c458ef29dec2042e4c1e83e8a2d1a9df4e0dada83a25659a91",
+      "phaseSha256": "33264a8d952cc7f8ec4938a45e5d25d3508a2f659ec0a54c06ee08fcae40fcb0",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:0.1:errors=False",
+      "inputRows": 18699,
+      "period": 0.1,
+      "epoch": 1354.1018558954597,
+      "timeFormat": "btjd",
+      "defaultEpoch": false,
+      "inputSha256": "0b15e956f74ced59a899c4ddfb147d61d751382e8816e1058abdb0e97f64b8d0",
+      "phaseSha256": "33264a8d952cc7f8ec4938a45e5d25d3508a2f659ec0a54c06ee08fcae40fcb0",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:3.2:errors=True",
+      "inputRows": 18699,
+      "period": 3.2,
+      "epoch": 1354.2248558954598,
+      "timeFormat": "btjd",
+      "defaultEpoch": false,
+      "inputSha256": "90c8cd5bcc6eb6c458ef29dec2042e4c1e83e8a2d1a9df4e0dada83a25659a91",
+      "phaseSha256": "87f1bab0305872aefcd7c12d9164472aac8fddda4aeed1143500a31157d57427",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:3.2:errors=False",
+      "inputRows": 18699,
+      "period": 3.2,
+      "epoch": 1354.2248558954598,
+      "timeFormat": "btjd",
+      "defaultEpoch": false,
+      "inputSha256": "0b15e956f74ced59a899c4ddfb147d61d751382e8816e1058abdb0e97f64b8d0",
+      "phaseSha256": "87f1bab0305872aefcd7c12d9164472aac8fddda4aeed1143500a31157d57427",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:6.27:errors=True",
+      "inputRows": 18699,
+      "period": 6.27,
+      "epoch": 1325.504,
+      "timeFormat": "btjd",
+      "defaultEpoch": false,
+      "inputSha256": "90c8cd5bcc6eb6c458ef29dec2042e4c1e83e8a2d1a9df4e0dada83a25659a91",
+      "phaseSha256": "54d21bfc1ba76c72cfb4e8fed6c2091ba7983452088f74834037c03bebafd323",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "tess-lc:SAP_FLUX:6.27:errors=False",
+      "inputRows": 18699,
+      "period": 6.27,
+      "epoch": 1325.504,
+      "timeFormat": "btjd",
+      "defaultEpoch": false,
+      "inputSha256": "0b15e956f74ced59a899c4ddfb147d61d751382e8816e1058abdb0e97f64b8d0",
+      "phaseSha256": "54d21bfc1ba76c72cfb4e8fed6c2091ba7983452088f74834037c03bebafd323",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:0.1:errors=True",
+      "inputRows": 18699,
+      "period": 0.1,
+      "epoch": 1354.1018558954597,
+      "timeFormat": "btjd",
+      "defaultEpoch": false,
+      "inputSha256": "79af347e7191f0c36d6fbce9b9662855f8cfef8cb5dfbf2625801ceb4b73df43",
+      "phaseSha256": "33264a8d952cc7f8ec4938a45e5d25d3508a2f659ec0a54c06ee08fcae40fcb0",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:0.1:errors=False",
+      "inputRows": 18699,
+      "period": 0.1,
+      "epoch": 1354.1018558954597,
+      "timeFormat": "btjd",
+      "defaultEpoch": false,
+      "inputSha256": "82520975b4b953083967386c4c2fe81b52efd3300f9ccc61bc2eba454b7441bf",
+      "phaseSha256": "33264a8d952cc7f8ec4938a45e5d25d3508a2f659ec0a54c06ee08fcae40fcb0",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:3.2:errors=True",
+      "inputRows": 18699,
+      "period": 3.2,
+      "epoch": 1354.2248558954598,
+      "timeFormat": "btjd",
+      "defaultEpoch": false,
+      "inputSha256": "79af347e7191f0c36d6fbce9b9662855f8cfef8cb5dfbf2625801ceb4b73df43",
+      "phaseSha256": "87f1bab0305872aefcd7c12d9164472aac8fddda4aeed1143500a31157d57427",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:3.2:errors=False",
+      "inputRows": 18699,
+      "period": 3.2,
+      "epoch": 1354.2248558954598,
+      "timeFormat": "btjd",
+      "defaultEpoch": false,
+      "inputSha256": "82520975b4b953083967386c4c2fe81b52efd3300f9ccc61bc2eba454b7441bf",
+      "phaseSha256": "87f1bab0305872aefcd7c12d9164472aac8fddda4aeed1143500a31157d57427",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:6.27:errors=True",
+      "inputRows": 18699,
+      "period": 6.27,
+      "epoch": 1325.504,
+      "timeFormat": "btjd",
+      "defaultEpoch": false,
+      "inputSha256": "79af347e7191f0c36d6fbce9b9662855f8cfef8cb5dfbf2625801ceb4b73df43",
+      "phaseSha256": "54d21bfc1ba76c72cfb4e8fed6c2091ba7983452088f74834037c03bebafd323",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "tess-lc:PDCSAP_FLUX:6.27:errors=False",
+      "inputRows": 18699,
+      "period": 6.27,
+      "epoch": 1325.504,
+      "timeFormat": "btjd",
+      "defaultEpoch": false,
+      "inputSha256": "82520975b4b953083967386c4c2fe81b52efd3300f9ccc61bc2eba454b7441bf",
+      "phaseSha256": "54d21bfc1ba76c72cfb4e8fed6c2091ba7983452088f74834037c03bebafd323",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "format:jd:0.1",
+      "inputRows": 4,
+      "period": 0.1,
+      "epoch": 2457000.123456789,
+      "timeFormat": "jd",
+      "defaultEpoch": false,
+      "inputSha256": "9c481a5d97e66486bb7e801b41e4afa5854a4d26e5ea54d551f52756c5ce3dba",
+      "phaseSha256": "34e076f1034d1b6a1bb0d4a73a75ca1a8b59117ff9b171ec35d3df903676cf11",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "format:jd:3.0",
+      "inputRows": 4,
+      "period": 3.0,
+      "epoch": 2457000.123456789,
+      "timeFormat": "jd",
+      "defaultEpoch": false,
+      "inputSha256": "9c481a5d97e66486bb7e801b41e4afa5854a4d26e5ea54d551f52756c5ce3dba",
+      "phaseSha256": "81c34e605cb51ffb8e3fcb2e8c3a137981cbf6557da8928196f118c5a89cc3bb",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "format:jd:7.1",
+      "inputRows": 4,
+      "period": 7.1,
+      "epoch": 2457000.123456789,
+      "timeFormat": "jd",
+      "defaultEpoch": false,
+      "inputSha256": "9c481a5d97e66486bb7e801b41e4afa5854a4d26e5ea54d551f52756c5ce3dba",
+      "phaseSha256": "37b4f65ce86a1ca064d52b966cb881ba65fc4db402c0073ab06e2706cf62f7c7",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "format:btjd:0.1",
+      "inputRows": 4,
+      "period": 0.1,
+      "epoch": 1300.123456789,
+      "timeFormat": "btjd",
+      "defaultEpoch": false,
+      "inputSha256": "3df8e14d0e6e5d472b02ec534f6ade270a9c94a4f425964c9191fa3006dba0cb",
+      "phaseSha256": "a370aee893ee47bd5968e29dd1031841ff97a5bf8b6629a7430b42ff748d5a9e",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "format:btjd:3.0",
+      "inputRows": 4,
+      "period": 3.0,
+      "epoch": 1300.123456789,
+      "timeFormat": "btjd",
+      "defaultEpoch": false,
+      "inputSha256": "3df8e14d0e6e5d472b02ec534f6ade270a9c94a4f425964c9191fa3006dba0cb",
+      "phaseSha256": "e7e076b7d426e325a113e638a4f1a08f225a14f035cace092678b6e8eba5d3d4",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "format:btjd:7.1",
+      "inputRows": 4,
+      "period": 7.1,
+      "epoch": 1300.123456789,
+      "timeFormat": "btjd",
+      "defaultEpoch": false,
+      "inputSha256": "3df8e14d0e6e5d472b02ec534f6ade270a9c94a4f425964c9191fa3006dba0cb",
+      "phaseSha256": "15bd76b10cd91de17df245c9d2c933ecb93e2641b8079e8882a033f3a604e5b0",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "format:bkjd:0.1",
+      "inputRows": 4,
+      "period": 0.1,
+      "epoch": 2450.123456789,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "d69920a15f649c266a6a3f3c7193353d5d5ae32ba51e9ab82137b5d04120ff18",
+      "phaseSha256": "a370aee893ee47bd5968e29dd1031841ff97a5bf8b6629a7430b42ff748d5a9e",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "format:bkjd:3.0",
+      "inputRows": 4,
+      "period": 3.0,
+      "epoch": 2450.123456789,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "d69920a15f649c266a6a3f3c7193353d5d5ae32ba51e9ab82137b5d04120ff18",
+      "phaseSha256": "e7e076b7d426e325a113e638a4f1a08f225a14f035cace092678b6e8eba5d3d4",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "format:bkjd:7.1",
+      "inputRows": 4,
+      "period": 7.1,
+      "epoch": 2450.123456789,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "d69920a15f649c266a6a3f3c7193353d5d5ae32ba51e9ab82137b5d04120ff18",
+      "phaseSha256": "15bd76b10cd91de17df245c9d2c933ecb93e2641b8079e8882a033f3a604e5b0",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "default-epoch-unsorted",
+      "inputRows": 5,
+      "period": 3.0,
+      "epoch": 4.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": true,
+      "inputSha256": "48ffe1a8521f98f77ed182df57cb358c1b09e264de1e3cc4f727ed3b427a8e98",
+      "phaseSha256": "00d736090e85f5d254803ee0b35fd26dffd10cb20d819cb132e7e1ca0077ff05",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:0",
+      "inputRows": 2,
+      "period": 0.0001,
+      "epoch": -9999.962144164452,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "1920a213c1a85476722f8fe999884b708fd4fd545c74ffebe1edc4746eb3a4d3",
+      "phaseSha256": "d06848b83df863712d388bbd11ca4e86b42cfd3732c94bce1be0e75b7b1b49a2",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:1",
+      "inputRows": 5,
+      "period": 0.0001,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "2f88eb27a26ec160b0641c8a67cc0181d317396eeffec890e24096ef680f34d3",
+      "phaseSha256": "5350bb7d183c6d1d69347483cfdda363ca541ea89ec3d12e45f16906982bec85",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:2",
+      "inputRows": 20,
+      "period": 0.0001,
+      "epoch": -100.11019737328978,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "61696e02f70afb8df06bae100fb4589ae12c2789716f413c9186f2bd0fbd2aec",
+      "phaseSha256": "01a56890c86f1e659c2451e9b10269a46f4e2ccdfcb80f57e0236ece00244622",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:3",
+      "inputRows": 127,
+      "period": 0.0001,
+      "epoch": 1301.8342323514394,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "f01fd7deefa841f7a19b27ca38919e589b2d43e13fdaf4b2f7f32000d39b878d",
+      "phaseSha256": "7ab293054db883af6581b15b074cd54b548ca6bc4cdd0ccbe3de18b5f7b9635f",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:4",
+      "inputRows": 256,
+      "period": 0.0001,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "4e7a9365c690ff6106a00325edf5a792d8270298b6d9ef171ff8002039e174a3",
+      "phaseSha256": "a9f545e5b5df1361415ec828e56bc0a20bfe83b8912b877f0a68bcf72e1c9f1b",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:5",
+      "inputRows": 1001,
+      "period": 0.0001,
+      "epoch": 999933.0840257445,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "d953a68f4bbc1a7007b65282514c19b7a548265d05dc714c699731ad38c04dff",
+      "phaseSha256": "94f760844cd4561b927e159465e416c71dfc16805dfc00cdd6b95b2ef8725deb",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:6",
+      "inputRows": 2,
+      "period": 0.1,
+      "epoch": -9999.965474553757,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "5a2216f3cb67105ac34707fb070849286ada2091c12bee47e02193960816ccb6",
+      "phaseSha256": "1c50323a19d14f412906cbe82494fbe25b04d2b90a96c6347fad336195da08bb",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:7",
+      "inputRows": 5,
+      "period": 0.1,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "9a872bf4a1de70467f9a5946e69498185d39de9880f2c7c4974249eeb3f23c17",
+      "phaseSha256": "f8f975b26c680e9c9334ddf7cbf977e67ad766abb79be7ea610bffe64dae1779",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:8",
+      "inputRows": 20,
+      "period": 0.1,
+      "epoch": -100.05192141310779,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "7a8773259d7626b6cf294a98d30d0608293e36c6547e8a60b4ae583b53161bc5",
+      "phaseSha256": "ada0c4a7da01fb50fe9808aab6ad13c911a69f7072cb68d23e10cb64f8fb68b2",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:9",
+      "inputRows": 127,
+      "period": 0.1,
+      "epoch": 1305.3466885948214,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "23cb65a294cdb77c7c7548b08c873ea80ea816ab79263552aaae1d5c48499cc7",
+      "phaseSha256": "795981cd93dfeca7ce3297212a71d512503268d4b25b4ec3b48b938137b3d54c",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:10",
+      "inputRows": 256,
+      "period": 0.1,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "240c14b9e468ed5b0b102a767b8fa2c5177de1317e35957447475b8cabdf6276",
+      "phaseSha256": "6797b85991d4d7508c2b1efe3d070e4990b0dbae7606218c5c67688ddbdc2e7a",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:11",
+      "inputRows": 1001,
+      "period": 0.1,
+      "epoch": 999905.9293126761,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "b1c6d1a59c283818df85adab5a3813d23cf5030087b49d6ea4ef748226f03a93",
+      "phaseSha256": "3fdb4d26ad76b7d4f74e713f1cdad0bbb522957ae41782770bbc75f0f009e245",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:12",
+      "inputRows": 2,
+      "period": 0.75,
+      "epoch": -9999.95979829995,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "c3fe953bca687a66d575e1d291c3c595e3ad4cea9ea8fd2ba5b04478078839cb",
+      "phaseSha256": "b9889d39e784b71ef0a026b31a25de47603aeb1db2f4035c558fe2d024c3d923",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:13",
+      "inputRows": 5,
+      "period": 0.75,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "fd727382ed09d64777668216fb0621f1a8554cfe39167cdeb92d10e205f17185",
+      "phaseSha256": "73ec31922bd8fe748e9742b93deb5dd82803f2a02f4a0cb4bba93e6b9e60c413",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:14",
+      "inputRows": 20,
+      "period": 0.75,
+      "epoch": -100.08735699869462,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "9afdc56d99551406d300598803cb83ecc7bd4905ea7ec7519f8f3b859353eb2e",
+      "phaseSha256": "b55ed4c34a38299e872617718533a33b8325c6e7a66daa6e0d3f5a7dd90656be",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:15",
+      "inputRows": 127,
+      "period": 0.75,
+      "epoch": 1301.9339486398014,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "8f2b96abacf3a1ce6bf379e6affbd0121a3973f9e535b3c2d8668fd0af33d32b",
+      "phaseSha256": "ddd90f830c3c12a64e063008f2eafc70396158891b0f46b21b62de8ce74c7640",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:16",
+      "inputRows": 256,
+      "period": 0.75,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "b762e36c31a6083c35a202a3c1a94b11fd89aea546118080c9db7d666684472c",
+      "phaseSha256": "e4833c7d10d8e309c9bc8be7ef92e194ba99083f4bbe5c83647e397ee42f7bdc",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:17",
+      "inputRows": 1001,
+      "period": 0.75,
+      "epoch": 999934.1570610263,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "81b87d206cd4187897c3aa7a9da3980f5c7cafa6451eeef5ba04b08fe0557f27",
+      "phaseSha256": "55b6bfa0620588d4c2ef1d9d118b4886635218dbb98f956d27b12ad6ae35fc9e",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:18",
+      "inputRows": 2,
+      "period": 2.0,
+      "epoch": -9999.9816326271,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "44fac0a73a9c5e3a713c0c0a8239209aaddfdb5eb378e9f958552fd81252d552",
+      "phaseSha256": "b78f4fc74b574ee63d444f7c50da7ce1e31fca0907e1d3f1e950bafe041e811f",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:19",
+      "inputRows": 5,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "234efadfdf9ad0a518848a0ebbdab94d476597723e38cfe0a31d3e1613fca349",
+      "phaseSha256": "e5fd1a3dc9311830bd70806db908ebe91a198ba8f717ed53424a3be272632ae4",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:20",
+      "inputRows": 20,
+      "period": 2.0,
+      "epoch": -100.09404393639575,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "afe9bc799150766e17141fd550de6066a9f47d6df1cfa02b95003ca5aff98e8c",
+      "phaseSha256": "4df2a2ed208964539d208aae5665ec2ebeddecfae516284228d443a372940e63",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:21",
+      "inputRows": 127,
+      "period": 2.0,
+      "epoch": 1305.8076108152677,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "bfe2930fc76bb08f98969a840999429130c3f5e07be0ed10054e1a6f28801511",
+      "phaseSha256": "13b0bd1274d0a5590d6ea8b2fe6f341cf59eee2389dc94b416fb9a8622e7c206",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:22",
+      "inputRows": 256,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "fde63b28e0b213c15ab894e2d8b1260b97e8fd47cc1ee57d229e577d01a7d47f",
+      "phaseSha256": "e1227e5a5f91b4e9504d50f220db4dcd54ae95ecb7e18555accc9083f7df3485",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:23",
+      "inputRows": 1001,
+      "period": 2.0,
+      "epoch": 999935.377802415,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "7a6afa8c50b669ffea384b65a868cfd9329f1c767358b146b9d910141ffe51ac",
+      "phaseSha256": "24c17141005f25737d96ed84880c9521364a67eb3c085432a3dc68ffdba134e3",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:24",
+      "inputRows": 2,
+      "period": 6.27,
+      "epoch": -9999.978089411557,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "364de576dd9d8f5f3982e13209b61f33f46ce2ee38381c8909374af7a212100b",
+      "phaseSha256": "6dc6a106b695ce1fa8abe485ae5dda47ee84fe59bee455496582875d3e88f530",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:25",
+      "inputRows": 5,
+      "period": 6.27,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "a39280daba027ec813e5f5c39431876f9afbf2465eca7194b8ea16e218be9d11",
+      "phaseSha256": "0cd11e19b82d02553e9749c33b6a3c4271e15c6b9b1e093585663984cf34c225",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:26",
+      "inputRows": 20,
+      "period": 6.27,
+      "epoch": -100.07030339849075,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "9623e3a3eccf1621714982a17d52ea3cdc5c8c07f26768aa835d68f94163ec7f",
+      "phaseSha256": "d9b2d37553f7eba72c07de963532438deaacd2f9089696a4786de12600446fcc",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:27",
+      "inputRows": 127,
+      "period": 6.27,
+      "epoch": 1302.3298314778388,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "0ca6f19de1b309706864ce3b78b949a065aa59e9965c3735b35ee1826bdcc27c",
+      "phaseSha256": "4025494da94ed30bc1c4bde44ad0030604f20dc188d5cab197564af9b27d7fb3",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:28",
+      "inputRows": 256,
+      "period": 6.27,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "524ed1a7413572bbf76ed8d74d26ff5448366e2841dd5d0206cc007497a961ae",
+      "phaseSha256": "ac174996227895d16b07a5fad4b470ecadfef11212b63bff8ee8f04678df72e3",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:29",
+      "inputRows": 1001,
+      "period": 6.27,
+      "epoch": 999927.9845603807,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "dcdda6f40b96ee96ce86707159f2c20290f00ca8e68f81329f509743ee42f34a",
+      "phaseSha256": "28fc075390e8a37a5c36cb17ce65a6e28e9a680ad369fd8765b286a488835f8a",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:30",
+      "inputRows": 2,
+      "period": 27.0,
+      "epoch": -9999.97191121671,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "d5bb07bff0f4b68fa1951e945cb18756f8b1124ae5f1b1955212163800b808a7",
+      "phaseSha256": "425378e9e16094b455c37a4517deebb0d6bdc5d781e98a7e7487791a1b84c6ba",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:31",
+      "inputRows": 5,
+      "period": 27.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "29551b294e73aca32cab8776f9b813bc10f5adeb93761d0e4b70192b1f3e9def",
+      "phaseSha256": "271dfe63e33b8c69fe7a7285c098714595ce2b02df704b190f84b7589563483d",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:32",
+      "inputRows": 20,
+      "period": 27.0,
+      "epoch": -100.07277998916244,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "c0d1c650299b52b885ee2d504d3cdb2254786d46cfc9b63fe0e7ef0499d92475",
+      "phaseSha256": "eea65cd9089522d058b7563ffcdfc5f10ab101a46f7523e37a4be26b8bad9a29",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:33",
+      "inputRows": 127,
+      "period": 27.0,
+      "epoch": 1308.0145237526965,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "184af24407841ade23839309632d19cc4ca7e464d21caec7d3a8b5eddb05e9fd",
+      "phaseSha256": "a9a45191ef29f2cf4c7d669b6522c400111fd8106bc6afbe8e29162cbdf8c47a",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:34",
+      "inputRows": 256,
+      "period": 27.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "a6274633b91004deec204580a64e807292f6ef1040c9e28a4ec2d8f8cdf7ee93",
+      "phaseSha256": "bfb14463ae6e271eb59c1d20f7b1e9c926ca070b3b254ad7c22fcfc8a1d60157",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:35",
+      "inputRows": 1001,
+      "period": 27.0,
+      "epoch": 999945.2115199843,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "7d6f2eff51cd107d287977dbe1d1b3ad01a7e73acd47156cf840e26bfb152757",
+      "phaseSha256": "6f79bac9149fc26e8a0654ec8dfa2df471480a4e2d336d6678071bd5670b8df3",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:36",
+      "inputRows": 2,
+      "period": 0.0001,
+      "epoch": -9999.938153227451,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "3bfacc33816aeb3afe2c923bfdb35175cd1fa6f0cdd1afaf9fac2c188e56641d",
+      "phaseSha256": "09feacdd33040c409330775ee524e9fadb61197ab07b3b0a41c283aa25b4bcea",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:37",
+      "inputRows": 5,
+      "period": 0.0001,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "98518a3880a8b0579cd6ebac3285f8d03734ef1de1847e65353c75a7cdbf2536",
+      "phaseSha256": "e2c7de39844f9fdd5ad0c2d5dc554ced3b5e9ebb8c8e968c98f203557ba0f428",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:38",
+      "inputRows": 20,
+      "period": 0.0001,
+      "epoch": -100.04941842753821,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "561a45d549d0d189f9428e949a67c94f3464912e2e1477b70e220d072d4ebb40",
+      "phaseSha256": "38ae59f19652baa2df695f068dcf999f68b8b9a42be20538ce82aeed1c871f32",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:39",
+      "inputRows": 127,
+      "period": 0.0001,
+      "epoch": 1300.423169595731,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "f344a0c29df7d721c25bf4d39e399c25fb68487039fd3ba7101adb804d8981cf",
+      "phaseSha256": "abe831982465c41ff0230a47e0d7432931d956fb8f4c600c83514fd04f2c5c97",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:40",
+      "inputRows": 256,
+      "period": 0.0001,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "00c8ff0a4ee70166d9455e64afd45d07ee4464750271e78258a28d09ba7df944",
+      "phaseSha256": "fa82940128236627888f10ca059dc223a41b9202e4ecfea68d10f5058602ff47",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:41",
+      "inputRows": 1001,
+      "period": 0.0001,
+      "epoch": 999934.25522166,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "50413bec9fc252e85880f45c858721ca88e32869f384f33992e1a9fa4cab789d",
+      "phaseSha256": "dffa132f738fc1dcac1a348a24fb7c1b94e3e295c23ecc96818b2ac875b87fe2",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:42",
+      "inputRows": 2,
+      "period": 0.1,
+      "epoch": -9999.935891872152,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "5d29a566f8ef047e4463e27588263b222cf83302b2e8eacfe430506215f19a7d",
+      "phaseSha256": "97af4ccaa950345b1e47f17f1fd72a80c9b3aaf26cfd69f3184ce322ca6b96dc",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:43",
+      "inputRows": 5,
+      "period": 0.1,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "dc752291593129d43903088879efbcfabc64881e08de541020353b27029571ce",
+      "phaseSha256": "50163986d66c3b91bc839c4be938d5ded7aa480bda4292e028ba9f277fe47fa0",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:44",
+      "inputRows": 20,
+      "period": 0.1,
+      "epoch": -100.12141068751673,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "ff381b3a64a84c2c6cd7e9fb9468ba9f93cc25086e79ec3b53a5e0116660ad7a",
+      "phaseSha256": "4a26d733c68513ca2bcc3a0ac9b283154803a93f36a48db964f6b50cc756d171",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:45",
+      "inputRows": 127,
+      "period": 0.1,
+      "epoch": 1307.7401881974763,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "e90e2bc518b7ad5944f714668e744fac6d050cb6e541466bc1c7dbb5bf35f080",
+      "phaseSha256": "f17e0eaa5f13af19a3f730f7df65f576bae06f748bbbe7af4b587e33a7748859",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:46",
+      "inputRows": 256,
+      "period": 0.1,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "0a813e94b73d7ae697cee3c1487c16aee7b0928ca42e476f9a62a1a5a5390cf6",
+      "phaseSha256": "cb3162840bd45d3b57cc25037a52fd341f1d68ed4121b926e6ffc1943ed595b0",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:47",
+      "inputRows": 1001,
+      "period": 0.1,
+      "epoch": 999935.5229991253,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "859869ffa4feba3b7d7c31d5cd462de35da5d880bcefe2a63c318fe120d12aa4",
+      "phaseSha256": "9987554e21c5a847b50d43173f618da875b0fbef6106545a6fed793801979ee3",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:48",
+      "inputRows": 2,
+      "period": 0.75,
+      "epoch": -9999.921797221217,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "47a39fb828423163e11bc127f9df8ca56950a194548b5648e370667b83a39795",
+      "phaseSha256": "db6d6b6c8a48740c2149edc4c13bb5311ec0db267c2b265112f228d3988e43a1",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:49",
+      "inputRows": 5,
+      "period": 0.75,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "056f4645a7df8d3eec1a84fc1ec57816929cd74e941619b16435b445fe047887",
+      "phaseSha256": "15f2cc773b8a6f9693458b4d96ab41f43b3e550422f410220c3e07c38117e468",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:50",
+      "inputRows": 20,
+      "period": 0.75,
+      "epoch": -100.10352588982431,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "031fb29b37e05530dd01f70a73c8be86a94fac0cb368dbbdae2ae55428e56bd4",
+      "phaseSha256": "6827942ed56ef230d18a01328ffdfcd7996c1bc4aef830ee70e6ae58d09c0950",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:51",
+      "inputRows": 127,
+      "period": 0.75,
+      "epoch": 1300.9288961334173,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "1233c5c7313fad455fa2f5681c93182a3a8c11f3374f1fe71efced444459bbdc",
+      "phaseSha256": "75559b6532249b6bf5071c8918968de0d9a425a080996287896f3e7224bbcdd7",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:52",
+      "inputRows": 256,
+      "period": 0.75,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "45c65f13cc739f1bf608b893bb973ed83065746d16a2d336369d78e098ff42c9",
+      "phaseSha256": "fdf09412f920ddff561e163e693c86f83c2bae2bfabc161d9c2e9b67504bbe84",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:53",
+      "inputRows": 1001,
+      "period": 0.75,
+      "epoch": 999922.3815934749,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "2fd3858287c7ce8f8262fac1b5ed1fa775fcd605bdb96dfa7efc7f8358993a7d",
+      "phaseSha256": "ce721cd6898eebd7d98e537653d15c25b55283e02aa54bb71d410aa36a774320",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:54",
+      "inputRows": 2,
+      "period": 2.0,
+      "epoch": -9999.954274787668,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "8fb0508fd3b7d7deb2456e7b6d1506c92549e805761bb84264fecb46b72f5a35",
+      "phaseSha256": "d6e2c31bd61ea877bd216361f49a99db30fb6fc419ee401d036c87ce6c4226ad",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:55",
+      "inputRows": 5,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "6a8c87644fe2cf00f53a0a9eebb8a2c6d5910f7ece02e85f9c778acf09684437",
+      "phaseSha256": "4cc82ba9233aa2308503dd83cdf6771a86617c8c498df9f6b889706604d8ae11",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:56",
+      "inputRows": 20,
+      "period": 2.0,
+      "epoch": -100.04128977067485,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "0e127ea3b11ef8e39946d8488121f66705b13c91999aee918dd9a1bb9f070899",
+      "phaseSha256": "27ec55736087b46892879eb8eff72194b1d2959cc7d6885cbc868c7be67c668d",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:57",
+      "inputRows": 127,
+      "period": 2.0,
+      "epoch": 1305.788461792394,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "5fe4be68ac7b5e9cd2a336633b4dc1358e0a0182ebd43bde0b70b811fc312dfa",
+      "phaseSha256": "1731d7ab60b182ea94e7efcf5ef40875e479c2acad2b3744410c435f9bcd3925",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:58",
+      "inputRows": 256,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "73e348f35e6a81c86d0c546bffe9115f5a2806e52da88863576ac42a09e37833",
+      "phaseSha256": "c5ffff237d3b388b429b2b46770cef99614d2fa211b0141f273f8174b2d781d8",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:59",
+      "inputRows": 1001,
+      "period": 2.0,
+      "epoch": 999924.7686819433,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "cc9267d93d1bfeac0630ecc0f214b6e220bfd048b8c99e48ad6be4ed4fc503f9",
+      "phaseSha256": "a7d6bbf6d0503e90a9a22f7440f58253919fe5c0b5be2de6d891e793cf34d545",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:60",
+      "inputRows": 2,
+      "period": 6.27,
+      "epoch": -9999.949938607338,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "2c535b23233c89b8ef08d22998305a119d679e9493205a2e0b83547610dcf200",
+      "phaseSha256": "ff0d1a6c2673b36aecb23bbff1912bc8b81a02639f5cff948bc131ba02ff889b",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:61",
+      "inputRows": 5,
+      "period": 6.27,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "952ca8e57ef01697020587672bed53aed1248d394663f1112c1c8f755129b826",
+      "phaseSha256": "c518648c400d45549c6810ae9d1d4f8f09506a3d2a7b147d881d56baad61ee80",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:62",
+      "inputRows": 20,
+      "period": 6.27,
+      "epoch": -100.08549306104922,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "9fa86b67be7088e10d92718b626d5abf68aa6bc3678ecfba98152d2e0ebf08be",
+      "phaseSha256": "bbd0222205deeea3d7ba61521a0052e3f2592693d33f5f2e4f4e0d9b7d0cf73b",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:63",
+      "inputRows": 127,
+      "period": 6.27,
+      "epoch": 1300.426867640922,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "8a6e5af3f4e5d77ba5318eaf401ef8f5a78f5122dc25c91b453174389357b95a",
+      "phaseSha256": "dd2ec1602ebf384ead46ffdb8eb06b753714561df7c580b348c789e7857413ed",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:64",
+      "inputRows": 256,
+      "period": 6.27,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "1896b5622d7dbc7d84fb7ca2b37b3665f88462a54e292153c371feb941cc9d7c",
+      "phaseSha256": "ef9c19fa65eccdca4cd8bd72bca69ce9c5383f3f93acf21252cfaa508055ac4e",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:65",
+      "inputRows": 1001,
+      "period": 6.27,
+      "epoch": 999936.3467992258,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "386033265365d237ac870d6fb43c6c99b4b3e8acb0671eb9f204862662cefe36",
+      "phaseSha256": "0bcc5fa9807edc404e533d319ec5584fc4f5e2cbed3ef1a26406b42ae96a8df8",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:66",
+      "inputRows": 2,
+      "period": 27.0,
+      "epoch": -9999.925224367445,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "c75ed0e89f46588d343b6c830e120f113ce632ce3a4912250f705670ee6a47bb",
+      "phaseSha256": "095a141e3c2720fd9ab769eeb18c8743d775a4a7f0690fdccbc3685dc021b096",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:67",
+      "inputRows": 5,
+      "period": 27.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "860204982984a604596b9634743d52502ae22bd40bcfe87f4657ce3ef718dc6f",
+      "phaseSha256": "8d60ec9f78e30e0a31f316da81e930eee5147a6cfbfef13b0a40b6fe080265f5",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:68",
+      "inputRows": 20,
+      "period": 27.0,
+      "epoch": -100.07165567093118,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "a261c584ec17c0698efd2023804305a4f47e5714606b38253cff265d13ce2213",
+      "phaseSha256": "51557b8676913698d1552ead2ab5cc6c784979cd0cdb0d4d3052c1e92bb268f6",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:69",
+      "inputRows": 127,
+      "period": 27.0,
+      "epoch": 1305.3323215272671,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "85b7ae9641f902bd5b2b805b9a101f62d4ecba5c409b05bb825ba385e40f2b97",
+      "phaseSha256": "155da3e98fb0e22989269298e10930efdf681a2042bfc10d93cd9cb9e20776aa",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:70",
+      "inputRows": 256,
+      "period": 27.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "652c41ca2b2cf2e524fc24a183a8663e25d0b565d06590bedf699a3ce620fa17",
+      "phaseSha256": "4f1f86524630ae9633b50478432ff03a6de29cd94dde552cf7a206b5c7c6240f",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:71",
+      "inputRows": 1001,
+      "period": 27.0,
+      "epoch": 999949.6370521456,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "9ee2db781f4758319edcf381b35b7cc0380e4b4d4ce172a6decc924efed83e7a",
+      "phaseSha256": "0fbe2dcd6250bf0230f88f7721fb354ea6dd977f9fea0cf2fa718667f476dfab",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:72",
+      "inputRows": 2,
+      "period": 0.0001,
+      "epoch": -9999.904894734995,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "144400bfb184af9d9ae042576668aaafec387e315ac6a0bf50fafaf97c4b3d09",
+      "phaseSha256": "a8f21ef409b2f2ded0e5234badfbeedd9befffd941b347857e121794d21b4d6f",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:73",
+      "inputRows": 5,
+      "period": 0.0001,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "61664cb5645bb11a7e5e5a46ce1169932d1753f00fbac03354e4008612458c60",
+      "phaseSha256": "7b3d54b29fc90fb5b35d3219eb71973a2ea0fe20e37e3ac5665b217372cda241",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:74",
+      "inputRows": 20,
+      "period": 0.0001,
+      "epoch": -100.02881829703487,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "22e233ab8db848651763bbb9704d4922db93733734d39a1b2705dbe7e6555616",
+      "phaseSha256": "a3228ecdc8fd123ab34f22d44be0e894e253534e2342946840f0bbfa52901373",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:75",
+      "inputRows": 127,
+      "period": 0.0001,
+      "epoch": 1302.539341416228,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "1784ed0119f988497bda2a4139d515a04b4432ec3d634cf33a1e7bdaf6db6d8d",
+      "phaseSha256": "963ae9371347a08ddb5a3b4fcdf24c6956fea6923f08979ae549fc237e9f824d",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:76",
+      "inputRows": 256,
+      "period": 0.0001,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "4a3d6835ec0e5d0d091aebcfb076c4cad2e88e4ca5810ff5bf0da7a393fab28b",
+      "phaseSha256": "c6f5fe5c54b43769331c29414fd1e8469af3e5573e1ee182ac167965656a34eb",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:77",
+      "inputRows": 1001,
+      "period": 0.0001,
+      "epoch": 999941.9493118445,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "128647e216109bed4cd7132af5d2a38379ff8e48b556a789c7f98fc9d103167e",
+      "phaseSha256": "80d8ab94f5c52470bc14c79587a378f41fa8edd1d15abf70f0dd9c05139315b3",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:78",
+      "inputRows": 2,
+      "period": 0.1,
+      "epoch": -9999.983573765569,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "87846a66d6db11bad3c428ef4cde356d86395a786e4562f3ae06745af77b5372",
+      "phaseSha256": "134e80a1e53c5bf5ed258d18fc255ccaf67861c0ae3792a66c76c734abaff72a",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:79",
+      "inputRows": 5,
+      "period": 0.1,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "4f9df50021d23196c4cec979b5f63c9cca2acfd2badf213eaa741dafef870afc",
+      "phaseSha256": "8a3950cca58ad10300aa9fa4a0a7515e253fa6fe7ab5e335db9a7aa3843909cc",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:80",
+      "inputRows": 20,
+      "period": 0.1,
+      "epoch": -100.04208690036972,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "6417e075d0954b49bb49871b7709cac712c3c64a100a08d243d55fa3975a6bd8",
+      "phaseSha256": "7fcef28cf0e4039c3e378108f0e61b5540f5575cb7352bf1ba1bc71960718319",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:81",
+      "inputRows": 127,
+      "period": 0.1,
+      "epoch": 1305.9502547201382,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "7fe03a804978e6bc1a0236cf9314b24f1db94543189d2bfd3697a64346efeddf",
+      "phaseSha256": "e533cebbcb8d385b2aa014a066c047e22b223b2f0e5b2b41ce94db5c91a02a12",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:82",
+      "inputRows": 256,
+      "period": 0.1,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "aba10ecae39250c7c23c524076cdbb6983f54faedf60601cdf3f6b75e0435735",
+      "phaseSha256": "0ef121a486644cee0d960374e2909af88067f115608aad76e65a34afca63246a",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:83",
+      "inputRows": 1001,
+      "period": 0.1,
+      "epoch": 999900.1640018473,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "f7f3fb3371721e38e5074595efc3279c1cdf8253dd53e6f17b3a0e2b8b93ae17",
+      "phaseSha256": "d2097d635efa3ae76f2a03b3cb4dea2722b679ca5e53150a081a6c2bb015e085",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:84",
+      "inputRows": 2,
+      "period": 0.75,
+      "epoch": -9999.906357177297,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "02899f3de955f3f17baecb5f1bfe3bee83da4f0d78b2555599661e87a3f04e04",
+      "phaseSha256": "348bd10daeccfdc835c045c5d19943d5bcde93061da927e928201b7c2a4629b0",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:85",
+      "inputRows": 5,
+      "period": 0.75,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "a9f2bf2c1edd38326c6b443354adb1908ef9f83755217610c781e51ffa9aa1c9",
+      "phaseSha256": "8cdff0090ab3c4c43289538e9bc7622d683daa470e72976b54cff8a75379b635",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:86",
+      "inputRows": 20,
+      "period": 0.75,
+      "epoch": -100.02964425107045,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "6d0f74fa790575c205a67b3e37db422048568a0746c1c8c74c9e941b2796456d",
+      "phaseSha256": "aea03eefabb2d85511938de0f526ce6ad2eda97872e8baf0d6a4eb2580d04356",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:87",
+      "inputRows": 127,
+      "period": 0.75,
+      "epoch": 1301.0277309531393,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "547caea9aa627849d7fcfb0ae538ccc06aa6df5021692ee0a2cbf551290389db",
+      "phaseSha256": "03dae1befae65f40439f97d933cfc219df6a2a690b52f54906876117bd6e252c",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:88",
+      "inputRows": 256,
+      "period": 0.75,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "ac9333d9ba4a17058944be7bb354a74fd5dde6dc590820f19ec38e6e538be1d6",
+      "phaseSha256": "0be27d8f4b93c4e883fc9cbf8e446510732b034b2232ddc92b7011f6c752cad8",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:89",
+      "inputRows": 1001,
+      "period": 0.75,
+      "epoch": 999935.3951492067,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "cdcbe72b1d03f6dd0ee078a5bbc53d97070c564c27ccb4beb221a1e5e6997136",
+      "phaseSha256": "d8b1f7e3f10ea14126759f12d9812a45b3d6f97a72f48b9b4cb3560375391126",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:90",
+      "inputRows": 2,
+      "period": 2.0,
+      "epoch": -9999.930737715427,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "fe080c75f7b7e1bb9b918e1c6839fb9451fd5aae856f53e29ca9176a98b5cbc2",
+      "phaseSha256": "2f8a0db396881c3c0c56ef2de98748c85775888930085eb7d32485a180151fb2",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:91",
+      "inputRows": 5,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "f16ac802256a0a973338c60b65d4a2a5fc2cfcbb1b4327c8ede12e69760c0d38",
+      "phaseSha256": "2f22125e810ef0dc3376f7f046477f9693cda923d3e58550766d44a5306837fd",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:92",
+      "inputRows": 20,
+      "period": 2.0,
+      "epoch": -100.11410338160512,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "006c0b72e9261c9820e117641187098ace95c5c5937d46ac89924ea42d1f8bff",
+      "phaseSha256": "fe4101cc72515df38e63f9588cae5ffbdde92c1f3d017a703e168a84f6654337",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:93",
+      "inputRows": 127,
+      "period": 2.0,
+      "epoch": 1300.3912271954912,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "c4326257a71cb198ea88631a7dccc5acc5fcbaf0df525eb44712eeb5ae0dfcbb",
+      "phaseSha256": "f7faef1daed74dfa67c2d2e54787b3504f9f9b4ab01bcadcdb16af6ac6275657",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:94",
+      "inputRows": 256,
+      "period": 2.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "cd8d680853e76ca67ec850105c828c7fdaf1f419451a87302bc054b0c8a39072",
+      "phaseSha256": "051dec35f0c9d49205342d593264cf867f6c1b1fee8a737ab83ff0a9ba37c629",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:95",
+      "inputRows": 1001,
+      "period": 2.0,
+      "epoch": 999944.1829210387,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "22f591c6c7d6775c2e63c693796c8eb0dd68408f1a06d874556fc1f490e2e99b",
+      "phaseSha256": "d8025e00cf0bbbd3d4e5adecb602e3aaf27290172cedd98b7e1c35d816577915",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:96",
+      "inputRows": 2,
+      "period": 6.27,
+      "epoch": -9999.95300671179,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "fbeec9b331f3ac2487e686de1b28f5af597e58f3b3c5f309612f7f479a66534b",
+      "phaseSha256": "46fd1a3bc126ce58e29a03ac40d7dfa84f3838f6f4e6fe7670346547d9801b18",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:97",
+      "inputRows": 5,
+      "period": 6.27,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "c8d8bcf62f92ab3b445045388507e71a8e708201ea7a5bba07f1770756041e18",
+      "phaseSha256": "505f4186f5d4c1cc47614f40c6ea3be18087fec4bfba9b1324d6fa4c79c90a63",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:98",
+      "inputRows": 20,
+      "period": 6.27,
+      "epoch": -100.12281901407776,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "fae0d9d7c855c2ae6f0c95f443b9e856285576036a23e5839e4af68e12228b5d",
+      "phaseSha256": "30dbddac18e79f767e604887ae2d75616a1b8674570353c67d2b8dc0f42705cc",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:99",
+      "inputRows": 127,
+      "period": 6.27,
+      "epoch": 1307.7136038576793,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "d416f00fb7f6542b8f68d36e43aa3e2113ca0d365b94051e20c0f972450ac420",
+      "phaseSha256": "6f8e180a8d461ab5e75f25a7f43ee6d17bec4b7e6b113634693382eead8a0639",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:100",
+      "inputRows": 256,
+      "period": 6.27,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "776c1268ae824ccad35b7b44e3c0dce7ee0bbe4feac92e937b084a17c301976c",
+      "phaseSha256": "9de8bf979b32ce0c03757da003aff939bcc878aeb70dfa58f918936df7d0d62a",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:101",
+      "inputRows": 1001,
+      "period": 6.27,
+      "epoch": 999921.1951553738,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "830b40fbe1965fc889dcfd6c13dba386a254e8e70b6abc461f36b077a2fd6633",
+      "phaseSha256": "5c6719e9afa61dcad946f64bc28b2e80040c8f0cf1fbe535e3d6a480eb718c0f",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:102",
+      "inputRows": 2,
+      "period": 27.0,
+      "epoch": -9999.943532120731,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "dd66487b187b72adc6d6f939e96390841fe3632dcd81fc9eeba8c934ad73cbea",
+      "phaseSha256": "54fd925726c5f0a5bb59afc9dac45fff3dbbe5e4cd4f411024577f93ca82c269",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:103",
+      "inputRows": 5,
+      "period": 27.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "e29f82a3eeb4d017228ec05b92a93df0495b73d308f2719417c75df0bf36a452",
+      "phaseSha256": "5fc80f967dc28dd9bbdc71f3c6d2977e6c63fafc99e4788cebef501324cc2c7e",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:104",
+      "inputRows": 20,
+      "period": 27.0,
+      "epoch": -100.06224195790706,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "6a0e34289028017d8a2e972bbf53a54d9cde0c13a88b97f4d3851c0186016974",
+      "phaseSha256": "0f3b8a60cfbbffd5b48182ad7ba3f7082b523043ce8e81f592d625dac691e930",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:105",
+      "inputRows": 127,
+      "period": 27.0,
+      "epoch": 1301.533434693655,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "dd3001cb2e4b3e75e8598c2c8896af9750add1af5a92026bd4b43477d578133d",
+      "phaseSha256": "49e1d937f8fb05c64288ea1048ecd9025b9dbee4162d0a1ca07abeff87062535",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:106",
+      "inputRows": 256,
+      "period": 27.0,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "04d587185c50ba481664077aa3e91d613cfc3397f1bd845b9ccb0d835089b29b",
+      "phaseSha256": "423c360bd5a502f3add02dd21db9c72b62b451f4da12eaae30e946ca1ed2baf3",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:107",
+      "inputRows": 1001,
+      "period": 27.0,
+      "epoch": 999942.9115697633,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "ffe57b9de097043ed9f5acbe8ef98595f6c57934ba93787e719c1a97de57e623",
+      "phaseSha256": "8f964bdb899d78a1e0b114ef2471daf5411ab031b8465b067781bc5c7dc1eab1",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:108",
+      "inputRows": 2,
+      "period": 0.0001,
+      "epoch": -9999.991396916395,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "cbc647ccb35c828bbf7943eaf29a9beb1eff7e1b3a86517f4dfb08414a680283",
+      "phaseSha256": "3e6d5ed87b51b3a637fa37ddd52449837c222a9ecb8a90b9b40a3c86d1f6af3e",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:109",
+      "inputRows": 5,
+      "period": 0.0001,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "4e3d5c9bc117c5e1cc68c99771add7b56ee5d71f32ff4f2c4d7ec1ddb51505bb",
+      "phaseSha256": "902c737ac3629fc9c1cff26b77b6c2f7b1fe75c72273326b3888d33ec2cbb5bd",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:110",
+      "inputRows": 20,
+      "period": 0.0001,
+      "epoch": -100.024549343535,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "c9557b2a8fd2512a74b557e407bdec48de4893cf54bb4370f73ab3e736bce5cb",
+      "phaseSha256": "ef47cffaa1828d1a08b193a55e461edcc80d12fe3bb22bda025f16abe09cc93a",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:111",
+      "inputRows": 127,
+      "period": 0.0001,
+      "epoch": 1302.667076441361,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "a050bc3f2ff8a782ebee3fdcf3f97a2e5f50752864aaea50793dc07c5e9aa3bb",
+      "phaseSha256": "03fa4fecab5539e571454e4fb09aa03126d5361f855d2947f44b35a6e245cbfe",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:112",
+      "inputRows": 256,
+      "period": 0.0001,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "b1c1fc8b8795ae004133887b9ca7da17f192fdfd2725b6361b086c33518dc650",
+      "phaseSha256": "32cc97823523e6bcc79ddfe4e5a6049149ab6b5c1253db6393688bf0a85f251b",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:113",
+      "inputRows": 1001,
+      "period": 0.0001,
+      "epoch": 999907.808742882,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "055ad07c4ff1823f11efe72c0b2c63e05ccd6bc07b81aecb50640e1986742b3f",
+      "phaseSha256": "1922a866a97eea8d8ca0d010459cee6cff129edb57ddd03f327aa85def09ca08",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:114",
+      "inputRows": 2,
+      "period": 0.1,
+      "epoch": -9999.937616515941,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "51c1349dbf850ebb7528606df53e381f23c0712ada83070b7d037ec9f082c4e3",
+      "phaseSha256": "a33d7b3a02ef740afd33dbece151c21bc5a141bcdb633fe0dbb9bd72507887ca",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:115",
+      "inputRows": 5,
+      "period": 0.1,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "5e1671cdba4882384a08b1e0989ad9c7a3932f8bc73cd6a34cbf067e6ffd392e",
+      "phaseSha256": "4fd1aea862b614cd7a213ad5a503c708360cd0d97a2460844c26bec69e6ce782",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:116",
+      "inputRows": 20,
+      "period": 0.1,
+      "epoch": -100.11148914604821,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "8635401274f4b9db3c3e1f8718f3ce34ae0ed91d4d547a30520ead6ba99fa033",
+      "phaseSha256": "1ee3d6a13d7dbe2ede7351948d0943b9503d2ffdbb273fc849eac36252b13330",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:117",
+      "inputRows": 127,
+      "period": 0.1,
+      "epoch": 1302.3539857076807,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "05841164084fcf363b90f0d0ab6746bf58dfb01c567cb72b91e87fe53353d2db",
+      "phaseSha256": "1549be0523137bafeaaaabad2ce62f471d8bdfb95737c91b1d932f6ae05af548",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact"
+      },
+      "errors": "absent"
+    },
+    {
+      "label": "seeded:118",
+      "inputRows": 256,
+      "period": 0.1,
+      "epoch": 0.0,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "a7dd03727e3910ec2bbe157d4eacece2b1252c8861a7a7821bfa73060f39d79e",
+      "phaseSha256": "ef7bbb2009ec3bcdd1ff8cb30602bd94c9518b0c9c0527b27028847fb3eff602",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    },
+    {
+      "label": "seeded:119",
+      "inputRows": 1001,
+      "period": 0.1,
+      "epoch": 999936.372051756,
+      "timeFormat": "bkjd",
+      "defaultEpoch": false,
+      "inputSha256": "8f9c7ec7ec013223e56d744546b0440b8a2aa11b97cfe73dbcc7f2d652d76002",
+      "phaseSha256": "1ab4c5f87b323ca7dbda9137cd2854c5f3396699ff9106cca7943a56853096a8",
+      "fields": {
+        "time": "exact",
+        "originalTime": "exact",
+        "flux": "exact",
+        "sourceIndices": "exact",
+        "fluxError": "exact"
+      },
+      "errors": "aligned"
+    }
+  ]
+}

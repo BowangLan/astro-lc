@@ -1,0 +1,490 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-02T20:36:24.511607+00:00",
+  "completedAt": "2026-12-02T20:37:31.550202+00:00",
+  "command": "bun run parity:rust:all --native-accelerate",
+  "backend": "explicit native-accelerate",
+  "scope": "Existing Rust numerical contracts, not all upstream APIs, platforms, portable seeded draws, or browser registrations",
+  "pathBase": "repository-root",
+  "operations": [
+    "bin",
+    "flatten",
+    "fold",
+    "outliers",
+    "pld",
+    "sff",
+    "cbv",
+    "bls",
+    "lomb-scargle",
+    "transit"
+  ],
+  "suiteCount": 11,
+  "allSuitesPassed": true,
+  "environment": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "source": {
+    "gitHeadBeforeCommit": "d6da0814935f762572bf6525acd2257d00d5ab42",
+    "workingTreeDirty": true,
+    "identity": "Final per-operation source digests and binary hashes in linked receipts"
+  },
+  "providerBinarySha256": "53cd02d8dd0c3666bad29ec9d2b8ac8c61505a94563707763f7a14095cd51378",
+  "results": [
+    {
+      "operation": "bin",
+      "suite": "test_bin_lightkurve_parity.py",
+      "exitCode": 0,
+      "status": "passed",
+      "receipt": "scripts/astro-benchmark/results/bin-algorithm-parity.json",
+      "receiptSha256": "587ec27b62918b110c4769d51c39a9059114d663458c120cd13fa9f42c9e37f5"
+    },
+    {
+      "operation": "bin",
+      "suite": "test_bin_provider_lightkurve_parity.py",
+      "exitCode": 0,
+      "status": "passed",
+      "receipt": "scripts/astro-benchmark/bin-parity/provider-evidence.json",
+      "receiptSha256": "9e99916fac16e99f24c9e3f184218c701a15abe90c918ff0845de16ff736624d"
+    },
+    {
+      "operation": "flatten",
+      "suite": "test_flatten_lightkurve_parity.py",
+      "exitCode": 0,
+      "status": "passed",
+      "receipt": "scripts/astro-benchmark/flatten-parity/evidence.json",
+      "receiptSha256": "796637a8aefa9a039a5ef1c0e32d1090273661afb4ec9c4067adadab16adb68c"
+    },
+    {
+      "operation": "fold",
+      "suite": "test_fold_lightkurve_parity.py",
+      "exitCode": 0,
+      "status": "passed",
+      "receipt": "scripts/astro-benchmark/fold-parity/evidence.json",
+      "receiptSha256": "21e907caf88e09d5ea8a34635aaa306f1d25ffce6a729dc8c41f86c2d45f26b9"
+    },
+    {
+      "operation": "outliers",
+      "suite": "test_outliers_lightkurve_parity.py",
+      "exitCode": 0,
+      "status": "passed",
+      "receipt": "scripts/astro-benchmark/outliers-parity/evidence.json",
+      "receiptSha256": "ab6f3bc0ad11c27cd79a34bf141ac1c47f45c137fb24639ef284bef39e1fe7c7"
+    },
+    {
+      "operation": "pld",
+      "suite": "test_pld_lightkurve_parity.py",
+      "exitCode": 0,
+      "status": "passed",
+      "receipt": "scripts/astro-benchmark/pld-parity/evidence-native-accelerate.json",
+      "receiptSha256": "558e3a7df381655cb157788034fe2ea6e8dcfbc0c3d24e49331be37329478c77"
+    },
+    {
+      "operation": "sff",
+      "suite": "test_sff_lightkurve_parity.py",
+      "exitCode": 0,
+      "status": "passed",
+      "receipt": "scripts/astro-benchmark/sff-parity/evidence.json",
+      "receiptSha256": "f2224064688d6135e53614218c2f2c11de354b0952f65d08dd2b61630f9364e4"
+    },
+    {
+      "operation": "cbv",
+      "suite": "test_cbv_lightkurve_parity.py",
+      "exitCode": 0,
+      "status": "passed",
+      "receipt": "scripts/astro-benchmark/cbv-parity/evidence.json",
+      "receiptSha256": "c14bd3c1ac460ffb628f2c11e344e0a744cb507af59082c636d032c5270a40f7"
+    },
+    {
+      "operation": "bls",
+      "suite": "test_bls_lightkurve_parity.py",
+      "exitCode": 0,
+      "status": "passed",
+      "receipt": "scripts/astro-benchmark/results/bls-algorithm-parity.json",
+      "receiptSha256": "948d2a362164528b9788d39022374635f7c92a029186009af6dd7e423d53f6d7"
+    },
+    {
+      "operation": "lomb-scargle",
+      "suite": "test_lomb_scargle_lightkurve_parity.py",
+      "exitCode": 0,
+      "status": "passed",
+      "receipt": "scripts/astro-benchmark/lomb-scargle-parity/evidence-native-accelerate.json",
+      "receiptSha256": "1b612b586a5a1f2253391d8f3faf8672d8952b9735297f256821dcf8f9aac90c"
+    },
+    {
+      "operation": "transit",
+      "suite": "test_transit_lightkurve_parity.py",
+      "exitCode": 0,
+      "status": "passed",
+      "receipt": "scripts/astro-benchmark/transit-parity/evidence.json",
+      "receiptSha256": "3d179180a064ac1f1f615f20cf944fcd4e47783d5a48453cc9d63e58f67f49bc"
+    }
+  ],
+  "benchmarkValidation": {
+    "fullReportSha256": "0bfce007113ca94c57967b97204db00a569f2be821bbc2b23f4545c1d25e7b8a",
+    "purpose": "Unchanged historical scientific-output policies; one timing sample is not a performance study",
+    "results": [
+      {
+        "caseId": "transit-pi-mensae-tutorial",
+        "status": "ok",
+        "validation": {
+          "providerId": "rust",
+          "version": "0.1.0+astro-lightcurve.0.2.0+apple-accelerate-newlapack-ilp64",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "tolerance",
+          "status": "within-tolerance",
+          "differences": [],
+          "toleratedFields": [
+            {
+              "field": "validationOutput.fields.binned.flux",
+              "length": 1806,
+              "differingCount": 855,
+              "maxAbsDiff": 1.6001639124851863e-8,
+              "maxRelDiff": 1.600126127203711e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.binned.fluxError",
+              "length": 1806,
+              "differingCount": 685,
+              "maxAbsDiff": 1.4239227201853777e-12,
+              "maxRelDiff": 1.5987527912783657e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 3e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.clipped.flux",
+              "length": 16169,
+              "differingCount": 2407,
+              "maxAbsDiff": 4.2686708612293955e-8,
+              "maxRelDiff": 4.267176472094598e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.clipped.fluxError",
+              "length": 16169,
+              "differingCount": 2639,
+              "maxAbsDiff": 3.7997057621618965e-12,
+              "maxRelDiff": 4.26717646625635e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.flattened.flux",
+              "length": 18264,
+              "differingCount": 2976,
+              "maxAbsDiff": 4.269802644785159e-8,
+              "maxRelDiff": 4.2675603347525654e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.flattened.fluxError",
+              "length": 18264,
+              "differingCount": 3224,
+              "maxAbsDiff": 3.8020608661209696e-12,
+              "maxRelDiff": 4.267560332297021e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.folded.flux",
+              "length": 16169,
+              "differingCount": 2407,
+              "maxAbsDiff": 4.2686708612293955e-8,
+              "maxRelDiff": 4.267176472094598e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.folded.fluxError",
+              "length": 16169,
+              "differingCount": 2639,
+              "maxAbsDiff": 3.7997057621618965e-12,
+              "maxRelDiff": 4.26717646625635e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.masked.flux",
+              "length": 16169,
+              "differingCount": 2407,
+              "maxAbsDiff": 4.2686708612293955e-8,
+              "maxRelDiff": 4.267176472094598e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-8
+              }
+            },
+            {
+              "field": "validationOutput.fields.masked.fluxError",
+              "length": 16169,
+              "differingCount": 2639,
+              "maxAbsDiff": 3.7997057621618965e-12,
+              "maxRelDiff": 4.26717646625635e-8,
+              "tolerance": {
+                "rtol": 0.0,
+                "atol": 5e-12
+              }
+            }
+          ]
+        }
+      },
+      {
+        "caseId": "bin-pi-mensae-5min",
+        "status": "ok",
+        "validation": {
+          "providerId": "rust",
+          "version": "0.1.0+astro-lightcurve.0.2.0+apple-accelerate-newlapack-ilp64",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "tolerance",
+          "status": "exact",
+          "differences": []
+        }
+      },
+      {
+        "caseId": "pld-kepler-default",
+        "status": "ok",
+        "validation": {
+          "providerId": "rust",
+          "version": "0.1.0+astro-lightcurve.0.2.0+apple-accelerate-newlapack-ilp64",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "exact",
+          "status": "exact",
+          "differences": []
+        }
+      },
+      {
+        "caseId": "pld-k2-order1-pca4",
+        "status": "ok",
+        "validation": {
+          "providerId": "rust",
+          "version": "0.1.0+astro-lightcurve.0.2.0+apple-accelerate-newlapack-ilp64",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "exact",
+          "status": "exact",
+          "differences": []
+        }
+      },
+      {
+        "caseId": "sff-k2-windows20",
+        "status": "ok",
+        "validation": {
+          "providerId": "rust",
+          "version": "0.1.0+astro-lightcurve.0.2.0+apple-accelerate-newlapack-ilp64",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "exact",
+          "status": "exact",
+          "differences": []
+        }
+      },
+      {
+        "caseId": "cbv-kepler-gaussian8",
+        "status": "ok",
+        "validation": {
+          "providerId": "rust",
+          "version": "0.1.0+astro-lightcurve.0.2.0+apple-accelerate-newlapack-ilp64",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "exact",
+          "status": "exact",
+          "differences": []
+        }
+      },
+      {
+        "caseId": "flatten-tess-window101",
+        "status": "ok",
+        "validation": {
+          "providerId": "rust",
+          "version": "0.1.0+astro-lightcurve.0.2.0+apple-accelerate-newlapack-ilp64",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "tolerance",
+          "status": "within-tolerance",
+          "differences": [],
+          "toleratedFields": [
+            {
+              "field": "validationOutput.fields.flux",
+              "length": 4096,
+              "differingCount": 971,
+              "maxAbsDiff": 4.440892098500626e-16,
+              "maxRelDiff": 4.440357141301997e-16,
+              "tolerance": {
+                "rtol": 1e-11,
+                "atol": 1e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.fluxError",
+              "length": 4096,
+              "differingCount": 1107,
+              "maxAbsDiff": 3.2526065174565133e-19,
+              "maxRelDiff": 4.267214808947766e-16,
+              "tolerance": {
+                "rtol": 1e-11,
+                "atol": 1e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.trend",
+              "length": 4096,
+              "differingCount": 1107,
+              "maxAbsDiff": 7.275957614183426e-12,
+              "maxRelDiff": 3.154156809685357e-16,
+              "tolerance": {
+                "rtol": 1e-11,
+                "atol": 1e-12
+              }
+            }
+          ]
+        }
+      },
+      {
+        "caseId": "flatten-tess-window301",
+        "status": "ok",
+        "validation": {
+          "providerId": "rust",
+          "version": "0.1.0+astro-lightcurve.0.2.0+apple-accelerate-newlapack-ilp64",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "tolerance",
+          "status": "within-tolerance",
+          "differences": [],
+          "toleratedFields": [
+            {
+              "field": "validationOutput.fields.flux",
+              "length": 4096,
+              "differingCount": 947,
+              "maxAbsDiff": 6.661338147750939e-16,
+              "maxRelDiff": 6.65942602442219e-16,
+              "tolerance": {
+                "rtol": 1e-10,
+                "atol": 1e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.fluxError",
+              "length": 4096,
+              "differingCount": 1094,
+              "maxAbsDiff": 4.336808689942018e-19,
+              "maxRelDiff": 5.676585240604372e-16,
+              "tolerance": {
+                "rtol": 1e-10,
+                "atol": 1e-12
+              }
+            },
+            {
+              "field": "validationOutput.fields.trend",
+              "length": 4096,
+              "differingCount": 1094,
+              "maxAbsDiff": 1.0913936421275139e-11,
+              "maxRelDiff": 4.720132959573358e-16,
+              "tolerance": {
+                "rtol": 1e-10,
+                "atol": 1e-12
+              }
+            }
+          ]
+        }
+      },
+      {
+        "caseId": "bls-tess-grid1024",
+        "status": "ok",
+        "validation": {
+          "providerId": "rust",
+          "version": "0.1.0+astro-lightcurve.0.2.0+apple-accelerate-newlapack-ilp64",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "exact",
+          "status": "exact",
+          "differences": []
+        }
+      },
+      {
+        "caseId": "lomb-scargle-tess-grid1024",
+        "status": "ok",
+        "validation": {
+          "providerId": "rust",
+          "version": "0.1.0+astro-lightcurve.0.2.0+apple-accelerate-newlapack-ilp64",
+          "referenceProviderId": "lightkurve",
+          "referenceVersion": "2.6.0",
+          "policyMode": "tolerance",
+          "status": "within-tolerance",
+          "differences": [],
+          "toleratedFields": [
+            {
+              "field": "validationOutput.fields.power",
+              "length": 1024,
+              "differingCount": 845,
+              "maxAbsDiff": 4.440892098500626e-15,
+              "maxRelDiff": 1.7091310779325922e-14,
+              "tolerance": {
+                "rtol": 1e-12,
+                "atol": 1e-13
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "verification": [
+    {
+      "command": "bun run check",
+      "status": "passed"
+    },
+    {
+      "command": "bun test apps/web/tests --timeout 30000",
+      "status": "passed"
+    },
+    {
+      "command": "bun run benchmark:astro:test",
+      "status": "passed"
+    },
+    {
+      "command": "cargo test --locked --all-features",
+      "status": "passed"
+    },
+    {
+      "command": "bun run benchmark:astro:pi-mensae:test",
+      "status": "passed"
+    },
+    {
+      "command": "bun run test:browser:wasm",
+      "status": "passed"
+    },
+    {
+      "command": "bun run test:browser:wasm:production",
+      "status": "passed"
+    }
+  ],
+  "limits": [
+    "Portable PLD/SFF/CBV seeded covariance basis equality is not claimed; native backend is explicit.",
+    "Portable identity-window flatten preprocessing retains its disclosed candidate counterexample.",
+    "Historical ignored Rust recording tests are not counted; fresh oracle suites run normally.",
+    "Browser/WASM registration beyond binning remains separate from native numerical parity."
+  ]
+}

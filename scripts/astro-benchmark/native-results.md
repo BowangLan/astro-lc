@@ -48,8 +48,8 @@ performance; the Studio continues to use its existing browser computation path.
 
 Exact output agreement is established for this ARM64 reference and these datasets.
 This does not establish operation-wide algorithm parity; see the
-[broader parity assessment](algorithm-parity.md) for independent BLS coverage and
-a bin-edge counterexample. Different
+[broader parity assessment](algorithm-parity.md) for independent operation-level coverage and
+the resolved bin-edge regression. Different
 Astropy/BLAS/compiler builds require fresh validation. These seven-sample measurements
 are exploratory and should not be treated as precise tail-latency estimates.
 

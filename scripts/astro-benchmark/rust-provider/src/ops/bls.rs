@@ -49,9 +49,7 @@ fn validate_period_search_input(
             return Err("Period search requires finite time and flux values.".to_string());
         }
         if i > 0 && time[i] < time[i - 1] {
-            return Err(
-                "Period search requires timestamps sorted in ascending order.".to_string(),
-            );
+            return Err("Period search requires timestamps sorted in ascending order.".to_string());
         }
     }
     let first = flux[0];
@@ -146,6 +144,11 @@ fn build_period_grid(
             "This grid has fewer than two trial periods. Reduce the frequency factor or widen the period range."
                 .to_string(),
         );
+    }
+    // Check in floating point before converting; f64-to-usize saturates and
+    // adding one could overflow for extremely small positive frequency factors.
+    if raw_count >= MAXIMUM_TRIAL_COUNT as f64 {
+        return Err("Search is too large; increase the frequency factor or narrow the period range; no trials have been silently removed.".to_string());
     }
     let count = 1usize + (raw_count as usize);
     if count < 2 {
@@ -525,25 +528,22 @@ unsafe fn bin_four_trials(
         let d2 = ((ap2 - tr2) - 0.5).abs();
         let d3 = ((ap3 - tr3) - 0.5).abs();
 
-        let (b0, b1, b2, b3) = if (d0 < SAFE_DEV)
-            & (d1 < SAFE_DEV)
-            & (d2 < SAFE_DEV)
-            & (d3 < SAFE_DEV)
-        {
-            (
-                (tr0 as usize) + 1,
-                (tr1 as usize) + 1,
-                (tr2 as usize) + 1,
-                (tr3 as usize) + 1,
-            )
-        } else {
-            (
-                ((ph0 / bin_duration).trunc() as isize + 1) as usize,
-                ((ph1 / bin_duration).trunc() as isize + 1) as usize,
-                ((ph2 / bin_duration).trunc() as isize + 1) as usize,
-                ((ph3 / bin_duration).trunc() as isize + 1) as usize,
-            )
-        };
+        let (b0, b1, b2, b3) =
+            if (d0 < SAFE_DEV) & (d1 < SAFE_DEV) & (d2 < SAFE_DEV) & (d3 < SAFE_DEV) {
+                (
+                    (tr0 as usize) + 1,
+                    (tr1 as usize) + 1,
+                    (tr2 as usize) + 1,
+                    (tr3 as usize) + 1,
+                )
+            } else {
+                (
+                    ((ph0 / bin_duration).trunc() as isize + 1) as usize,
+                    ((ph1 / bin_duration).trunc() as isize + 1) as usize,
+                    ((ph2 / bin_duration).trunc() as isize + 1) as usize,
+                    ((ph3 / bin_duration).trunc() as isize + 1) as usize,
+                )
+            };
 
         let [c, w] = *cw.get_unchecked(i);
         let r0 = s0.get_unchecked_mut(b0);
@@ -986,16 +986,8 @@ fn search_bls(
         .into_iter()
         .enumerate()
         {
-            let (pw, du, tt) = finish_trial(
-                s,
-                b,
-                total,
-                weight_sum,
-                bin_duration,
-                p,
-                t0,
-                &dur_specs,
-            );
+            let (pw, du, tt) =
+                finish_trial(s, b, total, weight_sum, bin_duration, p, t0, &dur_specs);
             power[trial + lane] = pw;
             duration_out[trial + lane] = du;
             transit_time[trial + lane] = tt;
@@ -1053,6 +1045,49 @@ fn search_bls(
 }
 
 pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<OpOutput, String> {
+    for key in options.keys() {
+        if !matches!(
+            key.as_str(),
+            "durations"
+                | "minimumPeriod"
+                | "maximumPeriod"
+                | "frequencyFactor"
+                | "flatten"
+                | "windowLength"
+                | "random_seed"
+        ) {
+            return Err(format!("Unsupported BLS option: {key}."));
+        }
+    }
+    let flatten = match options.get("flatten") {
+        None => false,
+        Some(value) => value.as_bool().ok_or("BLS flatten must be a boolean.")?,
+    };
+    // Validate supplied values even when preprocessing is disabled; do not silently
+    // reinterpret malformed options as defaults.
+    if let Some(window) = options.get("windowLength") {
+        let window = window
+            .as_i64()
+            .ok_or("BLS flatten window must be an odd integer between 3 and 1001 cadences.")?;
+        if window < 3 || window > 1001 || window % 2 == 0 {
+            return Err(
+                "BLS flatten window must be an odd integer between 3 and 1001 cadences."
+                    .to_string(),
+            );
+        }
+    }
+    let parse_bound = |name: &str| -> Result<Option<f64>, String> {
+        match options.get(name) {
+            None => Ok(None),
+            Some(value) => value
+                .as_f64()
+                .filter(|v| v.is_finite() && *v > 0.0)
+                .map(Some)
+                .ok_or_else(|| format!("BLS {name} must be finite and positive.")),
+        }
+    };
+    let minimum_period = parse_bound("minimumPeriod")?;
+    let maximum_period = parse_bound("maximumPeriod")?;
     let raw_flux = dataset
         .flux
         .as_ref()
@@ -1072,10 +1107,6 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
     }
     validate_period_search_input(time, &flux, None, dataset.source_indices.len())?;
 
-    let flatten = options
-        .get("flatten")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
     let mut flat_flux_error: Option<Vec<f64>> = None;
     if flatten {
         let mut flat_opts = Map::new();
@@ -1096,8 +1127,6 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
     }
 
     let durations = parse_durations(options)?;
-    let minimum_period = options.get("minimumPeriod").and_then(|v| v.as_f64());
-    let maximum_period = options.get("maximumPeriod").and_then(|v| v.as_f64());
     let frequency_factor = options
         .get("frequencyFactor")
         .and_then(|v| v.as_f64())
@@ -1257,8 +1286,7 @@ mod tests {
     #[test]
     #[ignore = "requires prepared .cache datasets and policy-verified.json; use benchmark.py for fresh parity"]
     fn bls_tess_grid1024_exact_parity() {
-        let repo_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../..");
+        let repo_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
         let repo_root = repo_root.display();
         let ds_path = format!("{repo_root}/.cache/astro-benchmark/datasets/tess-curve-4096.json");
         let run_path = format!("{repo_root}/.cache/astro-benchmark/runs/policy-verified.json");
@@ -1328,7 +1356,5 @@ mod tests {
             }
             assert_eq!(mismatches, 0, "{name} had {mismatches} bitwise mismatches");
         }
-
-
     }
 }

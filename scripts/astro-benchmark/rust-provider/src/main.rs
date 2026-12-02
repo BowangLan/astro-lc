@@ -26,9 +26,10 @@ fn provider_meta() -> BenchmarkProvider {
     BenchmarkProvider {
         id: "rust".to_string(),
         version: format!(
-            "{}+astro-lightcurve.{}",
+            "{}+astro-lightcurve.{}{}",
             env!("CARGO_PKG_VERSION"),
-            astro_lightcurve::VERSION
+            astro_lightcurve::VERSION,
+            if cfg!(feature = "native-accelerate") { "+apple-accelerate-newlapack-ilp64" } else { "+portable" }
         ),
         runtime: format!("Rust native ({})", std::env::consts::ARCH),
         timing_boundary:

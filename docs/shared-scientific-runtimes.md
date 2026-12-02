@@ -91,7 +91,7 @@ bun run test:browser:wasm
 bun run test:browser:wasm:production
 ```
 
-`test:wasm` builds the ignored artifacts before running `packages/astro-wasm/tests/`. The regular frontend tests do not require generated WASM files. The WASM tests execute the compiled artifact, checking missingness, right-closed
+`test:wasm` builds the ignored artifacts before running `packages/astro-wasm/tests/`. The regular frontend tests do not require generated WASM files. The WASM tests execute the compiled artifact, checking missingness, Astropy boundary precedence, fractional
 edges, lineage, errors, lazy initialization, memory growth, transfer ownership,
 cancellation, and disposal. Numeric comparisons treat NaN as missing rather than
 requiring identical NaN payload bits.
@@ -107,6 +107,23 @@ Production notices include scientific upstream notices and binding-runtime notic
 Standalone bin folding remains outside benchmark timing; transit folding remains
 inside workflow timing. No benchmark validation policies or tolerances changed.
 Native numerical evidence does not establish WASM equality for other operations.
+
+## Independent native parity profile
+
+[The operation index](lightkurve-operations-index.md) now links fresh independent
+Rust evidence for every existing numerical operation and helper. Run
+`bun run parity:rust:all --native-accelerate` on the supported macOS environment
+(`--download` explicitly prepares missing pinned samples). The native feature
+uses declared public system Accelerate primitives; it does not link Python or
+consume reference-output arrays. General inverse/SVD/BLAS calls use the documented
+NEWLAPACK ILP64 API; the SciPy-compatible SG component records its LP64 DGELSD ABI.
+The portable default and its seeded-covariance/preprocessing limits stay explicit.
+
+Native numerical parity does not register the remaining operations in the browser.
+`FoldedBinInput.time_parts` is retained internally through native bin preparation
+and transit composition. Public float64 transport alone cannot preserve all native
+TimeDelta state; future browser fold/composition adapters must define that precision
+contract, as well as the ordinary scalar metadata and lineage gates below.
 
 ## Remaining migration and contract gates
 

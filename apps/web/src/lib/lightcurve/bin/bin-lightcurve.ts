@@ -1,3 +1,4 @@
+import { splitFoldDays, elapsedFoldSeconds } from "../fold/fold-time-arithmetic";
 import type { FluxInput } from "../light-curve-data";
 
 /** Many-to-one lineage: bin i owns memberSourceIndices[memberOffsets[i]..memberOffsets[i+1]). */
@@ -13,8 +14,11 @@ export interface BinnedLightCurve {
 }
 
 /** Equal-duration means and RMS uncertainties, matching Lightkurve FoldedLightCurve.bin.
- * Independent implementation of the documented behavior (including empty bins and
- * right-closed edges); reference: Lightkurve 2.6.0, MIT:
+ * Boundary construction follows Astropy 8.0.3 (BSD-3-Clause; LICENSE-ASTROPY):
+ * https://github.com/astropy/astropy/blob/b31ef844b284a16ce40ad44468de233ccf8be052/astropy/timeseries/binned.py
+ * https://github.com/astropy/astropy/blob/b31ef844b284a16ce40ad44468de233ccf8be052/astropy/timeseries/downsample.py
+ * Independent reductions include empty bins and
+ * start precedence on non-overlapping bins; reference: Lightkurve 2.6.0, MIT:
  * https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/lightcurve.py
  */
 export function binLightCurve(input: FluxInput, binSize: number): BinnedLightCurve {
@@ -32,9 +36,47 @@ export function binLightCurve(input: FluxInput, binSize: number): BinnedLightCur
       throw new Error("Binning requires finite sorted times.");
   }
   const binStart = n ? input.time[0] : 0;
-  const size = n ? Math.max(1, Math.ceil((input.time[n - 1] - binStart) / binSize)) : 0;
-  if (size > 100_000) throw new Error("Choose a larger bin size (maximum 100,000 bins).");
-  const time = Float64Array.from({ length: size }, (_, i) => binStart + (i + 0.5) * binSize);
+  const origin = splitFoldDays(binStart);
+  const add = (a: readonly [number, number], b: readonly [number, number]) =>
+    splitFoldDays(a[0] + b[0], a[1] + b[1]);
+  const relative = (a: readonly [number, number]) => {
+    const [day, fraction] = splitFoldDays(a[0] - origin[0], a[1] - origin[1]);
+    return day * 86400 + fraction * 86400;
+  };
+  const size = n
+    ? Math.max(1, Math.ceil(elapsedFoldSeconds(input.time[n - 1], origin) / (binSize * 86400)))
+    : 0;
+  if (!Number.isFinite(size) || size > 100_000)
+    throw new Error("Choose a larger bin size (maximum 100,000 bins).");
+  const width = splitFoldDays(binSize),
+    halfWidth = splitFoldDays(binSize * 0.5);
+  const starts: number[] = [],
+    ends: number[] = [];
+  const time = new Float64Array(size);
+  let cumulative = 0;
+  for (let i = 0; i < size; i++) {
+    const start = add(origin, splitFoldDays(cumulative));
+    starts.push(relative(start));
+    ends.push(relative(add(start, width)));
+    const midpoint = add(start, halfWidth);
+    time[i] = midpoint[0] + midpoint[1];
+    cumulative += binSize;
+  }
+  const startPrecedence = starts.slice(1).every((start, i) => start >= ends[i]);
+  const members: number[] = [],
+    membership: number[] = [];
+  let endIndex = 0,
+    startIndex = 0;
+  for (let row = 0; row < n; row++) {
+    const t = elapsedFoldSeconds(input.time[row], origin);
+    if (!size || t < starts[0] || t > ends[size - 1]) continue;
+    while (endIndex + 1 < size && ends[endIndex] < t) endIndex++;
+    while (startIndex + 1 < size && starts[startIndex + 1] <= t) startIndex++;
+    const bin = startPrecedence ? Math.max(endIndex, startIndex) : endIndex;
+    if (t < starts[bin]) continue;
+    members.push(row);
+    membership.push(bin);
+  }
   const flux = new Float64Array(size).fill(NaN);
   const fluxError = new Float64Array(size).fill(NaN);
   const counts = new Uint32Array(size);
@@ -43,19 +85,19 @@ export function binLightCurve(input: FluxInput, binSize: number): BinnedLightCur
   let row = 0;
   for (let bin = 0; bin < size; bin++) {
     memberOffsets[bin] = row;
-    const end = binStart + (bin + 1) * binSize;
     let total = 0,
       finite = 0,
       errorSquares = 0,
       finiteErrors = 0;
     const start = row;
-    while (row < n && (input.time[row] <= end || bin === size - 1)) {
-      if (Number.isFinite(input.flux[row])) {
-        total += input.flux[row];
+    while (row < members.length && membership[row] === bin) {
+      const inputRow = members[row];
+      if (!Number.isNaN(input.flux[inputRow])) {
+        total += input.flux[inputRow];
         finite++;
       }
-      const error = input.fluxError?.[row];
-      if (error !== undefined && Number.isFinite(error)) {
+      const error = input.fluxError?.[inputRow];
+      if (error !== undefined && !Number.isNaN(error)) {
         errorSquares += error * error;
         finiteErrors++;
       }
@@ -68,7 +110,8 @@ export function binLightCurve(input: FluxInput, binSize: number): BinnedLightCur
     } else if (finite) {
       let variance = 0;
       for (let i = start; i < row; i++)
-        if (Number.isFinite(input.flux[i])) variance += (input.flux[i] - flux[bin]) ** 2;
+        if (!Number.isNaN(input.flux[members[i]]))
+          variance += (input.flux[members[i]] - flux[bin]) ** 2;
       fluxError[bin] = Math.sqrt(variance / finite);
     }
   }
@@ -79,7 +122,7 @@ export function binLightCurve(input: FluxInput, binSize: number): BinnedLightCur
     fluxError,
     counts,
     memberOffsets,
-    memberSourceIndices: input.sourceIndices.slice(),
+    memberSourceIndices: Uint32Array.from(members, (row) => input.sourceIndices[row]),
     binSize,
     binStart,
   };

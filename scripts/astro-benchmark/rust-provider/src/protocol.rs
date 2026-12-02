@@ -149,6 +149,8 @@ pub struct CbvSet {
 
 #[derive(Debug, Clone)]
 pub struct BenchmarkDataset {
+    /// Untimed operation-owned input; never decoded from the JSON wire dataset.
+    pub prepared_folded_bin: Option<astro_lightcurve::fold_input::FoldedBinInput>,
     pub id: String,
     pub kind: String,
     pub mission: Option<String>,
@@ -390,6 +392,7 @@ pub fn decode_dataset(val: &Value) -> Result<BenchmarkDataset, String> {
         _ => None,
     };
     Ok(BenchmarkDataset {
+        prepared_folded_bin: None,
         id,
         kind,
         mission,

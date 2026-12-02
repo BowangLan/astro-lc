@@ -1,14 +1,27 @@
 {
   "schemaVersion": 1,
-  "startedAt": "2026-12-02T18:29:48.521866+00:00",
-  "completedAt": "2026-12-02T18:29:50.559657+00:00",
-  "scope": "periodogram.bls; fast likelihood; oversample=10; explicit inverse-frequency grid; flatten=false; finite float64 inputs; positive finite errors or absent errors",
+  "startedAt": "2026-12-02T20:37:15.434592+00:00",
+  "completedAt": "2026-12-02T20:37:18.573789+00:00",
+  "scope": "periodogram.bls; fast likelihood; oversample=10; Studio inverse-frequency grid and defaults; float32 promoted to float64; flatten=false exact and flatten=true explicitly bounded with exact prepared-array core checks",
+  "acceptance": {
+    "core": "Every period/power exact; duration/transitTime exact on finite-power fits; no-fit Rust duration=0 and transitTime=dataset.time[0] asserted",
+    "preprocessing": "LightCurve.flatten then to_periodogram; strict flatten 1e-11/1e-12; exact discrete candidate metadata; portable identity-window counterexample explicitly disclosed; native identity-window pipeline all four fields exact; analytical perturbation bound for other power; separate identical-prepared-array BLS exact"
+  },
+  "exclusions": [
+    "Unsupported options rejected; no explicit periods, objective, method, oversample, masks, outlier or time-range selection",
+    "Astropy no-fit duration/transit_time allocated uninitialized; never compared",
+    "Scalar/non-aarch64 implementation not executed by an aarch64 receipt; trial remainder paths do execute",
+    "Native float32 filtering contract excluded; represented float32 values explicitly promoted"
+  ],
+  "backend": "native-accelerate",
+  "nativeSavgolAbi": "apple-accelerate-newlapack-lp64",
   "environment": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
     "python": "3.12.8",
     "lightkurve": "2.6.0",
     "astropy": "8.0.3",
-    "numpy": "2.5.5"
+    "numpy": "2.5.5",
+    "scipy": "1.18.1"
   },
   "sources": [
     {
@@ -32,31 +45,2012 @@
   ],
   "seed": 20261202,
   "selection": "All finite TIME/selected flux/error rows with positive error; stable ascending TIME; no quality mask or subsampling; SAP_FLUX and PDCSAP_FLUX promoted to float64",
-  "rustBinarySha256": "01db59b83ddd37733f05eb16d205b485df0a6b6b1aa6ccfe2d9400fcae32f46e",
-  "testSourceSha256": "314d2214b8e88340b4fd950dd736b826c5898fd9ea2f37581cc126b06f44cb48",
+  "rustBinarySha256": "53cd02d8dd0c3666bad29ec9d2b8ac8c61505a94563707763f7a14095cd51378",
+  "rustBinary": "target/release/astro-benchmark-rust",
+  "cargoLockSha256": "472af587fb68fe2a312d7f28df665a15518a821c2a62f08e21e169d09787e7be",
+  "nativeSavgolSourceSha256": "8fc468c95fb087806ad1a95fe560475fe4431a220ead8894a0d61902b48df463",
+  "testSourceSha256": "02ab2a5b2bbb6e06bd063649d49e90ddd62f6fc705daf6ddac4c82b7a49074a7",
   "rustSources": {
-    "scripts/astro-benchmark/rust-provider/src/main.rs": "3dc41adf028f3ed39391983d55ed71eba39424df5cf652503ab52ea456cce0d0",
-    "scripts/astro-benchmark/rust-provider/src/ops/bin.rs": "8ea0af9d254abf1be64f4eab30dcdb1e4962cd502891380570a1aa10d2eabbde",
-    "scripts/astro-benchmark/rust-provider/src/ops/bls.rs": "1b427921a1d09747542229f47cbc798c53050df2ce4ab24df53acf42437fab2d",
-    "scripts/astro-benchmark/rust-provider/src/ops/cbv.rs": "7841d218480e6bb878d975560e2122443e5bd604926a2bdd6b57a7e3b1e40670",
-    "scripts/astro-benchmark/rust-provider/src/ops/flatten.rs": "e849ed604d622c4d39cf0627f5ccb506292f3aa3e45c0255cc21038da3886f6d",
-    "scripts/astro-benchmark/rust-provider/src/ops/lomb_scargle.rs": "d87bd611a3501c3f835778cfe1099c770ec366b8a30e1619028b39213e0afec0",
+    "scripts/astro-benchmark/rust-provider/src/main.rs": "0e855a7259b3e98dc9841a2f8a89e2d22c707759e4c26ec158b53c369fdfe05e",
+    "scripts/astro-benchmark/rust-provider/src/ops/bin.rs": "5655d6adc19f3d928f11e3fe9605ab106c4048b746728ce44ef59d771767254d",
+    "scripts/astro-benchmark/rust-provider/src/ops/bls.rs": "c9e08966ab3fc83ca1f203d7eac83dac5c0913ac2b73a5b0d9467f8297aa05ca",
+    "scripts/astro-benchmark/rust-provider/src/ops/cbv.rs": "e9bcb10a254cd2a1a7c9d1bd360c64a57af418bc0b742019ccfe3854674754a3",
+    "scripts/astro-benchmark/rust-provider/src/ops/flatten.rs": "19e53afb37d008bece4fb1859e1fc31ddcb875203b98b98a63d13935ef9f76c9",
+    "scripts/astro-benchmark/rust-provider/src/ops/lomb_scargle.rs": "2ce0565853dd7f27269283c3729c05c560310054053674ac9350ff5bd48c413c",
     "scripts/astro-benchmark/rust-provider/src/ops/mod.rs": "313d38d387abc7c64d22ffa6db4326464e38ee009c01f6669b8c3e36726a5f26",
-    "scripts/astro-benchmark/rust-provider/src/ops/pld.rs": "a1e773208725bd61ea01555998f6622335d5a5a65addae84d05dd1cb12f04c9f",
-    "scripts/astro-benchmark/rust-provider/src/ops/sff.rs": "e7351b10c95efb0082f02dd648795bccc4b891e65df7b853c19cf88aa429f41c",
+    "scripts/astro-benchmark/rust-provider/src/ops/pld.rs": "cd4564604677ae40cf013ab1bbe70460993e0b9557755b48ab7382ff8c7ab148",
+    "scripts/astro-benchmark/rust-provider/src/ops/sff.rs": "56fc34ee9063291e129097e3ef454c3d45f012de6362b28a3c0b0da77ea90881",
     "scripts/astro-benchmark/rust-provider/src/ops/transit.rs": "0c0be7f9916db2c60c1211e50e33e8b918caa32acc69de18a3264e5eb5cc9638",
-    "scripts/astro-benchmark/rust-provider/src/protocol.rs": "2b9680fd27ba090490a26be5f511434eec8e7602408e0085adcda4436b8722da"
+    "scripts/astro-benchmark/rust-provider/src/protocol.rs": "cc9523dac509efd3cd0ab46fe96f8cf2510e6f762f5761f08ded586cbc193efc"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "cases": [
     {
+      "label": "bounds:{'flatten': None}",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 1838.6146012772397,
+        "durations": [0.05, 0.13, 0.05]
+      },
+      "trialCount": 19,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "period": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "power": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "bounds:{'minimumPeriod': None}",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 2730.5297090996705,
+        "durations": [0.05, 0.13, 0.05],
+        "flatten": false
+      },
+      "trialCount": 19,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "period": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "power": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "bounds:{'maximumPeriod': None}",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "frequencyFactor": 1838.3509066809631,
+        "durations": [0.05, 0.13, 0.05],
+        "flatten": false
+      },
+      "trialCount": 19,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "period": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "power": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "bounds:{'minimumPeriod': None, 'maximumPeriod': None}",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "frequencyFactor": 2730.2660145033938,
+        "durations": [0.05, 0.13, 0.05],
+        "flatten": false
+      },
+      "trialCount": 19,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "period": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "power": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "bounds:{'minimumPeriod': 0.27, 'maximumPeriod': 0.7}",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.27,
+        "maximumPeriod": 0.7,
+        "frequencyFactor": 2201.6270636291083,
+        "durations": [0.05, 0.13, 0.05],
+        "flatten": false
+      },
+      "trialCount": 19,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "period": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "power": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "bounds:{'minimumPeriod': 6.0, 'maximumPeriod': 15.0}",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 6.0,
+        "maximumPeriod": 15.0,
+        "frequencyFactor": 96.76918954090733,
+        "durations": [0.05, 0.13, 0.05],
+        "flatten": false
+      },
+      "trialCount": 19,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "period": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "power": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 19,
+          "compared": 19,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:2",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 22676.246749085956,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 2,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "period": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "power": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 2,
+          "compared": 2,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:3",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 13605.748049451573,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 3,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "period": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "power": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 3,
+          "compared": 3,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:4",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 9718.39146389398,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 4,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 4,
+          "compared": 4,
+          "status": "exact"
+        },
+        "period": {
+          "length": 4,
+          "compared": 4,
+          "status": "exact"
+        },
+        "power": {
+          "length": 4,
+          "compared": 4,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 4,
+          "compared": 4,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:5",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 7558.748916361986,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 5,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 5,
+          "compared": 5,
+          "status": "exact"
+        },
+        "period": {
+          "length": 5,
+          "compared": 5,
+          "status": "exact"
+        },
+        "power": {
+          "length": 5,
+          "compared": 5,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 5,
+          "compared": 5,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:6",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 6184.430931568897,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 6,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 6,
+          "compared": 6,
+          "status": "exact"
+        },
+        "period": {
+          "length": 6,
+          "compared": 6,
+          "status": "exact"
+        },
+        "power": {
+          "length": 6,
+          "compared": 6,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 6,
+          "compared": 6,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:7",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 5232.980019019835,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 7,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "period": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "power": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 7,
+          "compared": 7,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:8",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 4535.249349817191,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 8,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        },
+        "period": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        },
+        "power": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 8,
+          "compared": 8,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:9",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 4001.6906027798746,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 9,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "period": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "power": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 9,
+          "compared": 9,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:10",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 3580.460013013572,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 10,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 10,
+          "compared": 10,
+          "status": "exact"
+        },
+        "period": {
+          "length": 10,
+          "compared": 10,
+          "status": "exact"
+        },
+        "power": {
+          "length": 10,
+          "compared": 10,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 10,
+          "compared": 10,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:11",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 3239.4638212979935,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 11,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 11,
+          "compared": 11,
+          "status": "exact"
+        },
+        "period": {
+          "length": 11,
+          "compared": 11,
+          "status": "exact"
+        },
+        "power": {
+          "length": 11,
+          "compared": 11,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 11,
+          "compared": 11,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:12",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 2957.7713150981676,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 12,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 12,
+          "compared": 12,
+          "status": "exact"
+        },
+        "period": {
+          "length": 12,
+          "compared": 12,
+          "status": "exact"
+        },
+        "power": {
+          "length": 12,
+          "compared": 12,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 12,
+          "compared": 12,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:13",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 2721.149609890315,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 13,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 13,
+          "compared": 13,
+          "status": "exact"
+        },
+        "period": {
+          "length": 13,
+          "compared": 13,
+          "status": "exact"
+        },
+        "power": {
+          "length": 13,
+          "compared": 13,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 13,
+          "compared": 13,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:14",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 2519.5829721206615,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 14,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 14,
+          "compared": 14,
+          "status": "exact"
+        },
+        "period": {
+          "length": 14,
+          "compared": 14,
+          "status": "exact"
+        },
+        "power": {
+          "length": 14,
+          "compared": 14,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 14,
+          "compared": 14,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:15",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 2345.8186292157884,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 15,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 15,
+          "compared": 15,
+          "status": "exact"
+        },
+        "period": {
+          "length": 15,
+          "compared": 15,
+          "status": "exact"
+        },
+        "power": {
+          "length": 15,
+          "compared": 15,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 15,
+          "compared": 15,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:16",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 2194.475491847028,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 16,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 16,
+          "compared": 16,
+          "status": "exact"
+        },
+        "period": {
+          "length": 16,
+          "compared": 16,
+          "status": "exact"
+        },
+        "power": {
+          "length": 16,
+          "compared": 16,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 16,
+          "compared": 16,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "remainder:17",
+      "inputRows": 241,
+      "inputSha256": "d50f504a8dfc55d28ecd08948f8ef85eafce463ba7b9d00299d52be06f9c0c25",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 2061.476977189632,
+        "durations": [0.13, 0.05, 0.2],
+        "flatten": false
+      },
+      "trialCount": 17,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "period": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "power": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "float32-promoted",
+      "inputRows": 241,
+      "inputSha256": "b715e89c5d996ae7d2eeef08cdae04193f1a868be50c98b597bebc505a2c397e",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 2061.476977189632,
+        "durations": [0.05, 0.1],
+        "flatten": false
+      },
+      "trialCount": 17,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "period": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "power": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "zero-errors-use-unweighted",
+      "inputRows": 241,
+      "inputSha256": "aac3edf08422884ad0edc8bbb64b95fd4ec2fbc698b9dc0cf07e96afdddde47b",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 2061.476977189632,
+        "durations": [0.05, 0.1],
+        "flatten": false
+      },
+      "trialCount": 17,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "period": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "power": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "negative-time-origin",
+      "inputRows": 241,
+      "inputSha256": "795714cc67d7946364c5c852005abc41b0af6d9fc90d9bcea9f9ca24b4da6d69",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 2061.476977196795,
+        "durations": [0.05, 0.1],
+        "flatten": false
+      },
+      "trialCount": 17,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "period": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "power": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "exact-phase-bin-boundaries:origin=0.0",
+      "inputRows": 401,
+      "inputSha256": "047cf5580126cae2c6a419d8d158b333bd17240715a406c8ca38ee579c6a7420",
+      "options": {
+        "minimumPeriod": 0.125,
+        "maximumPeriod": 1.0,
+        "frequencyFactor": 339.3939393939394,
+        "durations": [0.005, 0.01],
+        "flatten": false
+      },
+      "trialCount": 17,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "period": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "power": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "exact-phase-bin-boundaries:origin=1300.0",
+      "inputRows": 401,
+      "inputSha256": "bda6e51f5babf8669f51d0dde3c6b62aed1edd7bc2753c0a033970bf0125d80d",
+      "options": {
+        "minimumPeriod": 0.125,
+        "maximumPeriod": 1.0,
+        "frequencyFactor": 339.3939393939394,
+        "durations": [0.005, 0.01],
+        "flatten": false
+      },
+      "trialCount": 17,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "period": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "power": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "exact-phase-bin-boundaries:origin=2450000.0",
+      "inputRows": 401,
+      "inputSha256": "6001f18feefe7982be65a827049d08bdc9e193dd142200f3fc280d67fb313f07",
+      "options": {
+        "minimumPeriod": 0.125,
+        "maximumPeriod": 1.0,
+        "frequencyFactor": 339.3939393939394,
+        "durations": [0.005, 0.01],
+        "flatten": false
+      },
+      "trialCount": 17,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "period": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "power": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 17,
+          "compared": 17,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "prepared-core:synthetic:window=3:weighted=False",
+      "inputRows": 701,
+      "inputSha256": "7c12804f86bd16db67663241be04119068ef7bec61c09efb8c5d6237e8be87e5",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false,
+        "windowLength": 3
+      },
+      "trialCount": 32,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "period": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "power": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "flatten-integrated:synthetic:window=3:weighted=False",
+      "inputRows": 701,
+      "inputSha256": "4d022c0f479e7c30bcbfebc25466fddbbc2d828f8dfae00d08138d58566dcf07",
+      "options": {
+        "durations": [0.05, 0.1, 0.2],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "flatten": true,
+        "windowLength": 3
+      },
+      "trialCount": 32,
+      "preparedCore": "exact on identical Rust-flattened arrays; separate case",
+      "flattenFluxMaxAbsDifference": 0.0,
+      "weightRelativePerturbation": 0.0,
+      "powerAnalyticalAbsoluteBound": 0.0,
+      "candidateDifferences": {
+        "duration": [],
+        "transitTime": []
+      },
+      "pipelineClassification": "native-identity-filter-exact",
+      "fields": {
+        "period": {
+          "status": "exact"
+        },
+        "duration": {
+          "status": "exact-defined-fits"
+        },
+        "transitTime": {
+          "status": "exact-defined-fits"
+        },
+        "power": {
+          "status": "exact",
+          "maxAbsDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "prepared-core:synthetic:window=3:weighted=True",
+      "inputRows": 701,
+      "inputSha256": "c72c3aa0a6dae6181fc95528c03b8d16f7d9ebb4387e9c5cf09ad724287a5ab0",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false,
+        "windowLength": 3
+      },
+      "trialCount": 32,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "period": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "power": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "flatten-integrated:synthetic:window=3:weighted=True",
+      "inputRows": 701,
+      "inputSha256": "932742925a8107e2adeed84ffd8839329c2d69183bc942d41cb99ed484934b92",
+      "options": {
+        "durations": [0.05, 0.1, 0.2],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "flatten": true,
+        "windowLength": 3
+      },
+      "trialCount": 32,
+      "preparedCore": "exact on identical Rust-flattened arrays; separate case",
+      "flattenFluxMaxAbsDifference": 0.0,
+      "weightRelativePerturbation": 0.0,
+      "powerAnalyticalAbsoluteBound": 0.0,
+      "candidateDifferences": {
+        "duration": [],
+        "transitTime": []
+      },
+      "pipelineClassification": "native-identity-filter-exact",
+      "fields": {
+        "period": {
+          "status": "exact"
+        },
+        "duration": {
+          "status": "exact-defined-fits"
+        },
+        "transitTime": {
+          "status": "exact-defined-fits"
+        },
+        "power": {
+          "status": "exact",
+          "maxAbsDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "prepared-core:synthetic:window=51:weighted=False",
+      "inputRows": 701,
+      "inputSha256": "b1079617b4655d8742286514fc3d426fa962194eef025269d225d78b9e60a167",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false,
+        "windowLength": 51
+      },
+      "trialCount": 32,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "period": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "power": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "flatten-integrated:synthetic:window=51:weighted=False",
+      "inputRows": 701,
+      "inputSha256": "4d022c0f479e7c30bcbfebc25466fddbbc2d828f8dfae00d08138d58566dcf07",
+      "options": {
+        "durations": [0.05, 0.1, 0.2],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "flatten": true,
+        "windowLength": 51
+      },
+      "trialCount": 32,
+      "preparedCore": "exact on identical Rust-flattened arrays; separate case",
+      "flattenFluxMaxAbsDifference": 2.220446049250313e-16,
+      "weightRelativePerturbation": 0.0,
+      "powerAnalyticalAbsoluteBound": 1.2726968964187417e-14,
+      "candidateDifferences": {
+        "duration": [],
+        "transitTime": []
+      },
+      "pipelineClassification": "numerical-power-exact-candidates",
+      "fields": {
+        "period": {
+          "status": "exact"
+        },
+        "duration": {
+          "status": "exact-defined-fits"
+        },
+        "transitTime": {
+          "status": "exact-defined-fits"
+        },
+        "power": {
+          "status": "analytical-preprocessing-bound",
+          "maxAbsDifference": 4.87890977618477e-18
+        }
+      }
+    },
+    {
+      "label": "prepared-core:synthetic:window=51:weighted=True",
+      "inputRows": 701,
+      "inputSha256": "4b4491ad6e4ab55911db8f66c352b9f8b5e631548b122ec7cf8be112bbf7507f",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false,
+        "windowLength": 51
+      },
+      "trialCount": 32,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "period": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "power": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "flatten-integrated:synthetic:window=51:weighted=True",
+      "inputRows": 701,
+      "inputSha256": "7bcba90915a21e97a8b51e7b6528a824e087016f75c2adf44f6752ef71f05073",
+      "options": {
+        "durations": [0.05, 0.1, 0.2],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "flatten": true,
+        "windowLength": 51
+      },
+      "trialCount": 32,
+      "preparedCore": "exact on identical Rust-flattened arrays; separate case",
+      "flattenFluxMaxAbsDifference": 2.220446049250313e-16,
+      "weightRelativePerturbation": 8.881784197001252e-16,
+      "powerAnalyticalAbsoluteBound": 5.442108829555908e-8,
+      "candidateDifferences": {
+        "duration": [],
+        "transitTime": []
+      },
+      "pipelineClassification": "numerical-power-exact-candidates",
+      "fields": {
+        "period": {
+          "status": "exact"
+        },
+        "duration": {
+          "status": "exact-defined-fits"
+        },
+        "transitTime": {
+          "status": "exact-defined-fits"
+        },
+        "power": {
+          "status": "analytical-preprocessing-bound",
+          "maxAbsDifference": 2.6147972675971687e-11
+        }
+      }
+    },
+    {
+      "label": "prepared-core:synthetic:window=101:weighted=False",
+      "inputRows": 701,
+      "inputSha256": "185d03458b7f24900205ced644582bffadb978e71f129c77d9f3040ea21eb5c1",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false,
+        "windowLength": 101
+      },
+      "trialCount": 32,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "period": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "power": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "flatten-integrated:synthetic:window=101:weighted=False",
+      "inputRows": 701,
+      "inputSha256": "4d022c0f479e7c30bcbfebc25466fddbbc2d828f8dfae00d08138d58566dcf07",
+      "options": {
+        "durations": [0.05, 0.1, 0.2],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "flatten": true,
+        "windowLength": 101
+      },
+      "trialCount": 32,
+      "preparedCore": "exact on identical Rust-flattened arrays; separate case",
+      "flattenFluxMaxAbsDifference": 2.220446049250313e-16,
+      "weightRelativePerturbation": 0.0,
+      "powerAnalyticalAbsoluteBound": 1.3668031331584092e-14,
+      "candidateDifferences": {
+        "duration": [],
+        "transitTime": []
+      },
+      "pipelineClassification": "numerical-power-exact-candidates",
+      "fields": {
+        "period": {
+          "status": "exact"
+        },
+        "duration": {
+          "status": "exact-defined-fits"
+        },
+        "transitTime": {
+          "status": "exact-defined-fits"
+        },
+        "power": {
+          "status": "analytical-preprocessing-bound",
+          "maxAbsDifference": 2.1141942363467336e-18
+        }
+      }
+    },
+    {
+      "label": "prepared-core:synthetic:window=101:weighted=True",
+      "inputRows": 701,
+      "inputSha256": "19574bfac74c28e8bbf4a20f4e3607e96c7c13d24e81043717da4e427725b6b2",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false,
+        "windowLength": 101
+      },
+      "trialCount": 32,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "period": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "power": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "flatten-integrated:synthetic:window=101:weighted=True",
+      "inputRows": 701,
+      "inputSha256": "00cdc718f5f179506eb879bdc19c6f1c10a5cd2995c586fedfd145d446af66dc",
+      "options": {
+        "durations": [0.05, 0.1, 0.2],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "flatten": true,
+        "windowLength": 101
+      },
+      "trialCount": 32,
+      "preparedCore": "exact on identical Rust-flattened arrays; separate case",
+      "flattenFluxMaxAbsDifference": 2.220446049250313e-16,
+      "weightRelativePerturbation": 8.881784197001252e-16,
+      "powerAnalyticalAbsoluteBound": 5.7684506300543646e-8,
+      "candidateDifferences": {
+        "duration": [],
+        "transitTime": []
+      },
+      "pipelineClassification": "numerical-power-exact-candidates",
+      "fields": {
+        "period": {
+          "status": "exact"
+        },
+        "duration": {
+          "status": "exact-defined-fits"
+        },
+        "transitTime": {
+          "status": "exact-defined-fits"
+        },
+        "power": {
+          "status": "analytical-preprocessing-bound",
+          "maxAbsDifference": 1.000444171950221e-11
+        }
+      }
+    },
+    {
+      "label": "prepared-core:synthetic:window=301:weighted=False",
+      "inputRows": 701,
+      "inputSha256": "ef9e6faf3a73d962f70cdb6ebe87c80c4ea4e98fb61eb7acdb3b57b4d316a492",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false,
+        "windowLength": 301
+      },
+      "trialCount": 32,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "period": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "power": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "flatten-integrated:synthetic:window=301:weighted=False",
+      "inputRows": 701,
+      "inputSha256": "4d022c0f479e7c30bcbfebc25466fddbbc2d828f8dfae00d08138d58566dcf07",
+      "options": {
+        "durations": [0.05, 0.1, 0.2],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "flatten": true,
+        "windowLength": 301
+      },
+      "trialCount": 32,
+      "preparedCore": "exact on identical Rust-flattened arrays; separate case",
+      "flattenFluxMaxAbsDifference": 0.0,
+      "weightRelativePerturbation": 0.0,
+      "powerAnalyticalAbsoluteBound": 0.0,
+      "candidateDifferences": {
+        "duration": [],
+        "transitTime": []
+      },
+      "pipelineClassification": "numerical-power-exact-candidates",
+      "fields": {
+        "period": {
+          "status": "exact"
+        },
+        "duration": {
+          "status": "exact-defined-fits"
+        },
+        "transitTime": {
+          "status": "exact-defined-fits"
+        },
+        "power": {
+          "status": "analytical-preprocessing-bound",
+          "maxAbsDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "prepared-core:synthetic:window=301:weighted=True",
+      "inputRows": 701,
+      "inputSha256": "aafd8eaba5f8a748670b0bbf43990cc95f382d79607939b6922d375e394a87b2",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false,
+        "windowLength": 301
+      },
+      "trialCount": 32,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "period": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "power": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "flatten-integrated:synthetic:window=301:weighted=True",
+      "inputRows": 701,
+      "inputSha256": "785c57d68ff3b24935c31c7669f45b44b83e4c7b6f039407a5813561cd15ce30",
+      "options": {
+        "durations": [0.05, 0.1, 0.2],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "flatten": true,
+        "windowLength": 301
+      },
+      "trialCount": 32,
+      "preparedCore": "exact on identical Rust-flattened arrays; separate case",
+      "flattenFluxMaxAbsDifference": 0.0,
+      "weightRelativePerturbation": 0.0,
+      "powerAnalyticalAbsoluteBound": 0.0,
+      "candidateDifferences": {
+        "duration": [],
+        "transitTime": []
+      },
+      "pipelineClassification": "numerical-power-exact-candidates",
+      "fields": {
+        "period": {
+          "status": "exact"
+        },
+        "duration": {
+          "status": "exact-defined-fits"
+        },
+        "transitTime": {
+          "status": "exact-defined-fits"
+        },
+        "power": {
+          "status": "analytical-preprocessing-bound",
+          "maxAbsDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "prepared-core:synthetic:window=1001:weighted=False",
+      "inputRows": 701,
+      "inputSha256": "e9a62a2e22eddf66c5c787cf25e0a8765ac04f98ea641463815bd198bdd00cd3",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false,
+        "windowLength": 1001
+      },
+      "trialCount": 32,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "period": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "power": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "flatten-integrated:synthetic:window=1001:weighted=False",
+      "inputRows": 701,
+      "inputSha256": "4d022c0f479e7c30bcbfebc25466fddbbc2d828f8dfae00d08138d58566dcf07",
+      "options": {
+        "durations": [0.05, 0.1, 0.2],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "flatten": true,
+        "windowLength": 1001
+      },
+      "trialCount": 32,
+      "preparedCore": "exact on identical Rust-flattened arrays; separate case",
+      "flattenFluxMaxAbsDifference": 0.0,
+      "weightRelativePerturbation": 0.0,
+      "powerAnalyticalAbsoluteBound": 0.0,
+      "candidateDifferences": {
+        "duration": [],
+        "transitTime": []
+      },
+      "pipelineClassification": "numerical-power-exact-candidates",
+      "fields": {
+        "period": {
+          "status": "exact"
+        },
+        "duration": {
+          "status": "exact-defined-fits"
+        },
+        "transitTime": {
+          "status": "exact-defined-fits"
+        },
+        "power": {
+          "status": "analytical-preprocessing-bound",
+          "maxAbsDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "prepared-core:synthetic:window=1001:weighted=True",
+      "inputRows": 701,
+      "inputSha256": "f246a4f1bdb7295b924dba57ff0c065677273b41c9101921059d8cafecd88259",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false,
+        "windowLength": 1001
+      },
+      "trialCount": 32,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "period": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "power": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "flatten-integrated:synthetic:window=1001:weighted=True",
+      "inputRows": 701,
+      "inputSha256": "66bbec2248268ee57159a44b2d15005ac3aa9b407851e18ddd13bbe3317047f0",
+      "options": {
+        "durations": [0.05, 0.1, 0.2],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 490.3225806451613,
+        "flatten": true,
+        "windowLength": 1001
+      },
+      "trialCount": 32,
+      "preparedCore": "exact on identical Rust-flattened arrays; separate case",
+      "flattenFluxMaxAbsDifference": 0.0,
+      "weightRelativePerturbation": 0.0,
+      "powerAnalyticalAbsoluteBound": 0.0,
+      "candidateDifferences": {
+        "duration": [],
+        "transitTime": []
+      },
+      "pipelineClassification": "numerical-power-exact-candidates",
+      "fields": {
+        "period": {
+          "status": "exact"
+        },
+        "duration": {
+          "status": "exact-defined-fits"
+        },
+        "transitTime": {
+          "status": "exact-defined-fits"
+        },
+        "power": {
+          "status": "analytical-preprocessing-bound",
+          "maxAbsDifference": 0.0
+        }
+      }
+    },
+    {
+      "label": "prepared-core:kepler-lc",
+      "inputRows": 469,
+      "inputSha256": "3ffd80a438e9416ec90f43b59d7e4137151049b698d79510be0f94b9f8fbaeac",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 4.853215365448705,
+        "frequencyFactor": 109.04305393911251,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false,
+        "windowLength": 101
+      },
+      "trialCount": 32,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "period": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "power": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 32,
+          "compared": 32,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "flatten-integrated:kepler-lc",
+      "inputRows": 469,
+      "inputSha256": "ec4e93fff2a9b69ba4c92160809b4ddad7b96eba2022d114d826b02127833aef",
+      "options": {
+        "durations": [0.05, 0.1, 0.2],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 4.853215365448705,
+        "frequencyFactor": 109.04305393911251,
+        "flatten": true,
+        "windowLength": 101
+      },
+      "trialCount": 32,
+      "preparedCore": "exact on identical Rust-flattened arrays; separate case",
+      "flattenFluxMaxAbsDifference": 4.440892098500626e-16,
+      "weightRelativePerturbation": 8.881784197001252e-16,
+      "powerAnalyticalAbsoluteBound": 1.0686111164349748e-7,
+      "candidateDifferences": {
+        "duration": [],
+        "transitTime": []
+      },
+      "pipelineClassification": "numerical-power-exact-candidates",
+      "fields": {
+        "period": {
+          "status": "exact"
+        },
+        "duration": {
+          "status": "exact-defined-fits"
+        },
+        "transitTime": {
+          "status": "exact-defined-fits"
+        },
+        "power": {
+          "status": "analytical-preprocessing-bound",
+          "maxAbsDifference": 3.171862772433087e-11
+        }
+      }
+    },
+    {
+      "label": "prepared-core:k2-lc",
+      "inputRows": 3647,
+      "inputSha256": "54054f51f14bc007021de63619dfc1468dd28aab8e77f0605b2ddba71d5bdd1a",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 7628.451725377572,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false,
+        "windowLength": 101
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "flatten-integrated:k2-lc",
+      "inputRows": 3647,
+      "inputSha256": "d31d697260f0a3e9df2a42b36c6731fd3653d772c2c8453ca5bb30faf08cd12e",
+      "options": {
+        "durations": [0.05, 0.1, 0.2],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 7628.451725377572,
+        "flatten": true,
+        "windowLength": 101
+      },
+      "trialCount": 31,
+      "preparedCore": "exact on identical Rust-flattened arrays; separate case",
+      "flattenFluxMaxAbsDifference": 4.440892098500626e-16,
+      "weightRelativePerturbation": 1.1102230246251565e-15,
+      "powerAnalyticalAbsoluteBound": 1.1001761269877347e-5,
+      "candidateDifferences": {
+        "duration": [],
+        "transitTime": []
+      },
+      "pipelineClassification": "numerical-power-exact-candidates",
+      "fields": {
+        "period": {
+          "status": "exact"
+        },
+        "duration": {
+          "status": "exact-defined-fits"
+        },
+        "transitTime": {
+          "status": "exact-defined-fits"
+        },
+        "power": {
+          "status": "analytical-preprocessing-bound",
+          "maxAbsDifference": 1.4438228390645236e-10
+        }
+      }
+    },
+    {
+      "label": "prepared-core:tess-lc",
+      "inputRows": 17578,
+      "inputSha256": "38b9ed30928b5a91c5942a7de9d3bce6ef59fe69817574c691feb3429e32b507",
+      "options": {
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 851.9781448220205,
+        "durations": [0.05, 0.1, 0.2],
+        "flatten": false,
+        "windowLength": 101
+      },
+      "trialCount": 31,
+      "undefinedReferenceMetadataTrials": [],
+      "fields": {
+        "duration": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "period": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "power": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        },
+        "transitTime": {
+          "length": 31,
+          "compared": 31,
+          "status": "exact"
+        }
+      }
+    },
+    {
+      "label": "flatten-integrated:tess-lc",
+      "inputRows": 17578,
+      "inputSha256": "45acb723123ee9995f8689a43989218480593711d90537f15fa9e5a989f999b3",
+      "options": {
+        "durations": [0.05, 0.1, 0.2],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 10.0,
+        "frequencyFactor": 851.9781448220205,
+        "flatten": true,
+        "windowLength": 101
+      },
+      "trialCount": 31,
+      "preparedCore": "exact on identical Rust-flattened arrays; separate case",
+      "flattenFluxMaxAbsDifference": 4.440892098500626e-16,
+      "weightRelativePerturbation": 1.1102230246251565e-15,
+      "powerAnalyticalAbsoluteBound": 1.8914165532847205e-7,
+      "candidateDifferences": {
+        "duration": [],
+        "transitTime": []
+      },
+      "pipelineClassification": "numerical-power-exact-candidates",
+      "fields": {
+        "period": {
+          "status": "exact"
+        },
+        "duration": {
+          "status": "exact-defined-fits"
+        },
+        "transitTime": {
+          "status": "exact-defined-fits"
+        },
+        "power": {
+          "status": "analytical-preprocessing-bound",
+          "maxAbsDifference": 9.947598300641403e-13
+        }
+      }
+    },
+    {
       "label": "kepler-lc:SAP_FLUX:weighted=False",
       "inputRows": 472,
       "inputSha256": "67976284bcb6c530ba9a00bf9bb039ad2b635f733c05f0ae5ed9ab79a502ec00",
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 4.853215365448705,
-        "frequencyFactor": 112.6778224037496,
+        "frequencyFactor": 110.83064498729468,
         "durations": [0.05],
         "flatten": false
       },
@@ -92,7 +2086,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 4.853215365448705,
-        "frequencyFactor": 112.6778224037496,
+        "frequencyFactor": 110.83064498729468,
         "durations": [0.05],
         "flatten": false
       },
@@ -128,31 +2122,31 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 4.853215365448705,
-        "frequencyFactor": 26.828052953273716,
+        "frequencyFactor": 26.722013218280537,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
-      "trialCount": 126,
+      "trialCount": 127,
       "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "period": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "power": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "transitTime": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         }
       }
@@ -164,31 +2158,31 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 4.853215365448705,
-        "frequencyFactor": 26.828052953273716,
+        "frequencyFactor": 26.722013218280537,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
-      "trialCount": 126,
+      "trialCount": 127,
       "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "period": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "power": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "transitTime": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         }
       }
@@ -200,7 +2194,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 4.853215365448705,
-        "frequencyFactor": 6.602216156469703,
+        "frequencyFactor": 6.589346339400561,
         "durations": [0.1, 0.2],
         "flatten": false
       },
@@ -236,7 +2230,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 4.853215365448705,
-        "frequencyFactor": 6.602216156469703,
+        "frequencyFactor": 6.589346339400561,
         "durations": [0.1, 0.2],
         "flatten": false
       },
@@ -272,7 +2266,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 4.853215365448705,
-        "frequencyFactor": 112.6778224037496,
+        "frequencyFactor": 110.83064498729468,
         "durations": [0.05],
         "flatten": false
       },
@@ -308,7 +2302,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 4.853215365448705,
-        "frequencyFactor": 112.6778224037496,
+        "frequencyFactor": 110.83064498729468,
         "durations": [0.05],
         "flatten": false
       },
@@ -344,31 +2338,31 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 4.853215365448705,
-        "frequencyFactor": 26.828052953273716,
+        "frequencyFactor": 26.722013218280537,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
-      "trialCount": 126,
+      "trialCount": 127,
       "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "period": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "power": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "transitTime": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         }
       }
@@ -380,31 +2374,31 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 4.853215365448705,
-        "frequencyFactor": 26.828052953273716,
+        "frequencyFactor": 26.722013218280537,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
-      "trialCount": 126,
+      "trialCount": 127,
       "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "period": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "power": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "transitTime": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         }
       }
@@ -416,7 +2410,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 4.853215365448705,
-        "frequencyFactor": 6.602216156469703,
+        "frequencyFactor": 6.589346339400561,
         "durations": [0.1, 0.2],
         "flatten": false
       },
@@ -452,7 +2446,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 4.853215365448705,
-        "frequencyFactor": 6.602216156469703,
+        "frequencyFactor": 6.589346339400561,
         "durations": [0.1, 0.2],
         "flatten": false
       },
@@ -488,7 +2482,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 7886.817341924267,
+        "frequencyFactor": 7757.525254351738,
         "durations": [0.05],
         "flatten": false
       },
@@ -524,7 +2518,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 7886.817341924267,
+        "frequencyFactor": 7757.525254351738,
         "durations": [0.05],
         "flatten": false
       },
@@ -560,7 +2554,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 1877.8136528391112,
+        "frequencyFactor": 1870.3914644879687,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -596,7 +2590,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 1877.8136528391112,
+        "frequencyFactor": 1870.3914644879687,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -632,7 +2626,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 462.11820362837506,
+        "frequencyFactor": 461.2173884166238,
         "durations": [0.1, 0.2],
         "flatten": false
       },
@@ -668,7 +2662,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 462.11820362837506,
+        "frequencyFactor": 461.2173884166238,
         "durations": [0.1, 0.2],
         "flatten": false
       },
@@ -704,7 +2698,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 7882.733449556823,
+        "frequencyFactor": 7753.508311039498,
         "durations": [0.05],
         "flatten": false
       },
@@ -740,7 +2734,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 7882.733449556823,
+        "frequencyFactor": 7753.508311039498,
         "durations": [0.05],
         "flatten": false
       },
@@ -776,7 +2770,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 1876.8412975135293,
+        "frequencyFactor": 1869.4229524640689,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -812,7 +2806,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 1876.8412975135293,
+        "frequencyFactor": 1869.4229524640689,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -848,7 +2842,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 461.8789130599701,
+        "frequencyFactor": 460.97856430156867,
         "durations": [0.1, 0.2],
         "flatten": false
       },
@@ -884,7 +2878,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 461.8789130599701,
+        "frequencyFactor": 460.97856430156867,
         "durations": [0.1, 0.2],
         "flatten": false
       },
@@ -920,7 +2914,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 951.3211990231215,
+        "frequencyFactor": 935.7257695309393,
         "durations": [0.05],
         "flatten": false
       },
@@ -956,7 +2950,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 951.3211990231215,
+        "frequencyFactor": 935.7257695309393,
         "durations": [0.05],
         "flatten": false
       },
@@ -992,31 +2986,31 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 226.50504738645753,
+        "frequencyFactor": 225.60977051931738,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
-      "trialCount": 126,
+      "trialCount": 127,
       "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "period": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "power": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "transitTime": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         }
       }
@@ -1028,31 +3022,31 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 226.50504738645753,
+        "frequencyFactor": 225.60977051931738,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
-      "trialCount": 126,
+      "trialCount": 127,
       "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "period": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "power": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "transitTime": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         }
       }
@@ -1064,7 +3058,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 55.741476505261026,
+        "frequencyFactor": 55.6328186563229,
         "durations": [0.1, 0.2],
         "flatten": false
       },
@@ -1100,7 +3094,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 55.741476505261026,
+        "frequencyFactor": 55.6328186563229,
         "durations": [0.1, 0.2],
         "flatten": false
       },
@@ -1136,7 +3130,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 880.3774163160876,
+        "frequencyFactor": 865.9449996551683,
         "durations": [0.05],
         "flatten": false
       },
@@ -1172,7 +3166,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 880.3774163160876,
+        "frequencyFactor": 865.9449996551683,
         "durations": [0.05],
         "flatten": false
       },
@@ -1208,31 +3202,31 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 209.61367055144947,
+        "frequencyFactor": 208.78515801962556,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
-      "trialCount": 126,
+      "trialCount": 127,
       "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "period": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "power": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "transitTime": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         }
       }
@@ -1244,31 +3238,31 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 209.61367055144947,
+        "frequencyFactor": 208.78515801962556,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
-      "trialCount": 126,
+      "trialCount": 127,
       "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "period": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "power": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "transitTime": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         }
       }
@@ -1280,7 +3274,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 51.58461423727076,
+        "frequencyFactor": 51.48405943368934,
         "durations": [0.1, 0.2],
         "flatten": false
       },
@@ -1316,7 +3310,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 51.58461423727076,
+        "frequencyFactor": 51.48405943368934,
         "durations": [0.1, 0.2],
         "flatten": false
       },
@@ -1352,7 +3346,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 2.0,
-        "frequencyFactor": 60.0,
+        "frequencyFactor": 56.470588235294116,
         "durations": [0.05, 0.1],
         "flatten": false
       },
@@ -1388,7 +3382,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 2.0,
-        "frequencyFactor": 60.0,
+        "frequencyFactor": 56.470588235294116,
         "durations": [0.05, 0.1],
         "flatten": false
       },
@@ -1424,16 +3418,16 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 2.0,
-        "frequencyFactor": 60.0,
+        "frequencyFactor": 56.470588235294116,
         "durations": [0.05, 0.1],
         "flatten": false
       },
       "trialCount": 9,
-      "undefinedReferenceMetadataTrials": [4],
+      "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
           "length": 9,
-          "compared": 8,
+          "compared": 9,
           "status": "exact"
         },
         "period": {
@@ -1448,7 +3442,7 @@
         },
         "transitTime": {
           "length": 9,
-          "compared": 8,
+          "compared": 9,
           "status": "exact"
         }
       }
@@ -1460,16 +3454,16 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 2.0,
-        "frequencyFactor": 60.0,
+        "frequencyFactor": 56.470588235294116,
         "durations": [0.05, 0.1],
         "flatten": false
       },
       "trialCount": 9,
-      "undefinedReferenceMetadataTrials": [4],
+      "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
           "length": 9,
-          "compared": 8,
+          "compared": 9,
           "status": "exact"
         },
         "period": {
@@ -1484,7 +3478,7 @@
         },
         "transitTime": {
           "length": 9,
-          "compared": 8,
+          "compared": 9,
           "status": "exact"
         }
       }
@@ -1496,7 +3490,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 2.0,
-        "frequencyFactor": 60.0,
+        "frequencyFactor": 56.470588235294116,
         "durations": [0.05, 0.1],
         "flatten": false
       },
@@ -1532,7 +3526,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 2.0,
-        "frequencyFactor": 60.0,
+        "frequencyFactor": 56.470588235294116,
         "durations": [0.05, 0.1],
         "flatten": false
       },
@@ -1568,7 +3562,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 2.0,
-        "frequencyFactor": 60.0,
+        "frequencyFactor": 56.470588235294116,
         "durations": [0.05, 0.1],
         "flatten": false
       },
@@ -1604,7 +3598,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 2.0,
-        "frequencyFactor": 60.0,
+        "frequencyFactor": 56.470588235294116,
         "durations": [0.05, 0.1],
         "flatten": false
       },
@@ -1640,7 +3634,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 31266.808592038924,
+        "frequencyFactor": 20844.539061359283,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -1676,7 +3670,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 15824.196180223604,
+        "frequencyFactor": 12659.356944178884,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -1712,7 +3706,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 5318.399452884155,
+        "frequencyFactor": 4909.2918026622965,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -1748,31 +3742,31 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 4457.811169767335,
+        "frequencyFactor": 4160.623758449512,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
-      "trialCount": 7,
+      "trialCount": 8,
       "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
-          "length": 7,
-          "compared": 7,
+          "length": 8,
+          "compared": 8,
           "status": "exact"
         },
         "period": {
-          "length": 7,
-          "compared": 7,
+          "length": 8,
+          "compared": 8,
           "status": "exact"
         },
         "power": {
-          "length": 7,
-          "compared": 7,
+          "length": 8,
+          "compared": 8,
           "status": "exact"
         },
         "transitTime": {
-          "length": 7,
-          "compared": 7,
+          "length": 8,
+          "compared": 8,
           "status": "exact"
         }
       }
@@ -1784,7 +3778,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 3979.0473080531606,
+        "frequencyFactor": 3744.9857016970923,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -1820,7 +3814,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 1036.4198332097726,
+        "frequencyFactor": 1019.42934414076,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -1856,7 +3850,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 249.53248279775684,
+        "frequencyFactor": 248.5461883993468,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -1892,7 +3886,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 121.9464256359558,
+        "frequencyFactor": 121.7087133052814,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -1928,7 +3922,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 30682.597616735642,
+        "frequencyFactor": 20455.06507782376,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -1964,31 +3958,31 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 15945.430303796424,
+        "frequencyFactor": 12756.34424303714,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
-      "trialCount": 2,
+      "trialCount": 3,
       "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
-          "length": 2,
-          "compared": 2,
+          "length": 3,
+          "compared": 3,
           "status": "exact"
         },
         "period": {
-          "length": 2,
-          "compared": 2,
+          "length": 3,
+          "compared": 3,
           "status": "exact"
         },
         "power": {
-          "length": 2,
-          "compared": 2,
+          "length": 3,
+          "compared": 3,
           "status": "exact"
         },
         "transitTime": {
-          "length": 2,
-          "compared": 2,
+          "length": 3,
+          "compared": 3,
           "status": "exact"
         }
       }
@@ -2000,7 +3994,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 5298.367469547422,
+        "frequencyFactor": 4890.800741120697,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2036,7 +4030,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 4499.158496440392,
+        "frequencyFactor": 4199.214596677699,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2072,7 +4066,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 3915.03100760301,
+        "frequencyFactor": 3684.7350659793033,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2108,7 +4102,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 1041.300796522537,
+        "frequencyFactor": 1024.2302916615117,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2144,7 +4138,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 241.28390223373532,
+        "frequencyFactor": 240.33021092055853,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2180,7 +4174,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 124.59857569883155,
+        "frequencyFactor": 124.35569348499367,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2216,7 +4210,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 31899.85141782222,
+        "frequencyFactor": 21266.56761188148,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2252,7 +4246,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 15753.409087774327,
+        "frequencyFactor": 12602.727270219462,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2288,7 +4282,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 5232.081849495339,
+        "frequencyFactor": 4829.614014918774,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2324,31 +4318,31 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 4517.274047748821,
+        "frequencyFactor": 4216.122444565565,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
-      "trialCount": 7,
+      "trialCount": 8,
       "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
-          "length": 7,
-          "compared": 7,
+          "length": 8,
+          "compared": 8,
           "status": "exact"
         },
         "period": {
-          "length": 7,
-          "compared": 7,
+          "length": 8,
+          "compared": 8,
           "status": "exact"
         },
         "power": {
-          "length": 7,
-          "compared": 7,
+          "length": 8,
+          "compared": 8,
           "status": "exact"
         },
         "transitTime": {
-          "length": 7,
-          "compared": 7,
+          "length": 8,
+          "compared": 8,
           "status": "exact"
         }
       }
@@ -2360,7 +4354,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 3897.2074688536177,
+        "frequencyFactor": 3667.9599706857575,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2396,7 +4390,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 1048.0412656595356,
+        "frequencyFactor": 1030.8602613044613,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2432,31 +4426,31 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 252.2230280562346,
+        "frequencyFactor": 251.22609909158547,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
-      "trialCount": 126,
+      "trialCount": 127,
       "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "period": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "power": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         },
         "transitTime": {
-          "length": 126,
-          "compared": 126,
+          "length": 127,
+          "compared": 127,
           "status": "exact"
         }
       }
@@ -2468,31 +4462,31 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 120.52123619195862,
+        "frequencyFactor": 120.28630200834856,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
-      "trialCount": 256,
+      "trialCount": 257,
       "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
-          "length": 256,
-          "compared": 256,
+          "length": 257,
+          "compared": 257,
           "status": "exact"
         },
         "period": {
-          "length": 256,
-          "compared": 256,
+          "length": 257,
+          "compared": 257,
           "status": "exact"
         },
         "power": {
-          "length": 256,
-          "compared": 256,
+          "length": 257,
+          "compared": 257,
           "status": "exact"
         },
         "transitTime": {
-          "length": 256,
-          "compared": 256,
+          "length": 257,
+          "compared": 257,
           "status": "exact"
         }
       }
@@ -2504,7 +4498,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 31372.163297337924,
+        "frequencyFactor": 20914.775531558615,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2540,7 +4534,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 15711.971793520193,
+        "frequencyFactor": 12569.577434816156,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2576,7 +4570,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 5310.118563403909,
+        "frequencyFactor": 4901.647904680531,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2612,31 +4606,31 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 4509.063171186278,
+        "frequencyFactor": 4208.458959773859,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
-      "trialCount": 7,
+      "trialCount": 8,
       "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
-          "length": 7,
-          "compared": 7,
+          "length": 8,
+          "compared": 8,
           "status": "exact"
         },
         "period": {
-          "length": 7,
-          "compared": 7,
+          "length": 8,
+          "compared": 8,
           "status": "exact"
         },
         "power": {
-          "length": 7,
-          "compared": 7,
+          "length": 8,
+          "compared": 8,
           "status": "exact"
         },
         "transitTime": {
-          "length": 7,
-          "compared": 7,
+          "length": 8,
+          "compared": 8,
           "status": "exact"
         }
       }
@@ -2648,7 +4642,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 3945.1452984136413,
+        "frequencyFactor": 3713.077927918721,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2684,7 +4678,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 1058.4425206692915,
+        "frequencyFactor": 1041.091003937008,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2720,7 +4714,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 251.88640390007527,
+        "frequencyFactor": 250.89080546568766,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2756,7 +4750,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 123.82364533110763,
+        "frequencyFactor": 123.58227370278189,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2792,7 +4786,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 30782.311067554863,
+        "frequencyFactor": 20521.54071170324,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2828,7 +4822,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 15945.741745052434,
+        "frequencyFactor": 12756.593396041948,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2864,7 +4858,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 5081.387443453409,
+        "frequencyFactor": 4690.511486264684,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2900,7 +4894,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 4541.621068710108,
+        "frequencyFactor": 4238.846330796102,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2936,7 +4930,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 3957.387719683326,
+        "frequencyFactor": 3724.6002067607774,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -2972,7 +4966,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 1054.8966958771018,
+        "frequencyFactor": 1037.6033074201002,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -3008,7 +5002,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 249.40446112167842,
+        "frequencyFactor": 248.4186727377983,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -3044,7 +5038,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 124.51887857756995,
+        "frequencyFactor": 124.27615171874426,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -3080,7 +5074,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 30738.69079124096,
+        "frequencyFactor": 20492.46052749397,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -3116,7 +5110,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 15938.07593355829,
+        "frequencyFactor": 12750.460746846633,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -3152,31 +5146,31 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 5289.716039459604,
+        "frequencyFactor": 4882.814805655018,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
-      "trialCount": 6,
+      "trialCount": 7,
       "undefinedReferenceMetadataTrials": [],
       "fields": {
         "duration": {
-          "length": 6,
-          "compared": 6,
+          "length": 7,
+          "compared": 7,
           "status": "exact"
         },
         "period": {
-          "length": 6,
-          "compared": 6,
+          "length": 7,
+          "compared": 7,
           "status": "exact"
         },
         "power": {
-          "length": 6,
-          "compared": 6,
+          "length": 7,
+          "compared": 7,
           "status": "exact"
         },
         "transitTime": {
-          "length": 6,
-          "compared": 6,
+          "length": 7,
+          "compared": 7,
           "status": "exact"
         }
       }
@@ -3188,7 +5182,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 4516.940243162983,
+        "frequencyFactor": 4215.810893618784,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -3224,7 +5218,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 3946.296845740134,
+        "frequencyFactor": 3714.161737167185,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -3260,7 +5254,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 1061.9174726846177,
+        "frequencyFactor": 1044.5089895258534,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -3296,7 +5290,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 249.11770057048335,
+        "frequencyFactor": 248.13304562751702,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -3332,7 +5326,7 @@
       "options": {
         "minimumPeriod": 0.5,
         "maximumPeriod": 10.0,
-        "frequencyFactor": 121.773948679886,
+        "frequencyFactor": 121.53657256160162,
         "durations": [0.05, 0.1, 0.2],
         "flatten": false
       },
@@ -3360,6 +5354,325 @@
           "status": "exact"
         }
       }
+    }
+  ],
+  "rejections": [
+    {
+      "options": {
+        "durations": [],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false
+      },
+      "error": "Transit durations must be finite positive values in days."
+    },
+    {
+      "options": {
+        "durations": [0],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false
+      },
+      "error": "Transit durations must be finite positive values in days."
+    },
+    {
+      "options": {
+        "durations": [-1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false
+      },
+      "error": "Transit durations must be finite positive values in days."
+    },
+    {
+      "options": {
+        "durations": "x",
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false
+      },
+      "error": "Transit durations must be an array of finite positive values in days."
+    },
+    {
+      "options": {
+        "durations": [0.5],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false
+      },
+      "error": "The shortest transit duration must be below the minimum period."
+    },
+    {
+      "options": {
+        "durations": [0.05, 1.0],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false
+      },
+      "error": "BLS durations must be at least machine epsilon and not exceed any trial period."
+    },
+    {
+      "options": {
+        "durations": [1e-17],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false
+      },
+      "error": "Search is too large; increase the frequency factor or narrow the period range; no trials have been silently removed."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false
+      },
+      "error": "BLS minimumPeriod must be finite and positive."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": "1",
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false
+      },
+      "error": "BLS minimumPeriod must be finite and positive."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": null,
+        "frequencyFactor": 100.0,
+        "flatten": false
+      },
+      "error": "BLS maximumPeriod must be finite and positive."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 0.4,
+        "frequencyFactor": 100.0,
+        "flatten": false
+      },
+      "error": "Maximum period must exceed the positive minimum period. Set a wider range or load a longer observation."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 0,
+        "flatten": false
+      },
+      "error": "Frequency factor must be finite and positive."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": "1",
+        "flatten": false
+      },
+      "error": "Frequency factor must be finite and positive."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 1e20,
+        "flatten": false
+      },
+      "error": "This grid has fewer than two trial periods. Reduce the frequency factor or widen the period range."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 1e-10,
+        "flatten": false
+      },
+      "error": "Search is too large; increase the frequency factor or narrow the period range; no trials have been silently removed."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 1e-300,
+        "flatten": false
+      },
+      "error": "Search is too large; increase the frequency factor or narrow the period range; no trials have been silently removed."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": "false"
+      },
+      "error": "BLS flatten must be a boolean."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false,
+        "windowLength": 2
+      },
+      "error": "BLS flatten window must be an odd integer between 3 and 1001 cadences."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false,
+        "windowLength": 3.5
+      },
+      "error": "BLS flatten window must be an odd integer between 3 and 1001 cadences."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false,
+        "objective": "snr"
+      },
+      "error": "Unsupported BLS option: objective."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false,
+        "method": "slow"
+      },
+      "error": "Unsupported BLS option: method."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false,
+        "oversample": 20
+      },
+      "error": "Unsupported BLS option: oversample."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false,
+        "period": [1, 2]
+      },
+      "error": "Unsupported BLS option: period."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false,
+        "excludeTimeRanges": []
+      },
+      "error": "Unsupported BLS option: excludeTimeRanges."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false,
+        "outlierSigma": 3
+      },
+      "error": "Unsupported BLS option: outlierSigma."
+    },
+    {
+      "options": {
+        "durations": [0.05, 0.1],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 5.0,
+        "frequencyFactor": 100.0,
+        "flatten": false,
+        "polyorder": 1
+      },
+      "error": "Unsupported BLS option: polyorder."
+    },
+    {
+      "label": "too-few",
+      "error": "Period search needs at least five usable observations."
+    },
+    {
+      "label": "constant",
+      "error": "This flux layer is constant; there is no periodic signal to search."
+    },
+    {
+      "label": "zero-span",
+      "error": "Period search needs observations at different times."
+    },
+    {
+      "label": "descending",
+      "error": "Period search requires timestamps sorted in ascending order."
+    },
+    {
+      "label": "tiny-errors",
+      "error": "Flux uncertainties are too small for a stable weighted search."
+    },
+    {
+      "label": "nonfinite-time",
+      "error": "Period search requires finite time and flux values."
+    },
+    {
+      "label": "nonfinite-flux",
+      "error": "Period search requires finite time and flux values."
+    },
+    {
+      "label": "mismatched-flux",
+      "error": "Flux input columns must have matching lengths."
+    },
+    {
+      "label": "mismatched-errors",
+      "error": "Flux input columns must have matching lengths."
+    },
+    {
+      "label": "all-no-fit",
+      "options": {
+        "durations": [0.05],
+        "minimumPeriod": 0.5,
+        "maximumPeriod": 1.0,
+        "frequencyFactor": 20.0,
+        "flatten": false
+      },
+      "referencePower": ["-Infinity", "-Infinity"],
+      "error": "No finite positive-power period was found for this flux layer."
     }
   ]
 }

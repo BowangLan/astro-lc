@@ -1,11 +1,14 @@
 // Adapted from Lightkurve CBV/RegressionCorrector (MIT), Copyright (c) 2018-2021 The Authors.
 // https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/correctors/cbvcorrector.py
 // https://github.com/lightkurve/lightkurve/blob/f762d52b09f0e928b691e4a5700dcb849fcbcb27/src/lightkurve/correctors/regressioncorrector.py
+// ElasticNet stopping rules follow scikit-learn 1.9.1 (BSD-3-Clause):
+// https://github.com/scikit-learn/scikit-learn/blob/866c0f51e7560ef0303cbcc5f159df5382ea9e3f/sklearn/linear_model/_cd_fast.pyx
 // Upstream license texts: ../../licenses/cbv.
 use crate::ops::OpOutput;
 use crate::protocol::{BenchmarkDataset, CbvSet, FloatArray};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
+#[cfg(not(feature = "native-accelerate"))]
 use std::f64::consts::PI;
 
 const DEFAULT_ALPHA_BOUNDS: [f64; 2] = [1e-4, 1e4];
@@ -100,7 +103,9 @@ fn opt_usize_int(options: &Map<String, Value>, key: &str) -> Result<Option<usize
                 if f.is_finite() && f >= 0.0 && f.fract() == 0.0 {
                     Ok(Some(f as usize))
                 } else {
-                    Err(format!("Option `{key}` must be a non-negative integer, got {f}."))
+                    Err(format!(
+                        "Option `{key}` must be a non-negative integer, got {f}."
+                    ))
                 }
             } else {
                 Err(format!("Option `{key}` must be an integer."))
@@ -130,7 +135,9 @@ fn parse_cbv_type(options: &Map<String, Value>) -> Result<Option<Vec<String>>, S
 
 fn parse_cbv_indices(options: &Map<String, Value>) -> Result<Option<Vec<CbvIndicesSpec>>, String> {
     match options.get("cbv_indices") {
-        None => Ok(Some(vec![CbvIndicesSpec::List(vec![1, 2, 3, 4, 5, 6, 7, 8])])),
+        None => Ok(Some(vec![CbvIndicesSpec::List(vec![
+            1, 2, 3, 4, 5, 6, 7, 8,
+        ])])),
         Some(Value::Null) => Ok(None),
         Some(Value::Array(arr)) => {
             let mut out = Vec::with_capacity(arr.len());
@@ -158,10 +165,8 @@ fn parse_cbv_indices(options: &Map<String, Value>) -> Result<Option<Vec<CbvIndic
                     });
                     match v {
                         Some(0) => {
-                            return Err(
-                                "CBVs use 1-based indexing. Do not request CBV index '0'."
-                                    .to_string(),
-                            );
+                            return Err("CBVs use 1-based indexing. Do not request CBV index '0'."
+                                .to_string());
                         }
                         Some(idx) if idx >= 1 => indices.push(idx as usize),
                         _ => {
@@ -193,7 +198,9 @@ fn parse_cadence_mask(
             for item in arr {
                 let on = match item {
                     Value::Bool(b) => *b,
-                    Value::Number(n) => n.as_f64().map(|v| v != 0.0 && !v.is_nan()).unwrap_or(false),
+                    Value::Number(n) => {
+                        n.as_f64().map(|v| v != 0.0 && !v.is_nan()).unwrap_or(false)
+                    }
                     _ => false,
                 };
                 mask.push(on);
@@ -270,10 +277,12 @@ fn quantile_sorted(sorted: &[f64], probability: f64) -> f64 {
 }
 
 /// Mulberry32 deterministic PRNG matching `createPrng` in `cbv-numerics.ts`.
+#[cfg(not(feature = "native-accelerate"))]
 struct Mulberry32 {
     state: u32,
 }
 
+#[cfg(not(feature = "native-accelerate"))]
 impl Mulberry32 {
     fn new(seed: u32) -> Self {
         Self { state: seed }
@@ -288,11 +297,13 @@ impl Mulberry32 {
     }
 }
 
+#[cfg(not(feature = "native-accelerate"))]
 struct NormalRng {
     rng: Mulberry32,
     spare: Option<f64>,
 }
 
+#[cfg(not(feature = "native-accelerate"))]
 impl NormalRng {
     fn new(seed: u32) -> Self {
         Self {
@@ -393,7 +404,12 @@ fn pchip_edge_slope(h0: f64, h1: f64, m0: f64, m1: f64) -> f64 {
     d
 }
 
-fn pchip_interpolate(x: &[f64], y: &[f64], x_new: &[f64], extrapolate: bool) -> Result<Vec<f64>, String> {
+fn pchip_interpolate(
+    x: &[f64],
+    y: &[f64],
+    x_new: &[f64],
+    extrapolate: bool,
+) -> Result<Vec<f64>, String> {
     let n = x.len();
     if n != y.len() {
         return Err("pchipInterpolate requires x and y to have equal length.".to_string());
@@ -548,9 +564,13 @@ fn is_exact_aligned_strict_cadences(cbv_cad: &[i32], target_cad: &[i32]) -> bool
     true
 }
 
-fn match_cbv_sets<'a>(cbv_sets: &'a [CbvSet], requested_type: &str) -> Result<Vec<&'a CbvSet>, String> {
+fn match_cbv_sets<'a>(
+    cbv_sets: &'a [CbvSet],
+    requested_type: &str,
+) -> Result<Vec<&'a CbvSet>, String> {
     if let Some(band_str) = requested_type.strip_prefix("MultiScale") {
         let band: i64 = band_str
+            .trim_start_matches('.')
             .parse()
             .ok()
             .filter(|&b| b >= 1)
@@ -568,6 +588,7 @@ fn match_cbv_sets<'a>(cbv_sets: &'a [CbvSet], requested_type: &str) -> Result<Ve
 }
 
 /// Cholesky lower-triangular factor `L` such that `A = L L^T` for flat row-major symmetric `A`.
+#[cfg(not(feature = "native-accelerate"))]
 fn cholesky_lower_flat(a: &[f64], n: usize) -> Option<Vec<f64>> {
     let mut l = vec![0.0_f64; n * n];
     for i in 0..n {
@@ -590,6 +611,7 @@ fn cholesky_lower_flat(a: &[f64], n: usize) -> Option<Vec<f64>> {
 }
 
 /// Symmetric Jacobi eigendecomposition `A = V diag(d) V^T` (fallback for semidefinite covariance).
+#[cfg(not(feature = "native-accelerate"))]
 fn symmetric_jacobi_sqrt_factor(a: &[f64], n: usize) -> Vec<f64> {
     let mut m = a.to_vec();
     let mut v = vec![0.0_f64; n * n];
@@ -668,77 +690,111 @@ fn propagate_model_uncertainty(
     seed: u32,
 ) -> Result<Vec<f64>, String> {
     let cols = coefficients.len();
-    let lu = astro_numerics::factor_lu_flat(precision_flat, cols)
-        .map_err(|e| format!("Failed to factor precision matrix for uncertainty propagation: {e}"))?;
-
-    let mut cov = vec![0.0_f64; cols * cols];
-    let mut unit = vec![0.0_f64; cols];
-    for col in 0..cols {
-        unit.fill(0.0);
-        unit[col] = 1.0;
-        let sol = astro_numerics::solve_lu_factors(&lu, &unit)
-            .map_err(|e| format!("Failed to invert precision matrix: {e}"))?;
-        for row in 0..cols {
-            cov[row * cols + col] = sol[row];
-        }
-    }
-
-    for i in 0..cols {
-        for j in 0..i {
-            let sym = 0.5 * (cov[i * cols + j] + cov[j * cols + i]);
-            cov[i * cols + j] = sym;
-            cov[j * cols + i] = sym;
-        }
-    }
-
-    let factor = cholesky_lower_flat(&cov, cols).unwrap_or_else(|| symmetric_jacobi_sqrt_factor(&cov, cols));
-
-    const DRAWS: usize = 100;
-    let mut normal = NormalRng::new(seed);
-    let mut noise = vec![0.0_f64; cols];
-    let mut weights = vec![0.0_f64; cols];
-    let mut draw_model = vec![0.0_f64; rows];
-    let mut samples = vec![0.0_f64; rows * DRAWS];
-
-    for draw in 0..DRAWS {
-        for j in 0..cols {
-            noise[j] = normal.next_f64();
-        }
-        for i in 0..cols {
-            let mut value = coefficients[i];
-            let f_row = &factor[i * cols..(i + 1) * cols];
-            for j in 0..cols {
-                value += f_row[j] * noise[j];
+    #[cfg(feature = "native-accelerate")]
+    {
+        let covariance = astro_numerics::native_accelerate::inverse(precision_flat, cols)?;
+        let sampler =
+            astro_numerics::native_accelerate::MultivariateNormal::new(coefficients, &covariance)?;
+        let mut rng = astro_numerics::numpy_random::NumpyMt19937::new(seed);
+        const DRAWS: usize = 100;
+        let mut samples = vec![0.0; rows * DRAWS];
+        for draw in 0..DRAWS {
+            let weights = sampler.sample(&mut rng)?;
+            let model =
+                astro_numerics::multiply_dense_row_major_flat_rows(x_row_major, &weights, rows);
+            for row in 0..rows {
+                samples[row * DRAWS + draw] = model[row];
             }
-            weights[i] = value;
         }
-        astro_numerics::multiply_dense_row_major_flat_rows_into(
-            x_row_major,
-            &weights,
-            rows,
-            &mut draw_model,
-        );
+        let mut error = vec![f64::NAN; rows];
         for row in 0..rows {
             if valid_rows[row] {
-                samples[row * DRAWS + draw] = draw_model[row];
+                let values = &mut samples[row * DRAWS..(row + 1) * DRAWS];
+                values.sort_by(f64::total_cmp);
+                let center = quantile_sorted(values, 0.5);
+                error[row] = 0.5
+                    * ((quantile_sorted(values, 0.16) - center).abs()
+                        + (quantile_sorted(values, 0.84) - center).abs());
             }
         }
+        return Ok(error);
     }
+    #[cfg(not(feature = "native-accelerate"))]
+    {
+        let lu = astro_numerics::factor_lu_flat(precision_flat, cols).map_err(|e| {
+            format!("Failed to factor precision matrix for uncertainty propagation: {e}")
+        })?;
 
-    let mut model_error = vec![0.0_f64; rows];
-    for row in 0..rows {
-        if !valid_rows[row] {
-            model_error[row] = f64::NAN;
-            continue;
+        let mut cov = vec![0.0_f64; cols * cols];
+        let mut unit = vec![0.0_f64; cols];
+        for col in 0..cols {
+            unit.fill(0.0);
+            unit[col] = 1.0;
+            let sol = astro_numerics::solve_lu_factors(&lu, &unit)
+                .map_err(|e| format!("Failed to invert precision matrix: {e}"))?;
+            for row in 0..cols {
+                cov[row * cols + col] = sol[row];
+            }
         }
-        let row_slice = &mut samples[row * DRAWS..(row + 1) * DRAWS];
-        row_slice.sort_by(f64::total_cmp);
-        let center = quantile_sorted(row_slice, 0.5);
-        model_error[row] = 0.5
-            * ((quantile_sorted(row_slice, 0.16) - center).abs()
-                + (quantile_sorted(row_slice, 0.84) - center).abs());
+
+        for i in 0..cols {
+            for j in 0..i {
+                let sym = 0.5 * (cov[i * cols + j] + cov[j * cols + i]);
+                cov[i * cols + j] = sym;
+                cov[j * cols + i] = sym;
+            }
+        }
+
+        let factor = cholesky_lower_flat(&cov, cols)
+            .unwrap_or_else(|| symmetric_jacobi_sqrt_factor(&cov, cols));
+
+        const DRAWS: usize = 100;
+        let mut normal = NormalRng::new(seed);
+        let mut noise = vec![0.0_f64; cols];
+        let mut weights = vec![0.0_f64; cols];
+        let mut draw_model = vec![0.0_f64; rows];
+        let mut samples = vec![0.0_f64; rows * DRAWS];
+
+        for draw in 0..DRAWS {
+            for j in 0..cols {
+                noise[j] = normal.next_f64();
+            }
+            for i in 0..cols {
+                let mut value = coefficients[i];
+                let f_row = &factor[i * cols..(i + 1) * cols];
+                for j in 0..cols {
+                    value += f_row[j] * noise[j];
+                }
+                weights[i] = value;
+            }
+            astro_numerics::multiply_dense_row_major_flat_rows_into(
+                x_row_major,
+                &weights,
+                rows,
+                &mut draw_model,
+            );
+            for row in 0..rows {
+                if valid_rows[row] {
+                    samples[row * DRAWS + draw] = draw_model[row];
+                }
+            }
+        }
+
+        let mut model_error = vec![0.0_f64; rows];
+        for row in 0..rows {
+            if !valid_rows[row] {
+                model_error[row] = f64::NAN;
+                continue;
+            }
+            let row_slice = &mut samples[row * DRAWS..(row + 1) * DRAWS];
+            row_slice.sort_by(f64::total_cmp);
+            let center = quantile_sorted(row_slice, 0.5);
+            model_error[row] = 0.5
+                * ((quantile_sorted(row_slice, 0.16) - center).abs()
+                    + (quantile_sorted(row_slice, 0.84) - center).abs());
+        }
+        Ok(model_error)
     }
-    Ok(model_error)
 }
 
 struct GaussianPriorFit {
@@ -803,7 +859,7 @@ fn accumulate_precision_flat(
 }
 
 /// Gaussian prior ridge regression with iterative sigma clipping, matching
-/// `CBVCorrector.correct_gaussian_prior()` + `RegressionCorrector.correct()` bit-for-bit.
+/// `CBVCorrector.correct_gaussian_prior()` + `RegressionCorrector.correct()`.
 fn fit_gaussian_prior_regression(
     x_row_major: &[f64],
     cols: usize,
@@ -966,7 +1022,10 @@ fn fit_gaussian_prior_regression(
         for r in 0..rows {
             residuals[r] = flux[r] - iter_model[r];
         }
-        sigma_clip_into(&residuals, &tmp_mask, sigma, &mut clipped, &mut scratch);
+        // In the pinned Astropy build, Quantity(masked_array(model)) drops
+        // its mask, so RegressionCorrector sigma-clips all finite residuals,
+        // not only rows selected for this fit. Preserve that executed behavior.
+        sigma_clip_into(&residuals, &valid_rows, sigma, &mut clipped, &mut scratch);
 
         let mut any_new_outlier = false;
         for r in 0..rows {
@@ -1040,7 +1099,8 @@ fn soft_threshold(value: f64, threshold: f64) -> f64 {
     }
 }
 
-/// Cyclic coordinate descent ElasticNet matching `fitElasticNet` in `cbv-numerics.ts`.
+/// Cyclic coordinate descent with scikit-learn 1.9.1 OLS/ridge/elastic-net
+/// convergence semantics (the TypeScript port is a separate implementation).
 fn fit_elastic_net(
     x_row_major: &[f64],
     cols: usize,
@@ -1101,32 +1161,6 @@ fn fit_elastic_net(
     let alpha_scaled = (n as f64) * alpha * l1_ratio;
     let beta_scaled = (n as f64) * alpha * (1.0 - l1_ratio);
 
-    if alpha_scaled == 0.0 {
-        let mut precision = vec![0.0_f64; cols * cols];
-        let mut target = vec![0.0_f64; cols];
-        for i in 0..cols {
-            let xi = &x_cols[i * n..(i + 1) * n];
-            let mut rhs = 0.0_f64;
-            for r in 0..n {
-                rhs += xi[r] * y_masked[r];
-            }
-            target[i] = rhs;
-            for j in 0..=i {
-                let xj = &x_cols[j * n..(j + 1) * n];
-                let mut dot = 0.0_f64;
-                for r in 0..n {
-                    dot += xi[r] * xj[r];
-                }
-                precision[i * cols + j] = dot + if i == j { beta_scaled } else { 0.0 };
-                if j < i {
-                    precision[j * cols + i] = dot;
-                }
-            }
-        }
-        return astro_numerics::solve_dense_linear_system_flat(&precision, &target)
-            .map_err(|e| format!("ElasticNet ridge solve failed: {e}"));
-    }
-
     let mut col_norm_sq = vec![0.0_f64; cols];
     for j in 0..cols {
         let xj = &x_cols[j * n..(j + 1) * n];
@@ -1140,10 +1174,42 @@ fn fit_elastic_net(
     let mut w = vec![0.0_f64; cols];
     let mut residual = y_masked.clone();
     let dual_gap_tol = if y_norm_sq > 0.0 {
-        tol * 0.5 * y_norm_sq
+        tol * y_norm_sq
     } else {
         tol
     };
+    // scikit-learn checks the zero initial model before any coordinate update.
+    // Large tolerances or already optimal inputs may converge at iteration zero.
+    let mut initial_gradient_norm_sq = 0.0;
+    let mut initial_max_gradient = 0.0_f64;
+    for j in 0..cols {
+        let xj = &x_cols[j * n..(j + 1) * n];
+        let mut gradient = 0.0;
+        for i in 0..n {
+            gradient += xj[i] * y_masked[i];
+        }
+        initial_gradient_norm_sq += gradient * gradient;
+        initial_max_gradient = initial_max_gradient.max(gradient.abs());
+    }
+    let initial_gap = if alpha_scaled == 0.0 {
+        if beta_scaled == 0.0 {
+            initial_gradient_norm_sq
+        } else {
+            initial_gradient_norm_sq / (2.0 * beta_scaled)
+        }
+    } else {
+        let scale = if initial_max_gradient > alpha_scaled {
+            alpha_scaled / initial_max_gradient
+        } else {
+            1.0
+        };
+        let primal = 0.5 * y_norm_sq;
+        let dual = -0.5 * (scale * scale) * y_norm_sq + scale * y_norm_sq;
+        primal - dual
+    };
+    if initial_gap <= dual_gap_tol {
+        return Ok(w);
+    }
     let iterations = max_iter.max(1);
 
     for iter in 0..iterations {
@@ -1182,7 +1248,7 @@ fn fit_elastic_net(
             }
         }
 
-        if w_max == 0.0 || dw_max / w_max < tol || iter + 1 == iterations {
+        if w_max == 0.0 || dw_max / w_max <= tol || iter + 1 == iterations {
             let mut dual_norm_xta = 0.0_f64;
             let mut w_l1 = 0.0_f64;
             let mut w_l2_sq = 0.0_f64;
@@ -1207,14 +1273,36 @@ fn fit_elastic_net(
                 r_dot_y += residual[i] * y_masked[i];
             }
 
-            let (c_scale, mut gap) = if dual_norm_xta > alpha_scaled {
-                let cs = alpha_scaled / dual_norm_xta;
-                (cs, 0.5 * (r_norm2 + r_norm2 * cs * cs))
+            // scikit-learn 1.9 distinguishes OLS, ridge, and elastic-net
+            // dual criteria. Solving the unregularized normal equations instead
+            // would skip its public tol/max_iter stopping contract.
+            let gap = if alpha_scaled == 0.0 {
+                let mut gradient_norm_sq = 0.0;
+                for j in 0..cols {
+                    let xj = &x_cols[j * n..(j + 1) * n];
+                    let mut gradient = 0.0;
+                    for i in 0..n {
+                        gradient += xj[i] * residual[i];
+                    }
+                    gradient_norm_sq += gradient * gradient;
+                }
+                if beta_scaled == 0.0 {
+                    gradient_norm_sq
+                } else {
+                    r_norm2 + 0.5 * beta_scaled * w_l2_sq - r_dot_y
+                        + gradient_norm_sq / (2.0 * beta_scaled)
+                }
             } else {
-                (1.0, r_norm2)
+                let scale = if dual_norm_xta > alpha_scaled {
+                    alpha_scaled / dual_norm_xta
+                } else {
+                    1.0
+                };
+                let primal = 0.5 * (r_norm2 + beta_scaled * w_l2_sq) + alpha_scaled * w_l1;
+                let dual =
+                    -0.5 * (scale * scale) * (r_norm2 + beta_scaled * w_l2_sq) + scale * r_dot_y;
+                primal - dual
             };
-            gap += alpha_scaled * w_l1 - c_scale * r_dot_y
-                + 0.5 * beta_scaled * (1.0 + c_scale * c_scale) * w_l2_sq;
             if gap <= dual_gap_tol {
                 break;
             }
@@ -1225,159 +1313,6 @@ fn fit_elastic_net(
 }
 
 // --- Goodness metrics & bounded Brent minimization for solver == "correct" ---
-
-fn bit_ceil(n: usize) -> usize {
-    let mut p = 1usize;
-    while p < n {
-        p <<= 1;
-    }
-    p
-}
-
-fn fft_radix2(re: &mut [f64], im: &mut [f64], inverse: bool) {
-    let n = re.len();
-    let mut j = 0usize;
-    for i in 1..n {
-        let mut bit = n >> 1;
-        while (j & bit) != 0 {
-            j ^= bit;
-            bit >>= 1;
-        }
-        j ^= bit;
-        if i < j {
-            re.swap(i, j);
-            im.swap(i, j);
-        }
-    }
-
-    let sign = if inverse { 1.0 } else { -1.0 };
-    let mut size = 2usize;
-    while size <= n {
-        let half = size >> 1;
-        let angle = (sign * 2.0 * PI) / (size as f64);
-        let (w_step_im, w_step_re) = angle.sin_cos();
-        let mut start = 0usize;
-        while start < n {
-            let mut w_re = 1.0_f64;
-            let mut w_im = 0.0_f64;
-            for k in 0..half {
-                let idx1 = start + k;
-                let idx2 = idx1 + half;
-                let v_re = re[idx2] * w_re - im[idx2] * w_im;
-                let v_im = re[idx2] * w_im + im[idx2] * w_re;
-                re[idx2] = re[idx1] - v_re;
-                im[idx2] = im[idx1] - v_im;
-                re[idx1] += v_re;
-                im[idx1] += v_im;
-                let next_w_re = w_re * w_step_re - w_im * w_step_im;
-                w_im = w_re * w_step_im + w_im * w_step_re;
-                w_re = next_w_re;
-            }
-            start += size;
-        }
-        size <<= 1;
-    }
-}
-
-fn extirpolate_complex(x: &[f64], y_re: &[f64], y_im: &[f64], nfft: usize) -> (Vec<f64>, Vec<f64>) {
-    const M: usize = 4;
-    let mut out_re = vec![0.0_f64; nfft];
-    let mut out_im = vec![0.0_f64; nfft];
-    let max_ilo = (nfft - M) as isize;
-    let nfft_i = nfft as isize;
-
-    for i in 0..x.len() {
-        let xi = x[i];
-        let floored = xi.floor();
-        if xi == floored {
-            let idx = (((floored as isize) % nfft_i) + nfft_i) % nfft_i;
-            let idx = idx as usize;
-            out_re[idx] += y_re[i];
-            out_im[idx] += y_im[i];
-            continue;
-        }
-        let mut ilo = (xi - 2.0).trunc() as isize;
-        if ilo < 0 {
-            ilo = 0;
-        } else if ilo > max_ilo {
-            ilo = max_ilo;
-        }
-        let ilo_u = ilo as usize;
-        let ilo_f = ilo as f64;
-        let d0 = xi - ilo_f;
-        let d1 = xi - (ilo_f + 1.0);
-        let d2 = xi - (ilo_f + 2.0);
-        let d3 = xi - (ilo_f + 3.0);
-        let prod = d0 * d1 * d2 * d3;
-        let num_re = y_re[i] * prod;
-        let num_im = y_im[i] * prod;
-
-        let f3 = 1.0 / (6.0 * d3);
-        let f2 = 1.0 / (-2.0 * d2);
-        let f1 = 1.0 / (2.0 * d1);
-        let f0 = 1.0 / (-6.0 * d0);
-
-        out_re[ilo_u + 3] += num_re * f3;
-        out_im[ilo_u + 3] += num_im * f3;
-        out_re[ilo_u + 2] += num_re * f2;
-        out_im[ilo_u + 2] += num_im * f2;
-        out_re[ilo_u + 1] += num_re * f1;
-        out_im[ilo_u + 1] += num_im * f1;
-        out_re[ilo_u] += num_re * f0;
-        out_im[ilo_u] += num_im * f0;
-    }
-
-    (out_re, out_im)
-}
-
-fn trig_sum_fasper(
-    t_shifted: &[f64],
-    h: &[f64],
-    f0: f64,
-    df: f64,
-    nf: usize,
-    freq_factor: f64,
-) -> (Vec<f64>, Vec<f64>) {
-    let f0_scaled = f0 * freq_factor;
-    let df_scaled = df * freq_factor;
-    let nfft = bit_ceil((nf * 8).max(16));
-    let n = t_shifted.len();
-    let mut h_re = vec![0.0_f64; n];
-    let mut h_im = vec![0.0_f64; n];
-    let mut tnorm = vec![0.0_f64; n];
-    let nfft_f = nfft as f64;
-    let scale = nfft_f * df_scaled;
-
-    if f0_scaled > 0.0 {
-        let two_pi_f0 = 2.0 * PI * f0_scaled;
-        for i in 0..n {
-            let ti = t_shifted[i];
-            let (s, c) = (two_pi_f0 * ti).sin_cos();
-            h_re[i] = h[i] * c;
-            h_im[i] = h[i] * s;
-            let mut tn = (ti * scale) % nfft_f;
-            if tn < 0.0 {
-                tn += nfft_f;
-            }
-            tnorm[i] = tn;
-        }
-    } else {
-        for i in 0..n {
-            h_re[i] = h[i];
-            let mut tn = (t_shifted[i] * scale) % nfft_f;
-            if tn < 0.0 {
-                tn += nfft_f;
-            }
-            tnorm[i] = tn;
-        }
-    }
-
-    let (mut grid_re, mut grid_im) = extirpolate_complex(&tnorm, &h_re, &h_im, nfft);
-    fft_radix2(&mut grid_re, &mut grid_im, true);
-    grid_re.truncate(nf);
-    grid_im.truncate(nf);
-    (grid_re, grid_im)
-}
 
 fn default_lomb_scargle_frequencies(time: &[f64]) -> Vec<f64> {
     let mut finite: Vec<f64> = time.iter().copied().filter(|t| t.is_finite()).collect();
@@ -1395,7 +1330,7 @@ fn default_lomb_scargle_frequencies(time: &[f64]) -> Vec<f64> {
         return Vec::new();
     }
     let nyquist = 0.5 / dt;
-    let fs = 1.0 / (baseline * 5.0);
+    let fs = (1.0 / baseline) / 5.0;
     if !(fs > 0.0) || !(nyquist > fs) {
         return Vec::new();
     }
@@ -1404,146 +1339,6 @@ fn default_lomb_scargle_frequencies(time: &[f64]) -> Vec<f64> {
         return Vec::new();
     }
     (0..count).map(|i| fs + (i as f64) * fs).collect()
-}
-
-fn lomb_scargle_amplitude(time: &[f64], flux: &[f64], frequencies: &[f64]) -> Vec<f64> {
-    let n = time.len();
-    let nf = frequencies.len();
-    let mut power = vec![0.0_f64; nf];
-    if n < 2 || nf == 0 {
-        return power;
-    }
-
-    let mut t_min = f64::INFINITY;
-    let mut y_mean = 0.0_f64;
-    for i in 0..n {
-        if time[i] < t_min {
-            t_min = time[i];
-        }
-        y_mean += flux[i];
-    }
-    y_mean /= n as f64;
-
-    let mut t_shifted = vec![0.0_f64; n];
-    let mut y_centered = vec![0.0_f64; n];
-    let mut yy = 0.0_f64;
-    for i in 0..n {
-        t_shifted[i] = time[i] - t_min;
-        let yc = flux[i] - y_mean;
-        y_centered[i] = yc;
-        yy += yc * yc;
-    }
-    yy /= n as f64;
-    if yy == 0.0 {
-        return power;
-    }
-
-    let regular = if n >= 64 && nf >= 64 {
-        let f0 = frequencies[0];
-        let df = frequencies[1] - f0;
-        if f0 >= 0.0 && df > 0.0 {
-            let eps = 1e-6 * df;
-            let ok = (2..nf).all(|i| ((frequencies[i] - frequencies[i - 1]) - df).abs() <= eps);
-            if ok { Some((f0, df)) } else { None }
-        } else {
-            None
-        }
-    } else {
-        None
-    };
-
-    if let Some((f0, df)) = regular {
-        let inv_n = 1.0 / (n as f64);
-        let w = vec![inv_n; n];
-        let wy: Vec<f64> = y_centered.iter().map(|&v| v * inv_n).collect();
-        let (yh_c, yh_s) = trig_sum_fasper(&t_shifted, &wy, f0, df, nf, 1.0);
-        let (w2_c, w2_s) = trig_sum_fasper(&t_shifted, &w, f0, df, nf, 2.0);
-        let (w1_c, w1_s) = trig_sum_fasper(&t_shifted, &w, f0, df, nf, 1.0);
-
-        for k in 0..nf {
-            let ck = w1_c[k];
-            let sk = w1_s[k];
-            let c2k = w2_c[k];
-            let s2k = w2_s[k];
-            let num = s2k - 2.0 * sk * ck;
-            let den = c2k - (ck * ck - sk * sk);
-            let hyp = num.hypot(den);
-
-            let (s2w, c2w) = if hyp == 0.0 {
-                (0.0, 1.0)
-            } else if den < 0.0 {
-                (-num / hyp, -den / hyp)
-            } else {
-                (num / hyp, den / hyp)
-            };
-
-            let cw = (0.5 * (1.0 + c2w)).sqrt();
-            let sw = (0.5 * (1.0 - c2w).max(0.0)).sqrt() * js_sign(s2w);
-
-            let yc = yh_c[k] * cw + yh_s[k] * sw;
-            let ys = yh_s[k] * cw - yh_c[k] * sw;
-            let c_tau = ck * cw + sk * sw;
-            let s_tau = sk * cw - ck * sw;
-            let cc = 0.5 * (1.0 + c2k * c2w + s2k * s2w) - c_tau * c_tau;
-            let ss = 0.5 * (1.0 - c2k * c2w - s2k * s2w) - s_tau * s_tau;
-
-            let p_raw = ((if cc > 1e-15 { (yc * yc) / cc } else { 0.0 })
-                + (if ss > 1e-15 { (ys * ys) / ss } else { 0.0 }))
-            .max(0.0);
-            power[k] = (2.0 * p_raw).sqrt();
-        }
-        return power;
-    }
-
-    let inv_n = 1.0 / (n as f64);
-    for k in 0..nf {
-        let omega = 2.0 * PI * frequencies[k];
-        let mut s = 0.0_f64;
-        let mut c = 0.0_f64;
-        let mut s2 = 0.0_f64;
-        let mut c2 = 0.0_f64;
-        for &ti in &t_shifted {
-            let (si, ci) = (omega * ti).sin_cos();
-            s += si;
-            c += ci;
-            s2 += 2.0 * si * ci;
-            c2 += 1.0 - 2.0 * si * si;
-        }
-        s *= inv_n;
-        c *= inv_n;
-        s2 = s2 * inv_n - 2.0 * s * c;
-        c2 = c2 * inv_n - (c * c - s * s);
-        let omega_tau = 0.5 * s2.atan2(c2);
-
-        let mut yc_tau = 0.0_f64;
-        let mut ys_tau = 0.0_f64;
-        let mut cc_tau = 0.0_f64;
-        let mut ss_tau = 0.0_f64;
-        let mut c_tau = 0.0_f64;
-        let mut s_tau = 0.0_f64;
-        for i in 0..n {
-            let (si, ci) = (omega * t_shifted[i] - omega_tau).sin_cos();
-            let yi = y_centered[i];
-            yc_tau += yi * ci;
-            ys_tau += yi * si;
-            cc_tau += ci * ci;
-            ss_tau += si * si;
-            c_tau += ci;
-            s_tau += si;
-        }
-        yc_tau *= inv_n;
-        ys_tau *= inv_n;
-        c_tau *= inv_n;
-        s_tau *= inv_n;
-        cc_tau = cc_tau * inv_n - c_tau * c_tau;
-        ss_tau = ss_tau * inv_n - s_tau * s_tau;
-
-        let p_raw = ((if cc_tau > 1e-15 { (yc_tau * yc_tau) / cc_tau } else { 0.0 })
-            + (if ss_tau > 1e-15 { (ys_tau * ys_tau) / ss_tau } else { 0.0 }))
-        .max(0.0);
-        power[k] = (2.0 * p_raw).sqrt();
-    }
-    power
 }
 
 #[inline]
@@ -1557,8 +1352,8 @@ fn overfit_metric_lomb_scargle(
     corr_flux: &[f64],
     corr_flux_err: &[f64],
     n_samples: usize,
-    rng: &mut Mulberry32,
-) -> f64 {
+    rng: &mut astro_numerics::numpy_random::NumpyMt19937,
+) -> Result<f64, String> {
     let mut orig_t = Vec::with_capacity(orig_time.len());
     let mut orig_f = Vec::with_capacity(orig_time.len());
     let mut corr_t = Vec::with_capacity(orig_time.len());
@@ -1588,7 +1383,7 @@ fn overfit_metric_lomb_scargle(
     }
 
     if corr_f.len() < 3 || orig_f.len() < 3 {
-        return 1.0;
+        return Ok(1.0);
     }
 
     let mut scratch = Vec::with_capacity(orig_f.len());
@@ -1626,86 +1421,162 @@ fn overfit_metric_lomb_scargle(
         })
         .collect();
 
-    let mut err_sum = 0.0_f64;
     let mut err_count = 0usize;
     let abs_corr_scale = corr_scale.abs();
     for &e in &corr_e {
         if e.is_finite() {
-            err_sum += e / abs_corr_scale;
             err_count += 1;
         }
     }
     let mean_corrected_uncertainties = if err_count > 0 {
-        err_sum / (err_count as f64)
+        let values: Vec<f64> = corr_e
+            .iter()
+            .filter(|e| e.is_finite())
+            .map(|e| e / abs_corr_scale)
+            .collect();
+        astro_numerics::pairwise_sum(&values) / (err_count as f64)
     } else {
         0.0
     };
 
     let frequencies = default_lomb_scargle_frequencies(&orig_t);
     if frequencies.is_empty() {
-        return 1.0;
+        return Ok(1.0);
     }
 
-    let pg_orig = lomb_scargle_amplitude(&orig_t, &orig_flux_norm, &frequencies);
-    let pg_corr = lomb_scargle_amplitude(&corr_t, &corr_flux_norm, &frequencies);
+    let pg_orig = crate::ops::lomb_scargle::amplitude_on_frequency_grid(
+        &orig_t,
+        &orig_flux_norm,
+        &frequencies,
+    )?;
+    let pg_corr = crate::ops::lomb_scargle::amplitude_on_frequency_grid(
+        &corr_t,
+        &corr_flux_norm,
+        &frequencies,
+    )?;
 
-    let mut positive_sum = 0.0_f64;
+    let mut positive_values = Vec::new();
     let mut positive_count = 0usize;
     for k in 0..frequencies.len() {
         let change = pg_corr[k] - pg_orig[k];
         if change.is_finite() && change > 0.0 {
-            positive_sum += change;
+            positive_values.push(change);
             positive_count += 1;
         }
     }
-    if positive_count == 0 {
-        return sigmoid_inv(0.0);
-    }
-
+    let positive_sum = astro_numerics::pairwise_sum(&positive_values);
     let samples = n_samples.max(1);
-    let mut spare: Option<f64> = None;
-    let mut next_normal = || -> f64 {
-        if let Some(v) = spare.take() {
-            return v;
-        }
-        let u1 = rng.next_f64().max(f64::from_bits(1));
-        let u2 = rng.next_f64();
-        let r = (-2.0 * u1.ln()).sqrt();
-        let theta = 2.0 * PI * u2;
-        spare = Some(r * theta.sin());
-        r * theta.cos()
-    };
-
     let mut wgn = vec![0.0_f64; orig_t.len()];
-    let mut metric_sum = 0.0_f64;
+    let mut metric_values = Vec::with_capacity(samples);
     for _ in 0..samples {
         for v in &mut wgn {
-            *v = next_normal() * mean_corrected_uncertainties;
+            *v = rng.next_normal() * mean_corrected_uncertainties;
         }
-        let pg_noise = lomb_scargle_amplitude(&orig_t, &wgn, &frequencies);
-        let mut noise_sum = 0.0_f64;
+        let pg_noise =
+            crate::ops::lomb_scargle::amplitude_on_frequency_grid(&orig_t, &wgn, &frequencies)?;
+        let mut noise_values = Vec::new();
         let mut noise_count = 0usize;
         for &v in &pg_noise {
             if v.is_finite() {
-                noise_sum += v;
+                noise_values.push(v);
                 noise_count += 1;
             }
         }
         let mean_noise_power = if noise_count > 0 {
+            let noise_sum = astro_numerics::pairwise_sum(&noise_values);
             noise_sum / (noise_count as f64)
         } else {
             0.0
         };
+        if positive_count == 0 {
+            metric_values.push(0.0);
+            continue;
+        }
         let denominator = (positive_count as f64) * mean_noise_power;
         if denominator == 0.0 {
-            metric_sum = f64::INFINITY;
-            break;
+            metric_values.push(f64::INFINITY);
+            continue;
         }
-        metric_sum += positive_sum / denominator;
+        metric_values.push(positive_sum / denominator);
     }
 
-    let metric = metric_sum / (samples as f64);
-    sigmoid_inv(metric.max(0.0))
+    let metric = astro_numerics::pairwise_sum(&metric_values) / (samples as f64);
+    Ok(sigmoid_inv(metric.max(0.0)))
+}
+
+/// Lightkurve's neighbor metric after acquisition/alignment. Neighbor rows are
+/// resident, preprocessed flux arrays aligned to the target's selected cadences.
+/// No network activity belongs in a scientific timed call.
+fn underfit_metric_neighbors(flux: &[f64], neighbors: &[Vec<f64>]) -> Result<f64, String> {
+    if neighbors.is_empty() || neighbors.iter().any(|row| row.len() != flux.len()) {
+        return Err("CBV neighbor_flux must contain aligned nonempty neighbor rows.".into());
+    }
+    let selected: Vec<usize> = (0..flux.len())
+        .filter(|&i| flux[i].is_finite() && neighbors.iter().all(|row| row[i].is_finite()))
+        .collect();
+    if selected.is_empty() {
+        return Err("No common finite neighbor cadences remain.".into());
+    }
+    let mut scratch: Vec<f64> = selected.iter().map(|&i| flux[i]).collect();
+    let median = median_in_place(&mut scratch);
+    if !median.is_finite() || median == 0.0 {
+        return Err("Neighbor metric requires finite nonzero target median.".into());
+    }
+    let target: Vec<f64> = selected.iter().map(|&i| flux[i] / median - 1.0).collect();
+    let n = selected.len() as f64;
+    let mut squares = vec![0.0; neighbors.len() + 1];
+    for (&i, &target_value) in selected.iter().zip(&target) {
+        for (column, neighbor) in neighbors.iter().enumerate() {
+            squares[column] += neighbor[i] * neighbor[i];
+        }
+        squares[neighbors.len()] += target_value * target_value;
+    }
+    let rms: Vec<f64> = squares
+        .iter()
+        .map(|sum| {
+            let value = (sum / n).sqrt();
+            if value == 0.0 {
+                f64::INFINITY
+            } else {
+                value
+            }
+        })
+        .collect();
+    let target_unit: Vec<f64> = target.iter().map(|v| v / rms[neighbors.len()]).collect();
+    #[cfg(feature = "native-accelerate")]
+    let correlations = {
+        let width = neighbors.len() + 1;
+        let mut normalized = Vec::with_capacity(selected.len() * width);
+        for (&i, &t) in selected.iter().zip(&target_unit) {
+            for (column, neighbor) in neighbors.iter().enumerate() {
+                normalized.push(neighbor[i] / rms[column]);
+            }
+            normalized.push(t);
+        }
+        let gram =
+            astro_numerics::native_accelerate::gram_matrix(&normalized, selected.len(), width)?;
+        (0..neighbors.len())
+            .map(|column| gram[column * width + width - 1] / n)
+            .collect::<Vec<f64>>()
+    };
+    #[cfg(not(feature = "native-accelerate"))]
+    let correlations = neighbors
+        .iter()
+        .enumerate()
+        .map(|(column, neighbor)| {
+            let mut dot = 0.0_f64;
+            for (&i, &t) in selected.iter().zip(&target_unit) {
+                dot = (neighbor[i] / rms[column]).mul_add(t, dot);
+            }
+            dot / n
+        })
+        .collect::<Vec<f64>>();
+    let mut correlation = correlations.iter().map(|v| v.abs().powf(3.0)).sum::<f64>();
+    // The target's own diagonal is zeroed then included in nanmean, hence +1.
+    correlation /= (neighbors.len() + 1) as f64;
+    let wgn = 0.0007 + 0.8083 * (selected.len() as f64).powf(-0.5023);
+    let scale = ((2.0 / 0.95_f64) - 1.0).ln() / wgn;
+    Ok(sigmoid_inv(scale * correlation))
 }
 
 /// Bounded Brent's method matching `scipy.optimize.minimize_scalar(..., method="Bounded")`.
@@ -1843,7 +1714,31 @@ fn select_by_mask(values: &[f64], mask: Option<&[bool]>) -> Vec<f64> {
     }
 }
 
+#[derive(Default, serde::Serialize)]
+pub struct CbvTrace {
+    pub evaluations: Vec<CbvObjectiveEvaluation>,
+    pub selected_alpha: Option<f64>,
+}
+
+#[derive(serde::Serialize)]
+pub struct CbvObjectiveEvaluation {
+    pub alpha: f64,
+    pub over_metric: f64,
+    pub under_metric: f64,
+    pub objective: f64,
+}
+
 pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<OpOutput, String> {
+    run_with_trace(dataset, options, None)
+}
+
+/// Observe optimization choices without changing scientific inputs or outputs.
+/// The ordinary provider path does not allocate or return a trace.
+pub fn run_with_trace(
+    dataset: &BenchmarkDataset,
+    options: &Map<String, Value>,
+    mut trace: Option<&mut CbvTrace>,
+) -> Result<OpOutput, String> {
     let total_cadences = dataset.time.len();
     if total_cadences == 0 {
         return Err("CBVCorrector requires a non-empty light curve.".to_string());
@@ -1853,16 +1748,22 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
         .as_ref()
         .ok_or_else(|| "This operation requires dataset.flux.".to_string())?;
     if flux_arr.len() != total_cadences {
-        return Err("CBVCorrector requires time and flux arrays to have the same length.".to_string());
+        return Err(
+            "CBVCorrector requires time and flux arrays to have the same length.".to_string(),
+        );
     }
     if let Some(ref ferr) = dataset.flux_error {
         if ferr.len() != total_cadences {
-            return Err("CBVCorrector requires fluxError to have the same length as flux.".to_string());
+            return Err(
+                "CBVCorrector requires fluxError to have the same length as flux.".to_string(),
+            );
         }
     }
     if let Some(ref cad) = dataset.cadenceno {
         if cad.len() != total_cadences {
-            return Err("CBVCorrector requires cadenceno to have the same length as time.".to_string());
+            return Err(
+                "CBVCorrector requires cadenceno to have the same length as time.".to_string(),
+            );
         }
     }
 
@@ -1882,6 +1783,42 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
         Some("elasticnet") => SolverMode::ElasticNet,
         Some(other) => return Err(format!("Unsupported CBV solver \"{other}\".")),
     };
+
+    for key in options.keys() {
+        let common = matches!(
+            key.as_str(),
+            "solver"
+                | "random_seed"
+                | "interpolate_cbvs"
+                | "extrapolate_cbvs"
+                | "cbv_type"
+                | "cbv_indices"
+                | "ext_dm"
+                | "cadence_mask"
+        );
+        let supported = match solver {
+            SolverMode::GaussianPrior => matches!(
+                key.as_str(),
+                "alpha" | "sigma" | "niters" | "propagate_errors"
+            ),
+            SolverMode::ElasticNet => {
+                matches!(key.as_str(), "alpha" | "l1_ratio" | "max_iter" | "tol")
+            }
+            SolverMode::Correct => matches!(
+                key.as_str(),
+                "alpha_bounds"
+                    | "target_over_score"
+                    | "target_under_score"
+                    | "max_iter"
+                    | "neighbor_flux"
+            ),
+        };
+        if !common && !supported {
+            return Err(format!(
+                "Unsupported CBV option for selected solver: {key}."
+            ));
+        }
+    }
 
     let cbv_type = parse_cbv_type(options)?;
     let cbv_indices = parse_cbv_indices(options)?;
@@ -1908,7 +1845,9 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
         }
         if matches!(normalized_mission.as_deref(), Some("kepler") | Some("k2")) {
             if types.len() != 1 || types[0] != "SingleScale" {
-                return Err("cbv_type must be only SingleScale for Kepler and K2 missions.".to_string());
+                return Err(
+                    "cbv_type must be only SingleScale for Kepler and K2 missions.".to_string(),
+                );
             }
         }
         if types.len() > 1 && normalized_mission.as_deref() != Some("tess") {
@@ -1928,6 +1867,22 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
         Some(FloatArray::F64(ref v)) => v.iter().any(|x| x.is_finite()),
         None => false,
     };
+
+    if !has_finite_errors && solver != SolverMode::ElasticNet {
+        let alpha = opt_f64(options, "alpha")?.unwrap_or(1e-20);
+        if solver == SolverMode::Correct || alpha != 0.0 {
+            return Err("CBV regularized Gaussian priors require finite observed errors; upstream otherwise produces an all-NaN invalid fit.".into());
+        }
+    }
+
+    if has_finite_errors
+        && dataset.flux_error.as_ref().is_some_and(|values| {
+            (0..total_cadences)
+                .any(|i| flux_arr.get_f64(i).is_finite() && !values.get_f64(i).is_finite())
+        })
+    {
+        return Err("Input light curve has partly nonfinite flux_err; remove invalid rows before correction.".into());
+    }
 
     let need_retained_time = interpolate_cbvs || solver == SolverMode::Correct;
 
@@ -2128,7 +2083,9 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
 
     let vector_count = columns.len();
     if vector_count == 0 {
-        return Err("No matching CBV vectors or extra design matrix columns were found.".to_string());
+        return Err(
+            "No matching CBV vectors or extra design matrix columns were found.".to_string(),
+        );
     }
 
     // Build flat row-major design matrix X (retained_len x (vector_count + 1)) with trailing Constant=1.0
@@ -2167,226 +2124,302 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
     }
 
     // Execute selected solver
-    let (final_model, final_model_error, valid_rows, all_valid, has_nonzero_model_err) = match solver
-    {
-        SolverMode::GaussianPrior => {
-            let alpha = opt_f64(options, "alpha")?.unwrap_or(1e-20);
-            let sigma = opt_f64(options, "sigma")?.unwrap_or(5.0);
-            let niters = opt_usize_int(options, "niters")?.unwrap_or(5);
-            let propagate_errors = opt_bool(options, "propagate_errors", false)?;
-            if !alpha.is_finite() || alpha < 0.0 {
-                return Err("alpha must be a non-negative finite number.".to_string());
-            }
-            if !sigma.is_finite() || sigma <= 0.0 {
-                return Err("sigma must be a positive finite number.".to_string());
-            }
-            if niters < 1 {
-                return Err("niters must be an integer >= 1.".to_string());
-            }
-            let fit = fit_gaussian_prior_regression(
-                &x_row_major,
-                cols,
-                &retained_flux,
-                &retained_flux_err,
-                retained_cadence_mask.as_deref(),
-                alpha,
-                sigma,
-                niters,
-                propagate_errors,
-                random_seed,
-            )?;
-            (
-                fit.model,
-                fit.model_error,
-                fit.valid_rows,
-                fit.all_valid,
-                propagate_errors,
-            )
-        }
-        SolverMode::ElasticNet => {
-            let alpha = opt_f64(options, "alpha")?.unwrap_or(1e-20);
-            let l1_ratio = opt_f64(options, "l1_ratio")?.unwrap_or(0.01);
-            let max_iter = opt_usize_int(options, "max_iter")?.unwrap_or(1000);
-            let tol = opt_f64(options, "tol")?.unwrap_or(1e-4);
-            if max_iter < 1 {
-                return Err("max_iter must be an integer >= 1.".to_string());
-            }
-            let mut valid_rows = vec![true; retained_len];
-            let mut all_valid = true;
-            for r in 0..retained_len {
-                let ok = retained_flux[r].is_finite()
-                    && x_row_major[r * cols..(r + 1) * cols]
-                        .iter()
-                        .all(|v| v.is_finite());
-                valid_rows[r] = ok;
-                if !ok {
-                    all_valid = false;
+    let (final_model, final_model_error, valid_rows, all_valid, has_nonzero_model_err) =
+        match solver {
+            SolverMode::GaussianPrior => {
+                let alpha = opt_f64(options, "alpha")?.unwrap_or(1e-20);
+                let sigma = opt_f64(options, "sigma")?.unwrap_or(5.0);
+                let niters = opt_usize_int(options, "niters")?.unwrap_or(5);
+                let propagate_errors = opt_bool(options, "propagate_errors", false)?;
+                if !alpha.is_finite() || alpha < 0.0 {
+                    return Err("alpha must be a non-negative finite number.".to_string());
                 }
+                if !sigma.is_finite() || sigma <= 0.0 {
+                    return Err("sigma must be a positive finite number.".to_string());
+                }
+                if niters < 1 {
+                    return Err("niters must be an integer >= 1.".to_string());
+                }
+                let fit = fit_gaussian_prior_regression(
+                    &x_row_major,
+                    cols,
+                    &retained_flux,
+                    &retained_flux_err,
+                    retained_cadence_mask.as_deref(),
+                    alpha,
+                    sigma,
+                    niters,
+                    propagate_errors,
+                    random_seed,
+                )?;
+                (
+                    fit.model,
+                    fit.model_error,
+                    fit.valid_rows,
+                    fit.all_valid,
+                    propagate_errors,
+                )
             }
-            let fit_mask: Vec<bool> = match retained_cadence_mask.as_deref() {
-                Some(cm) => (0..retained_len).map(|r| valid_rows[r] && cm[r]).collect(),
-                None => valid_rows.clone(),
-            };
-            let coeffs = fit_elastic_net(
-                &x_row_major,
-                cols,
-                &retained_flux,
-                alpha,
-                l1_ratio,
-                max_iter,
-                tol,
-                &fit_mask,
-            )?;
-
-            // Exclude trailing Constant column when forming model_flux
-            let mut x_non_const = vec![0.0_f64; retained_len * vector_count];
-            for r in 0..retained_len {
-                x_non_const[r * vector_count..(r + 1) * vector_count]
-                    .copy_from_slice(&x_row_major[r * cols..r * cols + vector_count]);
-            }
-            let mut raw_model = astro_numerics::multiply_dense_row_major_flat_rows(
-                &x_non_const,
-                &coeffs[..vector_count],
-                retained_len,
-            );
-            if !all_valid {
+            SolverMode::ElasticNet => {
+                let alpha = opt_f64(options, "alpha")?.unwrap_or(1e-20);
+                let l1_ratio = opt_f64(options, "l1_ratio")?.unwrap_or(0.01);
+                let max_iter = opt_usize_int(options, "max_iter")?.unwrap_or(1000);
+                let tol = opt_f64(options, "tol")?.unwrap_or(1e-4);
+                if max_iter < 1 {
+                    return Err("max_iter must be an integer >= 1.".to_string());
+                }
+                let mut valid_rows = vec![true; retained_len];
+                let mut all_valid = true;
                 for r in 0..retained_len {
-                    if !valid_rows[r] {
-                        raw_model[r] = f64::NAN;
+                    let ok = retained_flux[r].is_finite()
+                        && x_row_major[r * cols..(r + 1) * cols]
+                            .iter()
+                            .all(|v| v.is_finite());
+                    valid_rows[r] = ok;
+                    if !ok {
+                        all_valid = false;
                     }
                 }
-            }
-            let mut scratch = Vec::with_capacity(retained_len);
-            let model_med = median_finite_with_scratch(&raw_model, &mut scratch);
-            let mut model = vec![0.0_f64; retained_len];
-            for r in 0..retained_len {
-                model[r] = if valid_rows[r] {
-                    raw_model[r] - model_med
-                } else {
-                    f64::NAN
+                let fit_mask: Vec<bool> = match retained_cadence_mask.as_deref() {
+                    Some(cm) => (0..retained_len).map(|r| valid_rows[r] && cm[r]).collect(),
+                    None => valid_rows.clone(),
                 };
-            }
-            let model_err = if all_valid {
-                Vec::new()
-            } else {
-                valid_rows
-                    .iter()
-                    .map(|&ok| if ok { 0.0 } else { f64::NAN })
-                    .collect()
-            };
-            (model, model_err, valid_rows, all_valid, false)
-        }
-        SolverMode::Correct => {
-            let alpha_bounds = match options.get("alpha_bounds") {
-                None | Some(Value::Null) => DEFAULT_ALPHA_BOUNDS,
-                Some(Value::Array(arr)) if arr.len() == 2 => {
-                    let lo = arr[0]
-                        .as_f64()
-                        .ok_or_else(|| "alpha_bounds must be numeric.".to_string())?;
-                    let hi = arr[1]
-                        .as_f64()
-                        .ok_or_else(|| "alpha_bounds must be numeric.".to_string())?;
-                    [lo, hi]
+                let coeffs = fit_elastic_net(
+                    &x_row_major,
+                    cols,
+                    &retained_flux,
+                    alpha,
+                    l1_ratio,
+                    max_iter,
+                    tol,
+                    &fit_mask,
+                )?;
+
+                // Exclude trailing Constant column when forming model_flux
+                let mut x_non_const = vec![0.0_f64; retained_len * vector_count];
+                for r in 0..retained_len {
+                    x_non_const[r * vector_count..(r + 1) * vector_count]
+                        .copy_from_slice(&x_row_major[r * cols..r * cols + vector_count]);
                 }
-                _ => return Err("alpha_bounds must be [lower, upper] with 0 <= lower <= upper.".to_string()),
-            };
-            let target_over_score = opt_f64(options, "target_over_score")?.unwrap_or(0.5);
-            let max_iter = opt_usize_int(options, "max_iter")?.unwrap_or(100);
-            let sigma = opt_f64(options, "sigma")?.unwrap_or(5.0);
-            let niters = opt_usize_int(options, "niters")?.unwrap_or(5);
-            let propagate_errors = opt_bool(options, "propagate_errors", false)?;
-
-            if !alpha_bounds[0].is_finite()
-                || !alpha_bounds[1].is_finite()
-                || alpha_bounds[0] < 0.0
-                || alpha_bounds[0] > alpha_bounds[1]
-            {
-                return Err(
-                    "alpha_bounds must be [lower, upper] with 0 <= lower <= upper.".to_string(),
+                let mut raw_model = astro_numerics::multiply_dense_row_major_flat_rows(
+                    &x_non_const,
+                    &coeffs[..vector_count],
+                    retained_len,
                 );
-            }
-            if max_iter < 1 {
-                return Err("max_iter must be an integer >= 1.".to_string());
-            }
-            if !sigma.is_finite() || sigma <= 0.0 {
-                return Err("sigma must be a positive finite number.".to_string());
-            }
-            if niters < 1 {
-                return Err("niters must be an integer >= 1.".to_string());
-            }
-
-            let masked_time = select_by_mask(&retained_time, retained_cadence_mask.as_deref());
-            let masked_orig_flux = select_by_mask(&retained_flux, retained_cadence_mask.as_deref());
-            let masked_err = select_by_mask(&retained_flux_err, retained_cadence_mask.as_deref());
-
-            let mut over_rng = Mulberry32::new(random_seed);
-            let leak_factor = 0.01_f64;
-
-            let best_alpha = brent_minimize_bounded(
-                |alpha| {
-                    let fit = fit_gaussian_prior_regression(
-                        &x_row_major,
-                        cols,
-                        &retained_flux,
-                        &retained_flux_err,
-                        retained_cadence_mask.as_deref(),
-                        alpha,
-                        sigma,
-                        niters,
-                        false,
-                        random_seed,
-                    )?;
-                    let corr_flux: Vec<f64> = (0..retained_len)
-                        .map(|r| retained_flux[r] - fit.model[r])
-                        .collect();
-                    let masked_corr_flux =
-                        select_by_mask(&corr_flux, retained_cadence_mask.as_deref());
-                    let mut over_metric = if target_over_score > 0.0 {
-                        overfit_metric_lomb_scargle(
-                            &masked_time,
-                            &masked_orig_flux,
-                            &masked_corr_flux,
-                            &masked_err,
-                            1,
-                            &mut over_rng,
-                        )
-                    } else {
-                        1.0
-                    };
-                    if target_over_score > 0.0 && over_metric >= target_over_score {
-                        over_metric =
-                            target_over_score + leak_factor * (over_metric - target_over_score);
+                if !all_valid {
+                    for r in 0..retained_len {
+                        if !valid_rows[r] {
+                            raw_model[r] = f64::NAN;
+                        }
                     }
-                    let under_metric = 1.0;
-                    Ok(-(over_metric + under_metric))
-                },
-                alpha_bounds[0],
-                alpha_bounds[1],
-                max_iter,
-                1e-5,
-            )?;
+                }
+                let mut scratch = Vec::with_capacity(retained_len);
+                let model_med = median_finite_with_scratch(&raw_model, &mut scratch);
+                let mut model = vec![0.0_f64; retained_len];
+                for r in 0..retained_len {
+                    model[r] = if valid_rows[r] {
+                        raw_model[r] - model_med
+                    } else {
+                        f64::NAN
+                    };
+                }
+                let model_err = if all_valid {
+                    Vec::new()
+                } else {
+                    valid_rows
+                        .iter()
+                        .map(|&ok| if ok { 0.0 } else { f64::NAN })
+                        .collect()
+                };
+                (model, model_err, valid_rows, all_valid, false)
+            }
+            SolverMode::Correct => {
+                let alpha_bounds = match options.get("alpha_bounds") {
+                    None | Some(Value::Null) => DEFAULT_ALPHA_BOUNDS,
+                    Some(Value::Array(arr)) if arr.len() == 2 => {
+                        let lo = arr[0]
+                            .as_f64()
+                            .ok_or_else(|| "alpha_bounds must be numeric.".to_string())?;
+                        let hi = arr[1]
+                            .as_f64()
+                            .ok_or_else(|| "alpha_bounds must be numeric.".to_string())?;
+                        [lo, hi]
+                    }
+                    _ => {
+                        return Err(
+                            "alpha_bounds must be [lower, upper] with 0 <= lower <= upper."
+                                .to_string(),
+                        )
+                    }
+                };
+                let target_over_score = opt_f64(options, "target_over_score")?.unwrap_or(0.5);
+                let target_under_score = opt_f64(options, "target_under_score")?.unwrap_or(0.5);
+                if !target_over_score.is_finite() || !target_under_score.is_finite() {
+                    return Err("CBV target scores must be finite.".into());
+                }
+                let full_neighbors: Vec<Vec<f64>> = if let Some(value) =
+                    options.get("neighbor_flux")
+                {
+                    let rows = value
+                        .as_array()
+                        .ok_or("neighbor_flux must be neighbor-major aligned arrays.")?;
+                    let mut neighbors = Vec::with_capacity(rows.len());
+                    for row in rows {
+                        let values = row
+                            .as_array()
+                            .ok_or("neighbor_flux entries must be arrays.")?;
+                        if values.len() != total_cadences {
+                            return Err(
+                                "neighbor_flux cadence length must match input time.".into()
+                            );
+                        }
+                        neighbors.push(
+                            values
+                                .iter()
+                                .map(|v| {
+                                    if v.is_null() {
+                                        Ok(f64::NAN)
+                                    } else {
+                                        v.as_f64()
+                                            .ok_or("neighbor_flux values must be numeric or null.")
+                                    }
+                                })
+                                .collect::<Result<Vec<_>, _>>()?,
+                        );
+                    }
+                    neighbors
+                } else {
+                    Vec::new()
+                };
+                if target_under_score > 0.0 && full_neighbors.is_empty() {
+                    return Err("CBV underfit optimization requires resident neighbor_flux; supply aligned preprocessed neighbor curves or explicitly disable target_under_score.".into());
+                }
+                let max_iter = opt_usize_int(options, "max_iter")?.unwrap_or(100);
+                let sigma = opt_f64(options, "sigma")?.unwrap_or(5.0);
+                let niters = opt_usize_int(options, "niters")?.unwrap_or(5);
+                let propagate_errors = opt_bool(options, "propagate_errors", false)?;
 
-            let final_fit = fit_gaussian_prior_regression(
-                &x_row_major,
-                cols,
-                &retained_flux,
-                &retained_flux_err,
-                retained_cadence_mask.as_deref(),
-                best_alpha,
-                sigma,
-                niters,
-                propagate_errors,
-                random_seed,
-            )?;
-            (
-                final_fit.model,
-                final_fit.model_error,
-                final_fit.valid_rows,
-                final_fit.all_valid,
-                propagate_errors,
-            )
-        }
-    };
+                if !alpha_bounds[0].is_finite()
+                    || !alpha_bounds[1].is_finite()
+                    || alpha_bounds[0] < 0.0
+                    || alpha_bounds[0] > alpha_bounds[1]
+                {
+                    return Err(
+                        "alpha_bounds must be [lower, upper] with 0 <= lower <= upper.".to_string(),
+                    );
+                }
+                if max_iter < 1 {
+                    return Err("max_iter must be an integer >= 1.".to_string());
+                }
+                if !sigma.is_finite() || sigma <= 0.0 {
+                    return Err("sigma must be a positive finite number.".to_string());
+                }
+                if niters < 1 {
+                    return Err("niters must be an integer >= 1.".to_string());
+                }
+
+                let masked_time = select_by_mask(&retained_time, retained_cadence_mask.as_deref());
+                let masked_orig_flux =
+                    select_by_mask(&retained_flux, retained_cadence_mask.as_deref());
+                let masked_err =
+                    select_by_mask(&retained_flux_err, retained_cadence_mask.as_deref());
+
+                let masked_neighbors: Vec<Vec<f64>> = full_neighbors
+                    .iter()
+                    .map(|neighbor| {
+                        let retained: Vec<f64> =
+                            retained_indices.iter().map(|&i| neighbor[i]).collect();
+                        select_by_mask(&retained, retained_cadence_mask.as_deref())
+                    })
+                    .collect();
+                let mut over_rng = astro_numerics::numpy_random::NumpyMt19937::new(random_seed);
+                let leak_factor = 0.01_f64;
+
+                let best_alpha = brent_minimize_bounded(
+                    |alpha| {
+                        let fit = fit_gaussian_prior_regression(
+                            &x_row_major,
+                            cols,
+                            &retained_flux,
+                            &retained_flux_err,
+                            retained_cadence_mask.as_deref(),
+                            alpha,
+                            sigma,
+                            niters,
+                            false,
+                            random_seed,
+                        )?;
+                        let corr_flux: Vec<f64> = (0..retained_len)
+                            .map(|r| retained_flux[r] - fit.model[r])
+                            .collect();
+                        let masked_corr_flux =
+                            select_by_mask(&corr_flux, retained_cadence_mask.as_deref());
+                        let mut over_metric = if target_over_score > 0.0 {
+                            overfit_metric_lomb_scargle(
+                                &masked_time,
+                                &masked_orig_flux,
+                                &masked_corr_flux,
+                                &masked_err,
+                                1,
+                                &mut over_rng,
+                            )?
+                        } else {
+                            1.0
+                        };
+                        if target_over_score > 0.0 && over_metric >= target_over_score {
+                            over_metric =
+                                target_over_score + leak_factor * (over_metric - target_over_score);
+                        }
+                        let mut under_metric = if target_under_score > 0.0 {
+                            underfit_metric_neighbors(&masked_corr_flux, &masked_neighbors)?
+                        } else {
+                            1.0
+                        };
+                        if target_under_score > 0.0 && under_metric >= target_under_score {
+                            under_metric = target_under_score
+                                + leak_factor * (under_metric - target_under_score);
+                        }
+                        if let Some(observation) = trace.as_mut() {
+                            observation.evaluations.push(CbvObjectiveEvaluation {
+                                alpha,
+                                over_metric,
+                                under_metric,
+                                objective: -(over_metric + under_metric),
+                            });
+                        }
+                        Ok(-(over_metric + under_metric))
+                    },
+                    alpha_bounds[0],
+                    alpha_bounds[1],
+                    max_iter,
+                    1e-5,
+                )?;
+
+                if let Some(observation) = trace.as_mut() {
+                    observation.selected_alpha = Some(best_alpha);
+                }
+
+                let final_fit = fit_gaussian_prior_regression(
+                    &x_row_major,
+                    cols,
+                    &retained_flux,
+                    &retained_flux_err,
+                    retained_cadence_mask.as_deref(),
+                    best_alpha,
+                    sigma,
+                    niters,
+                    propagate_errors,
+                    random_seed,
+                )?;
+                (
+                    final_fit.model,
+                    final_fit.model_error,
+                    final_fit.valid_rows,
+                    final_fit.all_valid,
+                    propagate_errors,
+                )
+            }
+        };
 
     // Form final corrected flux and fluxError
     let mut corrected_retained = vec![0.0_f64; retained_len];
@@ -2394,10 +2427,25 @@ pub fn run(dataset: &BenchmarkDataset, options: &Map<String, Value>) -> Result<O
         corrected_retained[r] = retained_flux[r] - final_model[r];
     }
 
-    let corrected_err_retained = if has_nonzero_model_err {
+    let corrected_err_retained = if !has_finite_errors {
+        // Unit weights used for an unweighted fit are not observed errors.
+        // Preserve the original nonfinite error column in the returned curve.
+        retained_indices
+            .iter()
+            .map(|&i| {
+                dataset
+                    .flux_error
+                    .as_ref()
+                    .map(|values| values.get_f64(i))
+                    .unwrap_or(f64::NAN)
+            })
+            .collect()
+    } else if has_nonzero_model_err {
         let mut out = vec![0.0_f64; retained_len];
         for r in 0..retained_len {
-            out[r] = retained_flux_err[r].hypot(final_model_error[r]);
+            out[r] = (retained_flux_err[r] * retained_flux_err[r]
+                + final_model_error[r] * final_model_error[r])
+                .sqrt();
         }
         out
     } else if all_valid {
@@ -2494,7 +2542,10 @@ mod tests {
             };
             if !equal {
                 mismatches += 1;
-                let ulp = if a.is_finite() && b.is_finite() && a.is_sign_positive() == b.is_sign_positive() {
+                let ulp = if a.is_finite()
+                    && b.is_finite()
+                    && a.is_sign_positive() == b.is_sign_positive()
+                {
                     a.to_bits().abs_diff(b.to_bits())
                 } else {
                     u64::MAX
@@ -2508,7 +2559,8 @@ mod tests {
             }
         }
         assert_eq!(
-            mismatches, 0,
+            mismatches,
+            0,
             "{name}: {mismatches}/{} elements differ (max_ulp={max_ulp}, first={first_mismatch:?})",
             got.len()
         );
@@ -2526,9 +2578,10 @@ mod tests {
                 .expect("parse kepler-cbv-469.json");
         let dataset = decode_dataset(&ds_json).expect("decode dataset");
 
-        let run_json: Value =
-            serde_json::from_str(&fs::read_to_string(&run_path).expect("read policy-verified.json"))
-                .expect("parse policy-verified.json");
+        let run_json: Value = serde_json::from_str(
+            &fs::read_to_string(&run_path).expect("read policy-verified.json"),
+        )
+        .expect("parse policy-verified.json");
 
         let case_entry = run_json["cases"]
             .as_array()
@@ -2561,8 +2614,6 @@ mod tests {
 
         assert_bitwise_exact("flux", &flux, &ref_flux);
         assert_bitwise_exact("fluxError", &flux_error, &ref_err);
-
-
     }
 
     #[test]
@@ -2570,8 +2621,7 @@ mod tests {
     fn cbv_edge_cases_and_other_solvers() {
         let root = repo_root();
         let ds_path = root.join(".cache/astro-benchmark/datasets/kepler-cbv-469.json");
-        let ds_json: Value =
-            serde_json::from_str(&fs::read_to_string(&ds_path).unwrap()).unwrap();
+        let ds_json: Value = serde_json::from_str(&fs::read_to_string(&ds_path).unwrap()).unwrap();
         let mut dataset = decode_dataset(&ds_json).unwrap();
 
         // 1. Test interpolate_cbvs + propagate_errors
@@ -2581,7 +2631,9 @@ mod tests {
         opts_interp.insert("propagate_errors".to_string(), Value::from(true));
         opts_interp.insert("alpha".to_string(), Value::from(1e-4));
         opts_interp.insert("random_seed".to_string(), Value::from(42));
-        let OpOutput::LightCurve { flux, flux_error, .. } = run(&dataset, &opts_interp).unwrap()
+        let OpOutput::LightCurve {
+            flux, flux_error, ..
+        } = run(&dataset, &opts_interp).unwrap()
         else {
             panic!("expected LightCurve");
         };

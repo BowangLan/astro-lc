@@ -16,22 +16,28 @@ def run_native_transit(lc, options):
 
 
 def native_bin_columns(folded, binned):
-    """Recover exact many-to-one lineage using Astropy's right-closed bin boundaries.
+    """Recover lineage through Astropy's actual grouping, including start precedence.
 
-    Lightkurve bins ordinary numeric columns by their means. Averaging the
-    source_index column cannot represent cadence identity and is never used here.
+    Averaged source indices are never used as cadence identity. The separate
+    TimeSeries carries only identity so the collector observes exact groups.
     """
     import astropy.units as u
     import numpy as np
-    ends = (binned.time_bin_start + binned.time_bin_size).to_value(u.s)
-    membership = np.searchsorted(ends, folded.time.to_value(u.s), side="left")
-    if np.any(membership >= len(binned)):
-        raise ValueError("A folded cadence falls outside the native bin grid.")
-    counts = np.bincount(membership, minlength=len(binned))
+    from astropy.timeseries import TimeSeries, aggregate_downsample
+    groups = []
+    def collect(values):
+        groups.append(np.asarray(values).astype(np.uint32))
+        return len(values)
+    source = TimeSeries(time=folded.time, data={"source": folded["source_index"]})
+    source.primary_key = ("time",)
+    grouped = aggregate_downsample(source, time_bin_start=binned.time_bin_start,
+                                   time_bin_size=binned.time_bin_size, aggregate_func=collect)
+    counts = np.ma.filled(grouped["source"], 0).astype(np.uint32)
+    members = np.concatenate(groups) if groups else np.empty(0, dtype=np.uint32)
     return {
         "time": binned.time, "flux": binned.flux, "fluxError": binned.flux_err,
         "counts": counts, "memberOffsets": np.r_[0, np.cumsum(counts)],
-        "memberSourceIndices": folded["source_index"],
+        "memberSourceIndices": members,
         "binStart": [folded.time[0].to_value(u.day)],
         "binSize": [binned.time_bin_size[0].to_value(u.day)],
     }

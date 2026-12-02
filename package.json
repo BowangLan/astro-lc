@@ -28,7 +28,8 @@
     "test:browser:wasm": "VITE_ASTRO_BIN_IMPLEMENTATION=rust-wasm bun run test:browser",
     "test:browser:wasm:production": "VITE_ASTRO_BIN_IMPLEMENTATION=rust-wasm bun run build && bun run --cwd apps/web test:browser --config playwright.wasm.config.ts",
     "parity:rust:bls": "cargo build --release --locked --manifest-path scripts/astro-benchmark/rust-provider/Cargo.toml && uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/bls-parity/test_bls_lightkurve_parity.py",
-    "parity:rust:bin": "uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/bin-parity/test_bin_lightkurve_parity.py"
+    "parity:rust:bin": "uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/bin-parity/test_bin_lightkurve_parity.py",
+    "parity:rust:all": "uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/run_rust_parity.py"
   },
   "devDependencies": {
     "oxfmt": "^0.80.0",

@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-02T20:36:29.557040+00:00",
+  "completedAt": "2026-12-02T20:36:30.263385+00:00",
+  "scope": "standalone Rust provider lightcurve.bin; native fold precision retained in untimed typed prepared state; actual bin execution borrows resident prepared fold",
+  "environment": {
+    "lightkurve": "2.6.0",
+    "astropy": "8.0.3",
+    "numpy": "2.5.5"
+  },
+  "providerBinarySha256": "53cd02d8dd0c3666bad29ec9d2b8ac8c61505a94563707763f7a14095cd51378",
+  "sourceSha256": {
+    "crates/astro-lightcurve/src/bin.rs": "a1deaade87ad6c890d64fdbf39b67300ead986dfd1c5a363b33bfc13509a04b9",
+    "crates/astro-lightcurve/src/fold_input.rs": "20700ea9b89f7b832dbf8172e944accfc7fd71210bacf69b090a097a5984f98f",
+    "scripts/astro-benchmark/rust-provider/src/protocol.rs": "cc9523dac509efd3cd0ab46fe96f8cf2510e6f762f5761f08ded586cbc193efc",
+    "scripts/astro-benchmark/rust-provider/src/ops/bin.rs": "5655d6adc19f3d928f11e3fe9605ab106c4048b746728ce44ef59d771767254d",
+    "scripts/astro-benchmark/bin-parity/test_bin_provider_lightkurve_parity.py": "1e5e78fde2ff92c4f639e89d81ba1ec47070279a0236aa2122b20f9e7ee63dd1"
+  },
+  "cases": [
+    {
+      "label": "phase-ties:False:5e-17",
+      "inputRows": 2,
+      "inputSha256": "d7ff6a9ae19a90d1a342534e65480fdca0636bb14f43c82a0c2f89f6f61301d1",
+      "options": {
+        "period": 2.713,
+        "epoch": 1.1,
+        "binSize": 5e-17
+      },
+      "bins": 4,
+      "fields": {
+        "time": "exact",
+        "flux": "within-tolerance",
+        "fluxError": "within-tolerance",
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "binStart": "exact",
+        "binSize": "exact"
+      }
+    },
+    {
+      "label": "phase-ties:False:1e-16",
+      "inputRows": 2,
+      "inputSha256": "d7ff6a9ae19a90d1a342534e65480fdca0636bb14f43c82a0c2f89f6f61301d1",
+      "options": {
+        "period": 2.713,
+        "epoch": 1.1,
+        "binSize": 1e-16
+      },
+      "bins": 2,
+      "fields": {
+        "time": "exact",
+        "flux": "within-tolerance",
+        "fluxError": "within-tolerance",
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "binStart": "exact",
+        "binSize": "exact"
+      }
+    },
+    {
+      "label": "phase-ties:False:0.1",
+      "inputRows": 2,
+      "inputSha256": "d7ff6a9ae19a90d1a342534e65480fdca0636bb14f43c82a0c2f89f6f61301d1",
+      "options": {
+        "period": 2.713,
+        "epoch": 1.1,
+        "binSize": 0.1
+      },
+      "bins": 1,
+      "fields": {
+        "time": "exact",
+        "flux": "within-tolerance",
+        "fluxError": "within-tolerance",
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "binStart": "exact",
+        "binSize": "exact"
+      }
+    },
+    {
+      "label": "phase-ties:True:5e-17",
+      "inputRows": 2,
+      "inputSha256": "c16a12f588f7624c783d81116c89340055fddf156c7a60056de6859267fae785",
+      "options": {
+        "period": 2.713,
+        "epoch": 1.1,
+        "binSize": 5e-17
+      },
+      "bins": 4,
+      "fields": {
+        "time": "exact",
+        "flux": "within-tolerance",
+        "fluxError": "within-tolerance",
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "binStart": "exact",
+        "binSize": "exact"
+      }
+    },
+    {
+      "label": "phase-ties:True:1e-16",
+      "inputRows": 2,
+      "inputSha256": "c16a12f588f7624c783d81116c89340055fddf156c7a60056de6859267fae785",
+      "options": {
+        "period": 2.713,
+        "epoch": 1.1,
+        "binSize": 1e-16
+      },
+      "bins": 2,
+      "fields": {
+        "time": "exact",
+        "flux": "within-tolerance",
+        "fluxError": "within-tolerance",
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "binStart": "exact",
+        "binSize": "exact"
+      }
+    },
+    {
+      "label": "phase-ties:True:0.1",
+      "inputRows": 2,
+      "inputSha256": "c16a12f588f7624c783d81116c89340055fddf156c7a60056de6859267fae785",
+      "options": {
+        "period": 2.713,
+        "epoch": 1.1,
+        "binSize": 0.1
+      },
+      "bins": 1,
+      "fields": {
+        "time": "exact",
+        "flux": "within-tolerance",
+        "fluxError": "within-tolerance",
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "binStart": "exact",
+        "binSize": "exact"
+      }
+    },
+    {
+      "label": "pi-mensae:0.003472222222222222",
+      "inputRows": 18264,
+      "inputSha256": "367502bd628870433750ea1da8f259864520ee28da886486e82362702e2fc130",
+      "options": {
+        "period": 6.27,
+        "epoch": 1325.504,
+        "binSize": 0.003472222222222222
+      },
+      "bins": 1806,
+      "fields": {
+        "time": "exact",
+        "flux": "within-tolerance",
+        "fluxError": "within-tolerance",
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "binStart": "exact",
+        "binSize": "exact"
+      }
+    },
+    {
+      "label": "pi-mensae:0.1",
+      "inputRows": 18264,
+      "inputSha256": "367502bd628870433750ea1da8f259864520ee28da886486e82362702e2fc130",
+      "options": {
+        "period": 6.27,
+        "epoch": 1325.504,
+        "binSize": 0.1
+      },
+      "bins": 63,
+      "fields": {
+        "time": "exact",
+        "flux": "within-tolerance",
+        "fluxError": "within-tolerance",
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "binStart": "exact",
+        "binSize": "exact"
+      }
+    },
+    {
+      "label": "pi-mensae:0.5",
+      "inputRows": 18264,
+      "inputSha256": "367502bd628870433750ea1da8f259864520ee28da886486e82362702e2fc130",
+      "options": {
+        "period": 6.27,
+        "epoch": 1325.504,
+        "binSize": 0.5
+      },
+      "bins": 13,
+      "fields": {
+        "time": "exact",
+        "flux": "within-tolerance",
+        "fluxError": "within-tolerance",
+        "counts": "exact",
+        "memberOffsets": "exact",
+        "memberSourceIndices": "exact",
+        "binStart": "exact",
+        "binSize": "exact"
+      }
+    }
+  ]
+}
