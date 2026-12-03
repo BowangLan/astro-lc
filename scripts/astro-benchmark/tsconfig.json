@@ -18,6 +18,10 @@
     "benchmark-protocol.ts",
     "benchmark-timing.ts",
     "benchmark-data.ts",
-    "typescript-provider.ts"
+    "typescript-provider.ts",
+    "browser-provider.ts",
+    "browser-benchmark.worker.ts",
+    "check_browser_benchmark.ts",
+    "../../apps/web/node_modules/vite/client.d.ts"
   ]
 }

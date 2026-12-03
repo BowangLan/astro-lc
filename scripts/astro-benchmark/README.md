@@ -5,9 +5,27 @@ native Lightkurve package, with an untimed scientific-output check for every sel
 case/version (zero-tolerance exact by default, with explicit per-case tolerances for
 solver/FFT/spline-backed cases). Validation runs outside timing and uses the same
 small workload catalog; it does not enumerate parameters. No browser, application
-server, or worker transport is required.
+server, or worker transport is required for the default providers. The optional
+[browser providers and measured results](browser-results.md) run real Chromium
+dedicated workers, including the production Rust WASM bin adapter.
 
 ## Run
+
+For browser WASM binning, install Chromium once with
+`bunx playwright install chromium`, then run:
+
+```sh
+bun run benchmark:astro:browser:test
+bun run benchmark:astro:browser --samples 15 --warmup 30 --min-sample-ms 100
+```
+
+This command builds WASM and portable native Rust, then compares Bun TypeScript,
+Lightkurve, native Rust, Chromium TypeScript, and Chromium WASM on the full Pi
+Mensae binning workload. The separate `browser-providers.json` registry can also
+be passed to `benchmark:astro run`; unsupported browser operations return
+`status="unsupported"` without a fallback. Both browser providers currently
+support only `lightcurve.bin`, the sole exported production WASM operation.
+See [timing boundaries, receipts, and interpretation](browser-results.md).
 
 From the repository root, with Bun, Python/uv, and the normal project dependencies
 installed:

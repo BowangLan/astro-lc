@@ -17,6 +17,8 @@
     "parity:lightkurve": "uv run --locked --project apps/api python scripts/lightkurve-parity/check.py",
     "benchmark:astro": "uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/benchmark.py",
     "benchmark:astro:prepare": "uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/benchmark.py prepare",
+    "benchmark:astro:browser:test": "bun run build:wasm && bun scripts/astro-benchmark/check_browser_benchmark.ts",
+    "benchmark:astro:browser": "bun run build:wasm && cargo build --release --locked --manifest-path scripts/astro-benchmark/rust-provider/Cargo.toml && bun run benchmark:astro run --registry scripts/astro-benchmark/browser-providers.json --case bin-pi-mensae-5min",
     "benchmark:astro:test": "apps/web/node_modules/.bin/tsc -p scripts/astro-benchmark/tsconfig.json && bun test scripts/astro-benchmark && uv run --locked --extra benchmark --project apps/api python -m unittest discover -s scripts/astro-benchmark -p 'test_*.py'",
     "benchmark:astro:bin:test": "cargo test --locked --manifest-path crates/astro-lightcurve/Cargo.toml && uv run --locked --extra benchmark --project apps/api python -m unittest discover -s scripts/astro-benchmark/python-fast-provider/ops/bin -p test_bin.py",
     "benchmark:astro:pi-mensae:test": "bun run benchmark:astro:bin:test && cargo test --locked --manifest-path scripts/astro-benchmark/rust-provider/Cargo.toml && uv run --locked --extra benchmark --project apps/api python -m unittest discover -s scripts/astro-benchmark/python-fast-provider/ops/transit -p test_transit.py",
@@ -32,6 +34,7 @@
     "parity:rust:all": "uv run --locked --extra benchmark --project apps/api python scripts/astro-benchmark/run_rust_parity.py"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
     "turbo": "^2.11.13"
