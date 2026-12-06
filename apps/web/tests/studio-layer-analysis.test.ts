@@ -545,3 +545,132 @@ test("unchanged active-pixel data survives removal of an unrelated pixel without
     store.dispose();
   }
 });
+
+test("switching away from a diagnostic pixel reconciles the inactive dataset's saved focus and analysis", async () => {
+  const { store, dataset, finish } = await setup();
+  try {
+    store.actions.selectPixels([0], "replace");
+    finish();
+    const aId = dataset().id;
+    await store.actions.addDataset(new File([], "B.fits"), null, new AbortController().signal);
+    const saved = store.getSnapshot().datasets.find((item) => item.id === aId)!;
+    const snapshot = store.getLayerSnapshot(aId);
+    expect(saved.activeLayerId).toBe(snapshot.activeLayer?.id ?? null);
+    expect(snapshot.activeLayer?.visible).toBe(true);
+    expect(
+      store
+        .getAnalysisStore(aId)!
+        .matches(store.getAnalysisInput(aId).curve, saved.analysis!.search),
+    ).toBe(true);
+  } finally {
+    store.dispose();
+  }
+});
+
+test("inactive extraction publication schedules the input that its snapshot actually contains", async () => {
+  const { store, obs, dataset, extract } = await setup();
+  try {
+    store.actions.createLayer("A", defaultLayerConfig("sap", obs, [0]));
+    const aId = dataset().id;
+    await store.actions.addDataset(new File([], "B.fits"), null, new AbortController().signal);
+    extract(Float64Array.from(obs.time, (t) => 10 + Math.sin(t)));
+    const saved = store.getSnapshot().datasets.find((item) => item.id === aId)!;
+    expect(
+      store
+        .getAnalysisStore(aId)!
+        .matches(store.getAnalysisInput(aId).curve, saved.analysis!.search),
+    ).toBe(true);
+    expect(store.getAnalysisStore(aId)!.getSnapshot().status).toBe("pending");
+  } finally {
+    store.dispose();
+  }
+});
+
+test("fold settings are one dataset-scoped commit even when a subscriber switches datasets", async () => {
+  const { store, dataset, analysis, finish } = await setup();
+  try {
+    const aId = dataset().id;
+    finish();
+    await store.actions.addDataset(new File([], "B.fits"), null, new AbortController().signal);
+    finish();
+    const bId = dataset().id;
+    const bAnalysis = dataset().analysis;
+    store.actions.activateDataset(aId);
+    const settings = {
+      ...dataset().analysis!,
+      search: { ...dataset().analysis!.search, maximumPeriod: 4 },
+      customPeriod: 2.3,
+      customEpoch: 0.7,
+      binMinutes: 5,
+    };
+    let observedPeriod: number | null | undefined;
+    const unsubscribe = analysis().subscribe(() => {
+      observedPeriod = dataset().analysis?.customPeriod;
+      store.actions.activateDataset(bId);
+    });
+    store.actions.configureFoldedAnalysis(settings);
+    unsubscribe();
+    expect(observedPeriod).toBe(2.3);
+    expect(dataset().id).toBe(bId);
+    expect(dataset().analysis).toBe(bAnalysis);
+    expect(
+      store.getSnapshot().datasets.find((item) => item.id === aId)!.analysis?.customPeriod,
+    ).toBe(2.3);
+  } finally {
+    store.dispose();
+  }
+});
+
+test("diagnostic pixels require an existing in-bounds pixel frame", async () => {
+  const obs = observation();
+  obs.pixelFrames = null;
+  const { store, dataset } = await setup(obs);
+  try {
+    store.actions.selectPixels([0], "replace");
+    expect(dataset().activeLayerId).toBe(
+      store.getLayerSnapshot(dataset().id).activeLayer?.id ?? null,
+    );
+    expect(store.getSnapshot().selectedPixels.size).toBe(0);
+  } finally {
+    store.dispose();
+  }
+});
+
+test("a delayed dataset activation cannot select a removed dataset", async () => {
+  const { store, dataset } = await setup();
+  try {
+    const removedId = dataset().id;
+    await store.actions.addDataset(new File([], "B.fits"), null, new AbortController().signal);
+    const remainingId = dataset().id;
+    store.actions.removeDataset(removedId);
+    store.actions.activateDataset(removedId);
+    expect(store.getSnapshot().activeId).toBe(remainingId);
+    expect(dataset().activeLayerId).toBe(
+      store.getLayerSnapshot(remainingId).activeLayer?.id ?? null,
+    );
+  } finally {
+    store.dispose();
+  }
+});
+
+test("disposing while FITS is loading cannot resurrect datasets or computation stores", async () => {
+  let loaded!: (value: FitsObservation) => void;
+  const store = new StudioStore({
+    loadObservation: () =>
+      new Promise((resolve) => {
+        loaded = resolve;
+      }),
+    createAnalysisStore: () => {
+      throw new Error("Disposed stores must not create workers");
+    },
+  });
+  const pending = store.actions.addDataset(
+    new File([], "late.fits"),
+    null,
+    new AbortController().signal,
+  );
+  store.dispose();
+  loaded(observation());
+  await pending;
+  expect(store.getSnapshot().datasets).toHaveLength(0);
+});

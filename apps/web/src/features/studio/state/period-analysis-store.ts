@@ -39,6 +39,8 @@ export class PeriodAnalysisStore {
   private options: PeriodSearchOptions | null = null;
   private generation = 0;
   private activeId: number | null = null;
+  private notificationDepth = 0;
+  private notificationPending = false;
   constructor(
     private createWorker: () => PeriodAnalysisWorker = () =>
       new Worker(new URL("../workers/period-analysis.worker.ts", import.meta.url), {
@@ -58,7 +60,24 @@ export class PeriodAnalysisStore {
   };
   private publish(snapshot: PeriodAnalysisSnapshot) {
     this.snapshot = snapshot;
+    this.notificationPending = true;
+    this.notify();
+  }
+  private notify() {
+    if (this.notificationDepth || !this.notificationPending) return;
+    this.notificationPending = false;
     for (const listener of this.listeners) listener();
+  }
+  /** Commit every affected dataset before any subscriber can observe the transaction. */
+  deferNotifications(): () => void {
+    this.notificationDepth++;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.notificationDepth--;
+      this.notify();
+    };
   }
   request(input: FluxInput | null, options: PeriodSearchOptions): boolean {
     if (this.matches(input, options) && this.snapshot.status !== "error") return false;

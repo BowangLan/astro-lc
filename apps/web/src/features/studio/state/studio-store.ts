@@ -178,6 +178,7 @@ export class StudioStore {
   private playbackTimer: ReturnType<typeof setInterval> | null = null;
   private previewTimer: ReturnType<typeof setTimeout> | null = null;
   private nextId = 0;
+  private lifetime = 0;
   private loadObservation: (file: File, signal: AbortSignal) => Promise<FitsObservation | null>;
   private createExtractionStore: (observation: FitsObservation) => LayerExtractionStore;
 
@@ -270,9 +271,7 @@ export class StudioStore {
   }
 
   /** Saved state, layer snapshots and candidate resets are committed before worker notifications. */
-  private syncActiveAnalysis() {
-    const dataset = this.activeDataset();
-    if (!dataset) return;
+  private syncDatasetAnalysis(dataset: StudioDataset, preserveCustomPeriod = false) {
     const settings = dataset.analysis ?? defaultPeriodAnalysis;
     const active = this.getLayerSnapshot(dataset.id).activeLayer;
     const job = {
@@ -295,7 +294,14 @@ export class StudioStore {
         ...this.state,
         datasets: this.state.datasets.map((item) =>
           item.id === dataset.id
-            ? { ...item, analysis: { ...settings, selectedIndex: null, customPeriod: null } }
+            ? {
+                ...item,
+                analysis: {
+                  ...settings,
+                  selectedIndex: null,
+                  customPeriod: preserveCustomPeriod ? settings.customPeriod : null,
+                },
+              }
             : item,
         ),
       };
@@ -304,6 +310,16 @@ export class StudioStore {
       this.getAnalysisInput(dataset.id).curve,
       settings.search,
     );
+  }
+
+  private syncDatasetAnalyses(preserveCustomPeriodFor?: number) {
+    const releases = [...this.analysisStores.values()].map((store) => store.deferNotifications());
+    try {
+      for (const dataset of this.state.datasets)
+        this.syncDatasetAnalysis(dataset, dataset.id === preserveCustomPeriodFor);
+    } finally {
+      for (const release of releases) release();
+    }
   }
 
   private ensureExtractionStore(dataset: StudioDataset): LayerExtractionStore | null {
@@ -320,7 +336,7 @@ export class StudioStore {
         const current = this.state.datasets.find((item) => item.id === dataset.id);
         if (!current) return;
         this.refreshDatasetLayers(current);
-        if (this.state.activeId === dataset.id) this.syncActiveAnalysis();
+        this.syncDatasetAnalyses();
         for (const listener of this.listeners) listener();
       }),
     );
@@ -328,9 +344,11 @@ export class StudioStore {
   }
 
   dispose() {
+    this.lifetime++;
+    const analysisStores = [...this.analysisStores.values()];
+    const releases = analysisStores.map((store) => store.deferNotifications());
     for (const unsubscribe of this.extractionSubscriptions.values()) unsubscribe();
     this.extractionSubscriptions.clear();
-    for (const store of this.analysisStores.values()) store.close();
     this.clearPlaybackTimer();
     this.clearPreviewTimer();
     for (const store of this.extractionStores.values()) store.close();
@@ -338,9 +356,13 @@ export class StudioStore {
     this.analysisStores.clear();
     this.layerCaches.clear();
     this.analysisJobs.clear();
+    this.state = initialState;
+    for (const store of analysisStores) store.close();
+    for (const release of releases) release();
+    for (const listener of this.listeners) listener();
   }
 
-  private setState(next: StudioState) {
+  private setState(next: StudioState, preserveCustomPeriodFor?: number) {
     if (next === this.state) return;
     if (
       next.datasets !== this.state.datasets ||
@@ -350,13 +372,14 @@ export class StudioStore {
       next = {
         ...next,
         datasets: next.datasets.map((dataset) => {
-          if (dataset.id !== next.activeId) return dataset;
-          const visible = visibleLayerIds(
-            dataset.observation?.series ?? [],
-            dataset.layers ?? emptyLayers,
-            next.selectedPixels,
-            dataset.hiddenLayers,
-          );
+          const visible = dataset.observation
+            ? visibleLayerIds(
+                dataset.observation.series,
+                dataset.layers ?? emptyLayers,
+                dataset.id === next.activeId ? next.selectedPixels : emptyPixelSelection,
+                dataset.hiddenLayers,
+              )
+            : [];
           const activeLayerId = resolveActiveLayerId(visible, dataset.activeLayerId);
           return activeLayerId === dataset.activeLayerId ? dataset : { ...dataset, activeLayerId };
         }),
@@ -371,7 +394,7 @@ export class StudioStore {
       next.previewConfig !== previous.previewConfig
     ) {
       for (const dataset of this.state.datasets) this.refreshDatasetLayers(dataset);
-      this.syncActiveAnalysis();
+      this.syncDatasetAnalyses(preserveCustomPeriodFor);
     }
     for (const listener of this.listeners) listener();
   }
@@ -438,13 +461,19 @@ export class StudioStore {
     }, delayMs);
   }
 
-  private updateActiveDataset(update: (dataset: StudioDataset) => StudioDataset) {
+  private updateActiveDataset(
+    update: (dataset: StudioDataset) => StudioDataset,
+    preserveCustomPeriod = false,
+  ) {
     const { activeId } = this.state;
     if (activeId === null) return;
-    this.setState({
-      ...this.state,
-      datasets: this.state.datasets.map((item) => (item.id === activeId ? update(item) : item)),
-    });
+    this.setState(
+      {
+        ...this.state,
+        datasets: this.state.datasets.map((item) => (item.id === activeId ? update(item) : item)),
+      },
+      preserveCustomPeriod ? activeId : undefined,
+    );
   }
 
   private addDataset = async (
@@ -453,8 +482,10 @@ export class StudioStore {
     signal: AbortSignal,
     historyId?: string,
   ) => {
+    const lifetime = this.lifetime;
     const observation = await this.loadObservation(file, signal);
     signal.throwIfAborted();
+    if (lifetime !== this.lifetime) return;
     const current = this.state;
     const existing = historyId && current.datasets.find((item) => item.historyId === historyId);
     if (existing) {
@@ -491,6 +522,7 @@ export class StudioStore {
   };
 
   private activateDataset = (id: number | null) => {
+    if (id !== null && !this.state.datasets.some((dataset) => dataset.id === id)) return;
     this.setState(resetTransientState(this.state, id));
     this.syncPlaybackTimer();
     this.syncActiveExtractions();
@@ -498,6 +530,7 @@ export class StudioStore {
 
   private removeDataset = (id: number) => {
     const analysisStore = this.analysisStores.get(id);
+    const release = analysisStore?.deferNotifications();
     this.extractionSubscriptions.get(id)?.();
     this.extractionSubscriptions.delete(id);
     this.layerCaches.delete(id);
@@ -513,8 +546,9 @@ export class StudioStore {
     const remainingActiveId =
       current.activeId === id ? (remaining.at(-1)?.id ?? null) : current.activeId;
     const nextBase = resetTransientState(current, remainingActiveId);
-    this.setState({ ...nextBase, datasets: remaining });
     analysisStore?.close();
+    this.setState({ ...nextBase, datasets: remaining });
+    release?.();
     this.syncPlaybackTimer();
     this.syncActiveExtractions();
   };
@@ -547,7 +581,12 @@ export class StudioStore {
     const current = this.state;
     const { activeId } = current;
     if (activeId === null) return;
-    const nextSelection = selectPixels(current.selectedPixels, indices, mode);
+    const frames = this.activeDataset()?.observation?.pixelFrames;
+    if (!frames) return;
+    const valid = indices.filter(
+      (index) => Number.isInteger(index) && index >= 0 && index < frames.width * frames.height,
+    );
+    const nextSelection = selectPixels(current.selectedPixels, valid, mode);
     const added = [...nextSelection.keys()].filter((index) => !current.selectedPixels.has(index));
     this.setState({
       ...current,
@@ -836,14 +875,7 @@ export class StudioStore {
       if (settings.search.outlierSigma !== undefined && item.activeLayerId)
         outlierLayers.delete(item.activeLayerId);
       return { ...item, outlierLayers, analysis: settings };
-    });
-    // Processing invalidation clears the previous manual period; retain the explicitly
-    // submitted period only after the new input has been scheduled.
-    this.configureAnalysis({
-      customPeriod: settings.customPeriod,
-      customEpoch: settings.customEpoch,
-      binMinutes: settings.binMinutes,
-    });
+    }, true);
   };
 
   private toggleOutliers = (id: string) => {

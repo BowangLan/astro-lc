@@ -125,6 +125,10 @@ the intermediate curve's row coordinates alongside the quality mask.
 
 ## Ownership and lifecycle
 
+See [Studio layer and analysis invariants](studio-invariants.md) for the saved
+focus / processed-sample / published-result contract, inductive protocol proofs,
+and executable adversarial worker schedules.
+
 Inputs are borrowed until `engine.run()` settles. Callers must not mutate them
 while queued/running; implementations must not mutate them. Implementations may
 return views of input arrays or resident runtime memory. Before the next job

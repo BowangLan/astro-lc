@@ -215,6 +215,58 @@ test("failure to post a period job does not prevent an identical retry", () => {
   store.close();
 });
 
+test("a pending subscriber can supersede or close a request before obsolete work is posted", () => {
+  const { store, workers, respond } = fakeRuntime();
+  const first = input();
+  const second = input();
+  let supersede = true;
+  const unsubscribe = store.subscribe(() => {
+    if (store.getSnapshot().status !== "pending" || !supersede) return;
+    supersede = false;
+    store.request(second, options);
+  });
+  store.request(first, options);
+  expect(workers).toHaveLength(1);
+  expect(workers[0].posted).toHaveLength(1);
+  expect(workers[0].posted[0].input).toBe(second);
+  expect(store.matches(second, options)).toBe(true);
+  unsubscribe();
+  respond(0, { id: workers[0].posted[0].id, result: result(second) });
+  const cancel = store.subscribe(() => {
+    if (store.getSnapshot().status === "pending") store.close();
+  });
+  store.request(first, options);
+  expect(workers[0].posted).toHaveLength(1);
+  expect(workers[0].terminated).toBe(true);
+  expect(store.getSnapshot().status).toBe("idle");
+  cancel();
+});
+
+test("nested publication deferrals expose only the final request and release once", () => {
+  const { store, workers } = fakeRuntime();
+  const first = input();
+  const second = input();
+  let notifications = 0;
+  const unsubscribe = store.subscribe(() => {
+    notifications++;
+    expect(store.matches(second, options)).toBe(true);
+  });
+  const outer = store.deferNotifications();
+  const inner = store.deferNotifications();
+  store.request(first, options);
+  store.request(second, options);
+  inner();
+  inner();
+  expect(notifications).toBe(0);
+  expect(workers[0].terminated).toBe(true);
+  outer();
+  outer();
+  expect(notifications).toBe(1);
+  expect(store.getSnapshot().status).toBe("pending");
+  unsubscribe();
+  store.close();
+});
+
 test("period preprocessing uses the selected flatten implementation and records its provenance", async () => {
   let flattenCalls = 0;
   const curve = input();
