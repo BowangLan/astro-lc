@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .turbo/
+.vercel/
 .venv/
 __pycache__/
 *.py[cod]

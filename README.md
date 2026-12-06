@@ -54,6 +54,38 @@ The build is written to `apps/web/dist`; preview runs at <http://localhost:4173>
 bun run --cwd apps/api start
 ```
 
+## Deploy on Vercel
+
+Import the repository as one project with its Root Directory set to the repository
+root. The root `vercel.json` defines two independently built services:
+
+- `services.web` builds the Vite app, including the shared Rust/WASM package. Its
+  build script installs the pinned Rust toolchain and wasm-bindgen CLI when needed.
+  The service-local rewrite serves `index.html` for SPA deep links.
+- `services.api` loads `astro_api.main:app` from `apps/api`. The top-level rewrites
+  send `/api/*`, `/docs`, `/openapi.json`, and `/hello` to FastAPI without removing
+  path prefixes. Everything else goes to `web`.
+
+There are no internal runtime service calls or bindings: the static web app makes
+same-origin browser requests to `/api/search/*`, and FastAPI contacts external MAST
+services. Do not put binding URLs in Vite environment variables; bindings are only
+available to server functions at runtime. `API_PROXY_TARGET` is only for standalone
+Vite development/preview, not production routing.
+
+`scripts/astro-benchmark/rust-provider` is an offline stdin/stdout benchmark CLI,
+not an HTTP service, and is intentionally excluded from deployment. Scientific
+computation continues to run in browser workers.
+
+After the local prerequisites above are installed, use `vercel dev` from the
+repository root to run both services with Vercel routing (or `vercel dev -L` for
+local-only mode). The `web` workspace's development command starts Vite directly;
+run `bun run build:wasm` first on a fresh checkout. Check `/`, an SPA fallback path,
+`/hello`, `/docs`, `/openapi.json`, and an archive search/download through this
+single origin before deploying (the current Studio route is `/`). All services
+deploy together through the project's Git integration or the Vercel CLI.
+
+Vercel Services is in Beta; see the [Services documentation](https://vercel.com/docs/services).
+
 ## Project Layout
 
 | Path                            | Purpose                                                                    |
